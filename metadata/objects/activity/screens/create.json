@@ -1,0 +1,82 @@
+{
+  "fields": {
+    "entity": "activity",
+    "extensionDefinitions": [],
+    "fields": [
+      {
+        "key": "lead",
+        "labelKey": "activity.field.lead",
+        "order": 0,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "activity_type",
+        "labelKey": "activity.field.activity_type",
+        "order": 1,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "activity_date",
+        "labelKey": "activity.field.activity_date",
+        "order": 2,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "subject",
+        "labelKey": "activity.field.subject",
+        "order": 3,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "content",
+        "labelKey": "activity.field.content",
+        "order": 4,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "owner_name",
+        "labelKey": "activity.field.owner_name",
+        "order": 5,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      }
+    ]
+  },
+  "screen": {
+    "entity": "activity",
+    "screenKey": "create",
+    "sections": [
+      {
+        "columns": 2,
+        "id": "info",
+        "order": 0,
+        "tabId": "basic",
+        "titleKey": "activity.section.info"
+      }
+    ],
+    "tabs": [
+      {
+        "id": "basic",
+        "labelKey": "activity.tab.basic",
+        "order": 0
+      }
+    ]
+  }
+}

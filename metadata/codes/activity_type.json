@@ -1,0 +1,35 @@
+{
+  "key": "activity_type",
+  "values": [
+    {
+      "active": true,
+      "code": "VISIT",
+      "labelKey": "activity.type.VISIT",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "CALL",
+      "labelKey": "activity.type.CALL",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "MEETING",
+      "labelKey": "activity.type.MEETING",
+      "order": 2
+    },
+    {
+      "active": true,
+      "code": "EMAIL",
+      "labelKey": "activity.type.EMAIL",
+      "order": 3
+    },
+    {
+      "active": true,
+      "code": "NOTE",
+      "labelKey": "activity.type.NOTE",
+      "order": 4
+    }
+  ]
+}
