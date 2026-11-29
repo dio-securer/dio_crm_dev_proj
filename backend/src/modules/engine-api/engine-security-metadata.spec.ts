@@ -59,3 +59,17 @@ describe('security from the published settings', () => {
     await expect(api.update(head, 'lead', String(mine.id), { owner_name: 'v-sales-jongno-1' })).rejects.toMatchObject({ status: 403 });
   });
 });
+
+describe('org chart from the ERP import (F3-2)', () => {
+  it('an approved chart replaces the metadata chart; without one the metadata chart stays', async () => {
+    // Approved ERP chart: the Jongno salesperson now sits in the Gangnam branch.
+    const approved = { units: [{ id: '10', headUserId: 'v-br-gangnam-head' }], members: [{ userId: 'v-sales-jongno-1', unitId: '10' }] };
+    let current: typeof approved | undefined;
+    const fx = await engineFixture(readMetadata({ security: true }), { approved: async c => (c === -1 ? current : undefined) });
+    for (const u of ['v-sales-gangnam-1', 'v-sales-jongno-1']) await fx.api.create(callerOf(token(u, S)), 'lead', LEAD);
+    const head = async () => owners((await fx.api.list(callerOf(token('v-br-gangnam-head', M)), 'lead', {})).items);
+    expect(await head()).toEqual(['v-sales-gangnam-1']);
+    current = approved;
+    expect(await head()).toEqual(['v-sales-jongno-1']);
+  });
+});

@@ -1,6 +1,7 @@
 // The automatic API (F2-4): list / read / create / update of any object in the published metadata.
 // Field checks and row access come from the engine; the store runs parameterised SQL inside the company and access condition.
 // Closed by default: no rules means no rows and no create; a row outside the actor's access is "not found".
+import type { OrgChart } from '@dio-crm/engine';
 import { accessPredicate, buildUiModel, canObject, fieldAccessOf, isUiLocale, matchesPredicate, readableValues, restrictUiModel, secureActor, validateWrite, viewReadable, withOwnerDefault } from '@dio-crm/engine';
 import type { Actor, FieldAccessOf, ObjectAction, RecordError, RecordValue, RuntimeModel, AccessPredicate, UiModel } from '@dio-crm/engine';
 import { PublishedCheck, StaleVersionError } from '../../database/crm-meta-published';
@@ -67,15 +68,17 @@ function needObject(actor: Actor, objectKey: string, action: ObjectAction): void
 /** What leaves the API: only the fields the actor may read. */
 const shaped = (record: StoredRecord, access: FieldAccessOf | undefined): StoredRecord => ({ id: record.id, values: readableValues(record.values, access) });
 /** The caller with grants and hierarchy from the published settings (F2-7); the request never supplies them. */
-const secured = (caller: Caller, model: RuntimeModel): Caller => ({ ...caller, actor: secureActor(caller.actor, model.bundle, caller.companyId) });
+const secured = (caller: Caller, model: RuntimeModel, chart?: OrgChart): Caller => ({ ...caller, actor: secureActor(caller.actor, model.bundle, caller.companyId, chart) });
+/** F3-2: the company's last APPROVED org chart from the ERP import; undefined falls back to the metadata chart. */
+export interface OrgChartSource { approved(companyId: number): Promise<OrgChart | undefined> }
 
 export class EngineRecords {
-  constructor(private readonly published: PublishedSource, private readonly store: RecordStore, private readonly now: () => Date = () => new Date()) {}
+  constructor(private readonly published: PublishedSource, private readonly store: RecordStore, private readonly now: () => Date = () => new Date(), private readonly charts?: OrgChartSource) {}
 
   private async open(given: Caller, objectKey: string, action: ObjectAction = 'read') {
     const current = await this.published.current();
     if (!current) throw new EngineApiError(503, 'NO_PUBLISHED_METADATA');
-    const caller = secured(given, current.model);
+    const caller = secured(given, current.model, await this.charts?.approved(given.companyId));
     const object = current.model.object(objectKey);
     if (!object) throw new EngineApiError(404, 'OBJECT_NOT_FOUND');
     needObject(caller.actor, object.object.key, 'read');
@@ -131,7 +134,7 @@ export class EngineRecords {
   async ui(given: Caller, objectKey: string, locale: unknown): Promise<UiAnswer> {
     const current = await this.published.current();
     if (!current) throw new EngineApiError(503, 'NO_PUBLISHED_METADATA');
-    const caller = secured(given, current.model);
+    const caller = secured(given, current.model, await this.charts?.approved(given.companyId));
     if (!isUiLocale(locale)) throw new EngineApiError(400, 'BAD_LOCALE');
     const built = buildUiModel(current.model, objectKey, locale);
     if (!built) throw new EngineApiError(404, 'OBJECT_NOT_FOUND');

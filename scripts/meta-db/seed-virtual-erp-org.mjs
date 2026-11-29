@@ -12,6 +12,8 @@
 //   $env:CRM_META_DB_SERVER='127.0.0.1'; $env:CRM_META_DB_PORT='1433'; $env:CRM_META_DB_DATABASE='DIO CRM'; $env:CRM_META_DB_USER='sa'
 //   $env:CRM_META_DB_PASSWORD=[Environment]::GetEnvironmentVariable('CRM_META_DB_PASSWORD','User')
 //   node scripts/meta-db/seed-virtual-erp-org.mjs
+// Then it takes an org chart snapshot (F3-2). If anyone would see more people (always the first time), the snapshot is
+// PENDING and the engine keeps using the metadata chart until the owner approves it with approve-org-chart.mjs.
 // Result: .guard/real-db/virtual-erp-org-<time>.json (kind REAL). Exit code 0 only on PASS.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -99,6 +101,13 @@ async function main() {
       }
       return { units: orgs.length, people: users.length, heads: heads.length };
     }));
+    // F3-2: the chart is used only through an approved snapshot. A widening snapshot stays PENDING for the owner.
+    await step('org chart snapshot', async () => {
+      const snaps = new (backendRequire(path.join(repo, 'backend/dist/src/database/org-chart-snapshots.js')).OrgChartSnapshots)(db);
+      const s = await snaps.take(feed.companyId, 'seed-virtual-erp-org');
+      if (s.status === 'PENDING') console.log(`[meta-db] org chart snapshot ${s.id} is PENDING (${s.widenings.length} people would see more). Approve it with: node scripts/meta-db/approve-org-chart.mjs ${s.id}`);
+      return { id: s.id, status: s.status, widenings: s.widenings.length };
+    });
   } catch { /* recorded in steps */ } finally {
     if (pool) await pool.close().catch(() => undefined);
   }

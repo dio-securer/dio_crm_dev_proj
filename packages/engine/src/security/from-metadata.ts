@@ -31,11 +31,13 @@ export function orgChartFromMetadata(bundle: MetadataBundle, companyId: number):
 /**
  * The actor with grants and hierarchy from the settings. Settings that define profiles replace any grants on the actor;
  * a company with an org chart replaces its subtree. Without such settings the actor keeps what the caller gave it
- * (the API caller gives no grants and no subtree, see backend engine-api/actor.ts).
+ * (the API caller gives no grants and no subtree, see backend engine-api/actor.ts). `approvedChart` is the company's
+ * last APPROVED chart from the ERP import (backend org-chart snapshots); without one the metadata chart is used.
  */
-export function secureActor(actor: Actor, bundle: MetadataBundle, companyId: number): Actor {
+export function secureActor(actor: Actor, bundle: MetadataBundle, companyId: number, approvedChart?: OrgChart): Actor {
   const grants = grantsFromMetadata(bundle, actor.roles ?? []);
-  const chart = orgChartFromMetadata(bundle, companyId);
+  // F3-2: an approved chart of the company from the ERP import replaces the metadata chart (kept as the fallback).
+  const chart = approvedChart ?? orgChartFromMetadata(bundle, companyId);
   const withGrants: Actor = grants ? { ...actor, grants } : { ...actor };
   return chart ? withHierarchy(withGrants, chart) : withGrants;
 }
