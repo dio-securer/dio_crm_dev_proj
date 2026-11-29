@@ -1,5 +1,5 @@
 // The conversion objects (F3-6 step 1): account, contact and opportunity are settings objects with the lead's row access.
-// Without security settings (the fixture's default) row access alone decides; with them, no role is granted them yet.
+// Without security settings (the fixture's default) row access alone decides; with them, the approved roles (step 5).
 import { caller, engineFixture, readMetadata } from '../../../test/support/engine-fixture';
 
 const u1 = caller('u1'), u2 = caller('u2');
@@ -16,11 +16,12 @@ describe('engine API: account, contact and opportunity (F3-6 step 1)', () => {
     expect(ui.related.map(r => `${r.object}.${r.field}`).sort()).toEqual(['contact.account', 'opportunity.account', 'lead.converted_account'].sort());
   });
 
-  it('keeps the lead\'s converted_* fields read-only, and grants nothing to any role yet', async () => {
+  it('keeps the lead\'s converted_* fields read-only, and opens the objects to roles as approved (F3-6 step 5)', async () => {
     const { api } = await engineFixture();
     await expect(api.create(u1, 'lead', { hospital_name: 'H', status: 'NEW', owner_name: 'u1', converted_account: '1' })).rejects.toMatchObject({ status: 400 });
     const secured = await engineFixture(readMetadata({ security: true }));
     const rep = caller('u1', 1, { roles: ['SALES_REP'] });
-    for (const o of ['account', 'contact', 'opportunity']) expect((await secured.api.ui(rep, o, 'en-US')).access).toEqual({ read: false, create: false });
+    for (const o of ['account', 'contact', 'opportunity']) expect((await secured.api.ui(rep, o, 'en-US')).access).toEqual({ read: true, create: true });
+    expect((await secured.api.ui(caller('u1', 1, { roles: ['NO_SUCH_ROLE'] }), 'account', 'en-US')).access).toEqual({ read: false, create: false });
   });
 });

@@ -66,10 +66,21 @@ describe('engine API: actions (F3-6 step 3)', () => {
   });
 
   it('with security settings, a token permission alone opens nothing: only a permission set can grant the action', async () => {
-    const { api } = await engineFixture(files(CONVERT, readMetadata({ security: true })));
+    const meta = readMetadata({ security: true }).map(f => (f.path !== 'metadata/security/permission-sets.json' ? f : { ...f, content: JSON.stringify({ items: JSON.parse(f.content).items.map((s: any) => ({ ...s, actions: {} })) }) }));
+    const { api } = await engineFixture(files(CONVERT, meta));
     const manager = caller('u1', 1, { roles: ['BRANCH_MANAGER'], permissions: ['lead.convert'] });
     const lead = await api.create(manager, 'lead', LEAD1);
     await expect(api.action(manager, 'lead', lead.id, 'convert', {})).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('with the repository security settings, a sales rep converts their own lead (F3-6 step 5)', async () => {
+    const { api } = await engineFixture(readMetadata({ security: true }));
+    const sales = caller('u1', 1, { roles: ['SALES_REP'] });
+    const lead = await api.create(sales, 'lead', LEAD1);
+    expect((await api.ui(sales, 'lead', 'en-US')).actions.map(a => a.key)).toEqual(['convert']);
+    const r = await api.action(sales, 'lead', lead.id, 'convert', {});
+    expect(r.values.status).toBe('CONVERTED');
+    expect((await api.get(sales, 'opportunity', r.created.opportunity!)).values.owner_name).toBe('u1');
   });
 });
 

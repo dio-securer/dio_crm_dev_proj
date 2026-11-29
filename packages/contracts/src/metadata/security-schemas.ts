@@ -16,6 +16,8 @@ export const permissionSetSchema = z.object({
   name: z.string().min(1).max(200),
   objects: z.record(lowerSnake, objectGrantSchema).default({}),
   fields: z.record(lowerSnake, z.record(z.string().regex(/^(\*|[a-z][a-z0-9_]*)$/), fieldGrantSchema)).default({}),
+  /** Engine actions by permission key of the admin catalog (F3-6), e.g. `{ "lead.convert": true }`. */
+  actions: z.record(key, z.boolean()).default({}),
 }).strict();
 export type PermissionSetDef = z.infer<typeof permissionSetSchema>;
 

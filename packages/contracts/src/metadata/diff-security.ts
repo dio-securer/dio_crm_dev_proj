@@ -45,7 +45,7 @@ function diffOrg(base: MetadataBundle, head: MetadataBundle, out: Issue[]): void
 }
 
 type Allowance = Set<string>;
-/** Every object and field action one role is allowed, as `object:action` and `object.field:action`, like the engine decides. */
+/** Every object, field and engine action one role is allowed (`object:action`, `object.field:action`, `permission:run`), like the engine decides. */
 function allowedFor(bundle: MetadataBundle, role: string, fieldsOf: (object: string) => string[]): Allowance {
   const byKey = new Map(bundle.permissionSets.map(s => [s.key, s] as const));
   const mine = (bundle.profiles ?? []).filter(p => p.roles.includes(role));
@@ -55,6 +55,8 @@ function allowedFor(bundle: MetadataBundle, role: string, fieldsOf: (object: str
   const fld = (list: PermissionSetDef[], o: string, f: string, a: 'read' | 'edit') => list.some(s => (s.fields[o]?.[f] ?? s.fields[o]?.['*'])?.[a] === true);
   const can = (o: string, a: 'read' | 'create' | 'edit' | 'delete') => !obj(denies, o, a) && obj(sets, o, a);
   const out: Allowance = new Set();
+  // F3-6: an engine action grant counts as `<permission>:run`; a restriction wins, as in the engine (canAction).
+  for (const a of new Set(sets.flatMap(s => Object.keys(s.actions ?? {})))) if (sets.some(s => s.actions?.[a] === true) && !denies.some(s => s.actions?.[a] === true)) out.add(`${a}:run`);
   const objects = new Set(sets.flatMap(s => [...Object.keys(s.objects), ...Object.keys(s.fields)]));
   for (const o of objects) {
     for (const a of ['read', 'create', 'edit', 'delete'] as const) if (can(o, a)) out.add(`${o}:${a}`);

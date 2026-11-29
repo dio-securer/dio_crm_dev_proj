@@ -1,14 +1,35 @@
 {
   "items": [
     {
+      "actions": {
+        "lead.convert": true
+      },
       "fields": {
+        "account": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
         "activity": {
           "*": {
             "edit": true,
             "read": true
           }
         },
+        "contact": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
         "lead": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
+        "opportunity": {
           "*": {
             "edit": true,
             "read": true
@@ -18,12 +39,27 @@
       "key": "lead_sales",
       "name": "리드 영업 담당",
       "objects": {
+        "account": {
+          "create": true,
+          "edit": true,
+          "read": true
+        },
         "activity": {
           "create": true,
           "edit": true,
           "read": true
         },
+        "contact": {
+          "create": true,
+          "edit": true,
+          "read": true
+        },
         "lead": {
+          "create": true,
+          "edit": true,
+          "read": true
+        },
+        "opportunity": {
           "create": true,
           "edit": true,
           "read": true
@@ -31,14 +67,35 @@
       }
     },
     {
+      "actions": {
+        "lead.convert": true
+      },
       "fields": {
+        "account": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
         "activity": {
           "*": {
             "edit": true,
             "read": true
           }
         },
+        "contact": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
         "lead": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
+        "opportunity": {
           "*": {
             "edit": true,
             "read": true
@@ -48,13 +105,31 @@
       "key": "lead_manager",
       "name": "리드 관리",
       "objects": {
+        "account": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
         "activity": {
           "create": true,
           "delete": true,
           "edit": true,
           "read": true
         },
+        "contact": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
         "lead": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
+        "opportunity": {
           "create": true,
           "delete": true,
           "edit": true,

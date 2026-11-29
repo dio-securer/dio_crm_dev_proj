@@ -12,7 +12,7 @@ import type { PermissionGrants, PermissionSet } from './permissions';
  */
 export function grantsFromMetadata(bundle: MetadataBundle, roles: readonly string[]): PermissionGrants | undefined {
   if (bundle.profiles === undefined) return undefined;
-  const byKey = new Map<string, PermissionSet>(bundle.permissionSets.map(s => [s.key, { key: s.key, objects: s.objects, fields: s.fields }]));
+  const byKey = new Map<string, PermissionSet>(bundle.permissionSets.map(s => [s.key, { key: s.key, objects: s.objects, fields: s.fields, actions: s.actions }]));
   const mine = bundle.profiles.filter(p => p.roles.some(r => roles.includes(r)));
   const pick = (keys: string[]) => [...new Set(keys)].sort().flatMap(k => (byKey.has(k) ? [byKey.get(k)!] : []));
   return { sets: pick(mine.flatMap(p => p.permissionSets)), restrictions: pick(mine.flatMap(p => p.restrictions)) };

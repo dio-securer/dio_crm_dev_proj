@@ -54,6 +54,7 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 - 값(`values`)은 필드마다 출처 하나: `{from:"self",field}`(원래 기록의 필드), `{from:"record"}`(원래 기록의 id), `{from:"step",step}`(앞 단계가 만든 기록의 id), `{from:"input",input,otherwise?}`(입력, 비면 `otherwise`), `{from:"value",value}`(고정값).
 - 검사: 없는 입력(A01), 없거나 뒤에 있는 단계(A02), 참조 필드에 다른 개체의 id·글자 필드에 id(A03), 시스템 필드 채우기(A04). 없는 개체·필드는 R01·R02 다.
 - 동작의 `permission` 은 admin 권한 목록에서 고른다. 전환은 `lead.convert` 다.
+- 역할에 동작을 주는 것은 권한 세트의 `actions`(`{ "lead.convert": true }`)다. 목록에 없는 권한은 R07, 새로 주는 것은 `diffBundles` 의 D08(`lead.convert:run`)이다. 제한(restrictions)이 이긴다.
 
 ## 필드 종류
 

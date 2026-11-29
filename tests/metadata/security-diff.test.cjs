@@ -117,3 +117,19 @@ test('org ids and role names with brackets, commas or spaces are rejected by val
     }
   }
 });
+
+test('D08: an engine action grant is a widening (F3-6); taking it away or restricting it is clean', () => {
+  const set = (b, key) => b.permissionSets.find(s => s.key === key);
+  const grant = b => { set(b, 'lead_sales').actions = { ...set(b, 'lead_sales').actions, 'lead.explode_test': true }; };
+  const head = edit(grant);
+  const d = m.diffBundles(base, head).filter(i => i.code === 'D08_GRANT_WIDENED');
+  assert.deepEqual(d.map(i => [i.data.role, i.data.gained]), [['SALES_REP', ['lead.explode_test:run']]]);
+  const restricted = edit(b => { grant(b); b.permissionSets.push({ key: 'no_test_action', name: 'x', objects: {}, fields: {}, actions: { 'lead.explode_test': true } }); profile(b, 'sales').restrictions.push('no_test_action'); });
+  assert.deepEqual(m.diffBundles(base, restricted).filter(i => i.code === 'D08_GRANT_WIDENED'), []);
+  assert.deepEqual(m.diffBundles(head, base).filter(i => i.code === 'D08_GRANT_WIDENED'), []);
+});
+
+test('an action grant must name a permission of the admin catalog (R07)', () => {
+  const head = edit(b => { b.permissionSets[0].actions = { 'lead.explode_test': true }; });
+  assert.ok(m.validateBundle(head).some(i => i.code === 'R07_UNKNOWN_PERMISSION' && i.path.endsWith('/actions/lead.explode_test')));
+});
