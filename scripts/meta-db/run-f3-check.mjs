@@ -98,7 +98,7 @@ async function main() {
     const rep = who(people.rep, 'SALES_REP'), head = who(people.head, 'BRANCH_MANAGER'), outsider = who(people.outsider, 'SALES_REP');
     const lead = await step('salesperson creates a lead (owner filled)', async () => {
       const r = await api.create(rep, 'lead', { hospital_name: `F3 check ${started}`, status: 'NEW', keyman_surname: 'Check' });
-      created.push(['crm_obj_lead', r.id]);
+      created.push(['lead', r.id]);
       must(r.values.owner_name === people.rep, `owner is ${r.values.owner_name}`);
       return { id: r.id };
     });
@@ -106,7 +106,7 @@ async function main() {
     await step('hierarchy: a salesperson outside the branch does not', () => expectCode(() => api.get(outsider, 'lead', lead.id), 404, 'RECORD_NOT_FOUND'));
     const conv = await step('conversion: the salesperson converts the lead', async () => {
       const r = await api.action(rep, 'lead', lead.id, 'convert', {});
-      for (const [step, table] of [['account', 'crm_obj_account'], ['contact', 'crm_obj_contact'], ['opportunity', 'crm_obj_opportunity']]) if (r.created[step]) created.push([table, r.created[step]]);
+      for (const step of ['account', 'contact', 'opportunity']) if (r.created[step]) created.push([step, r.created[step]]);
       must(r.values.status === 'CONVERTED', `status is ${r.values.status}`);
       must(r.values.converted_opportunity === r.created.opportunity, 'lead does not point at the opportunity');
       return r.created;
@@ -130,7 +130,11 @@ async function main() {
       await step('delete only the records this run created, and their change rows', async () => {
         let deleted = 0;
         await db.transaction(async q => {
-          for (const [table, id] of created) {
+          // The live physical table of each object comes from the name map (a renamed or reused name may be _r2 …).
+          const live = new Map((await q("SELECT [name_key], [physical] FROM dbo.[crm_meta_obj_name] WHERE [scope] = N'' AND [retired] IS NULL", {})).recordset.map(r => [r.name_key, r.physical]));
+          for (const [object, id] of created) {
+            const table = live.get(object);
+            must(typeof table === 'string' && /^crm_obj_[a-z0-9_]{1,100}$/.test(table), `no live table for ${object}`);
             const p = { company: COMPANY, id: Number(id), table };
             await q('DELETE FROM dbo.[crm_record_change] WHERE [company_id] = @company AND [record_table] = @table AND [record_id] = @id', p).catch(() => undefined);
             const r = await q(`DELETE FROM dbo.[${table}] WHERE [company_id] = @company AND [id] = @id`, p);
