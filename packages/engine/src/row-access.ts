@@ -45,6 +45,16 @@ function termOf(rule: RowAccessRule, actor: Actor): { field: string; values: str
   }
 }
 
+/**
+ * A GUID id is the same id in either case, but the org chart (uppercase, as the JWT carries it) and older rows (often
+ * lowercase) may spell it differently. A GUID-shaped value therefore stands for both spellings; other ids stay exact.
+ * Mixed-case GUIDs are not matched (fails closed).
+ */
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function spellings(value: string): string[] {
+  return GUID.test(value) ? [value.toUpperCase(), value.toLowerCase()] : [value];
+}
+
 export function accessPredicate(rules: readonly RowAccessRule[], actor: Actor): AccessPredicate {
   const merged = new Map<string, Set<string>>();
   for (const rule of rules) {
@@ -52,7 +62,7 @@ export function accessPredicate(rules: readonly RowAccessRule[], actor: Actor): 
     if (t === 'all') return { kind: 'all' };
     if (!t) continue;
     const set = merged.get(t.field) ?? new Set<string>();
-    for (const v of t.values) set.add(v);
+    for (const v of t.values) for (const s of spellings(v)) set.add(s);
     merged.set(t.field, set);
   }
   const terms = [...merged].filter(([, set]) => set.size > 0).map(([field, set]) => ({ field, values: [...set].sort() }));

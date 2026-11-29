@@ -83,3 +83,16 @@ test('empty value lists become none and values are sorted', () => {
   assert.deepEqual(accessPredicate([{ kind: 'own', ownerField: 'o' }, { kind: 'members', ownerField: 'o' }], who),
     { kind: 'anyOf', terms: [{ field: 'o', values: ['u2', 'u5', 'u9'] }] });
 });
+
+test('GUID owner ids match in either case: uppercase chart ids open lowercase owner rows (F3)', () => {
+  const { withHierarchy } = require('../dist');
+  const head = 'AAAAAAAA-0000-0000-0000-000000000001', rep = 'BBBBBBBB-0000-0000-0000-000000000002';
+  const chart = { units: [{ id: 'r', headUserId: head }], members: [{ userId: rep, unitId: 'r' }] };
+  const who = withHierarchy({ userId: head, permissions: [] }, chart);
+  const rules = [{ kind: 'subtree', ownerField: 'owner' }];
+  assert.equal(canAccessRow(rules, who, { owner: rep.toLowerCase() }), true);
+  assert.equal(canAccessRow(rules, who, { owner: rep }), true);
+  assert.equal(canAccessRow(rules, who, { owner: 'bbbbbbbb-0000-0000-0000-000000000003' }), false);
+  assert.equal(canAccessRow([{ kind: 'own', ownerField: 'owner' }], { userId: 'Ab', permissions: [] }, { owner: 'ab' }), false);
+  assert.deepEqual(accessPredicate(rules, who), { kind: 'anyOf', terms: [{ field: 'owner', values: [rep, rep.toLowerCase()] }] });
+});
