@@ -2,7 +2,7 @@
 // an action runs only on a transition from the current state whose guard holds; a workflow that is off changes nothing.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { activeWorkflow, flowCreateBody, flowUpdateValues, transitionFor, transitionLanded, actionSetsState } = require('../dist');
+const { activeWorkflow, flowCreateBody, flowUpdateValues, transitionFor, transitionLanded, actionSetsState, flowStepSources, flowCreatedState } = require('../dist');
 
 const set = to => [{ kind: 'update-self', key: 'done', values: { status: { from: 'value', value: to } } }];
 const eq = s => ({ op: 'eq', field: 'status', value: s });
@@ -60,8 +60,12 @@ test('actions on no transition: allowed when they leave the state alone, refused
   const m = model();
   assert.deepEqual(transitionFor(m, 'lead', { key: 'note', steps: [{ kind: 'create', key: 'a', object: 'activity', values: {} }] }, { status: 'NEW' }), { ok: true });
   assert.deepEqual(transitionFor(m, 'lead', { key: 'jump', steps: set('DONE') }, { status: 'NEW' }), { ok: false, code: 'ACTION_NOT_IN_WORKFLOW' });
-  assert.equal(actionSetsState({ steps: set('X') }), true);
-  assert.equal(actionSetsState({ steps: [] }), false);
+  assert.equal(actionSetsState(m, 'lead', { steps: set('X') }), true);
+  assert.equal(actionSetsState(m, 'lead', { steps: [] }), false);
+  // `state` is an alias of the state field: writing it is writing the state.
+  const viaAlias = [{ kind: 'update-self', key: 'done', values: { state: { from: 'value', value: 'DONE' } } }];
+  assert.equal(actionSetsState(m, 'lead', { steps: viaAlias }), true);
+  assert.deepEqual(transitionFor(m, 'lead', { key: 'jump', steps: viaAlias }, { status: 'NEW' }), { ok: false, code: 'ACTION_NOT_IN_WORKFLOW' });
 });
 
 test('after the steps the state must be the transition target', () => {
@@ -69,4 +73,16 @@ test('after the steps the state must be the transition target', () => {
   assert.equal(transitionLanded(t, { status: 'OPEN' }), true);
   assert.equal(transitionLanded(t, { status: 'DONE' }), false);
   assert.equal(transitionLanded(undefined, { status: 'DONE' }), true);
+});
+
+test('create steps of actions: no state source gets the start state; the made record must start there', () => {
+  const m = model();
+  assert.deepEqual(flowStepSources(m, 'lead', { name: { from: 'value', value: 'a' } }), { name: { from: 'value', value: 'a' }, status: { from: 'value', value: 'NEW' } });
+  const own = { state: { from: 'value', value: 'DONE' } };
+  assert.equal(flowStepSources(m, 'lead', own), own);
+  assert.equal(flowCreatedState(m, 'lead', { status: 'NEW' }), true);
+  assert.equal(flowCreatedState(m, 'lead', { status: 'DONE' }), false);
+  const off = model(false);
+  assert.deepEqual(flowStepSources(off, 'lead', {}), {});
+  assert.equal(flowCreatedState(off, 'lead', { status: 'DONE' }), true);
 });

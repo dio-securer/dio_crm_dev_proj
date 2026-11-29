@@ -48,3 +48,27 @@ test('W05 an action that sets the state but is on no transition', () => {
   // Without a workflow, an action may set the state (today's behaviour).
   expectClean(variant(b => { delete obj(b, 'lead').workflow; }));
 });
+
+test('W01 and W05 see the state field through an alias', () => {
+  const aliased = b => { field(b, 'lead', 'status').aliases = ['stage']; };
+  // Written through the alias, the transition action is clean.
+  const viaAlias = variant(b => { aliased(b); const s = obj(b, 'lead').actions.actions[1].steps[0]; s.values = { stage: s.values.status }; });
+  assert.deepEqual(codes(viaAlias), ['R09_ALIAS_USE objects[lead]/actions/actions[start]/steps[done]/values/stage']);
+  expectIssue(variant(b => { aliased(b); obj(b, 'lead').actions.actions[1].steps[0].values = { stage: { from: 'value', value: 'QUALIFIED' } }; }), 'W01_WORKFLOW_ACTION_STATE', `${W}/transitions[#0]/actionKey`);
+  expectIssue(variant(b => { aliased(b); const a = obj(b, 'lead').actions.actions; a.push({ ...structuredClone(a[1]), key: 'jump', steps: [{ kind: 'update-self', key: 'done', values: { stage: { from: 'value', value: 'QUALIFIED' } } }] }); }),
+    'W05_WORKFLOW_ACTION_OUTSIDE', 'objects[lead]/actions/actions[jump]');
+});
+
+test('W06 a create step into a workflow object may only give the start state, also through an alias', () => {
+  const creating = values => b => {
+    obj(b, 'opportunity').actions.actions[0].steps = [{ kind: 'create', key: 'lead', object: 'lead', values: { name: { from: 'value', value: 'x' }, ...values } }];
+  };
+  const P = 'objects[opportunity]/actions/actions[close]/steps[lead]';
+  expectClean(variant(creating({})));
+  expectClean(variant(creating({ status: { from: 'value', value: 'NEW' } })));
+  expectIssue(variant(creating({ status: { from: 'value', value: 'WORKING' } })), 'W06_WORKFLOW_CREATE_STATE', P);
+  expectIssue(variant(creating({ status: { from: 'self', field: 'title' } })), 'W06_WORKFLOW_CREATE_STATE', P);
+  expectIssue(variant(b => { field(b, 'lead', 'status').aliases = ['stage']; creating({ stage: { from: 'value', value: 'QUALIFIED' } })(b); }), 'W06_WORKFLOW_CREATE_STATE', P);
+  // A workflow that is off does not limit the create step.
+  expectClean(variant(b => { obj(b, 'lead').workflow.enabled = false; creating({ status: { from: 'value', value: 'WORKING' } })(b); }));
+});

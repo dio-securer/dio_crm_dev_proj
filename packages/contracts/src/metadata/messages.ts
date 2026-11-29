@@ -10,6 +10,7 @@ export const ISSUE_MESSAGES = {
   W03_WORKFLOW_STATES_CODES: '업무 흐름의 상태 목록이 상태 필드의 코드 그룹 "{group}" 과 다릅니다(흐름에만: {onlyFlow}, 코드에만: {onlyCodes}).',
   W04_WORKFLOW_UNREACHABLE: '상태 "{state}" 은(는) 시작 상태에서 어떤 전이로도 갈 수 없습니다.',
   W05_WORKFLOW_ACTION_OUTSIDE: '동작 "{action}" 이(가) 상태(status)를 바꾸지만 업무 흐름의 어느 전이에도 붙어 있지 않습니다. 상태는 전이에 붙은 동작으로만 바꿉니다.',
+  W06_WORKFLOW_CREATE_STATE: '동작 "{action}" 이(가) 업무 흐름이 켜진 개체 "{entity}" 의 기록을 만들면서 상태(status)를 시작 상태 "{state}" 가 아닌 값으로 넣습니다. 비워 두거나 "{state}" 를 넣으세요.',
   M01_SCHEMA_INVALID: '형식이 맞지 않습니다: {detail}',
   M02_OVERLAY_INVALID: '덮어쓰기(overlay)를 적용할 수 없습니다: {detail}',
   M03_OVERLAY_TARGET_MISSING: '덮어쓰기 대상 "{target}" 이(가) 기본 설정에 없습니다.',

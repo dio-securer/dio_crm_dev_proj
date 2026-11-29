@@ -3,7 +3,7 @@
 // edit the record, and may create every object a step creates. All steps run in one transaction: the record is read
 // with an update lock and the action's condition is checked again there, so the same action cannot run twice at once.
 // Under an active workflow (F4-2) the transition (from-state and guard) is checked there too, after the lock.
-import { actionFeatureOn, canAction, checkActionInputs, conditionHolds, engineAction, fromInput, matchesPredicate, readableValues, selfFieldsRead, stepValues, transitionFor, transitionLanded, withOwnerDefault } from '@dio-crm/engine';
+import { actionFeatureOn, canAction, checkActionInputs, conditionHolds, engineAction, flowCreatedState, flowStepSources, fromInput, matchesPredicate, readableValues, selfFieldsRead, stepValues, transitionFor, transitionLanded, withOwnerDefault } from '@dio-crm/engine';
 import type { RecordValue } from '@dio-crm/engine';
 import { trimAccessValues } from './access-values';
 import { StaleVersionError } from '../../database/crm-meta-published';
@@ -65,8 +65,11 @@ export async function runEngineAction(records: EngineRecords, caller: Caller, ob
         const t = targets.get(step.object)!;
         const skip = step.onlyIfEmpty !== undefined && checked.inputs[step.onlyIfEmpty] !== null;
         if (skip) { steps.set(step.key, null); continue; }
-        const made = stepValues(t.current.model, step.object, step.values, ctx, 'create', t.access);
+        // A created record of an object whose workflow is on starts in its start state (F4-2), as a create would.
+        const sources = flowStepSources(t.current.model, step.object, step.values);
+        const made = stepValues(t.current.model, step.object, sources, ctx, 'create', t.access);
         if (!made.ok) throw new EngineApiError(400, 'INVALID_RECORD', made.errors);
+        if (!flowCreatedState(t.current.model, step.object, made.values)) throw new EngineApiError(400, 'STATE_CHANGE_NEEDS_ACTION', [{ code: 'STATE_CHANGE_NEEDS_ACTION', field: 'status' }]);
         await typedRefs(step.object, step.values, made.values);
         const values = withOwnerDefault(t.rules, t.caller.actor, trimAccessValues(t.rules, made.values));
         if (!matchesPredicate(t.predicate, values)) throw new EngineApiError(403, 'ACCESS_DENIED');

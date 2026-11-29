@@ -2,7 +2,7 @@
 // the state field (`status`, decision 1) changes only through an action attached to a transition: create starts in the
 // start state, update may not change it, and an action runs only from a transition's `from` when its guard holds.
 // A workflow that is off (or missing) changes nothing. The data layer calls these inside its transaction (backend).
-import type { EngineAction, ObjectBundle } from '@dio-crm/contracts/metadata';
+import type { ActionValueSource, EngineAction, ObjectBundle } from '@dio-crm/contracts/metadata';
 import type { RuntimeModel } from '../model';
 import { conditionHolds } from './actions';
 import type { RecordError, RecordValue } from './types';
@@ -53,9 +53,25 @@ export function flowUpdateValues(model: RuntimeModel, objectKey: string, values:
   return { ok: true, values: rest };
 }
 
-/** Whether an update-self step of the action writes the state field. */
-export function actionSetsState(action: Pick<EngineAction, 'steps'>): boolean {
-  return (action.steps ?? []).some(s => s.kind === 'update-self' && STATE_FIELD in s.values);
+/** Whether an update-self step of the action writes the state field (by its key or an alias). */
+export function actionSetsState(model: RuntimeModel, objectKey: string, action: Pick<EngineAction, 'steps'>): boolean {
+  return (action.steps ?? []).some(s => s.kind === 'update-self' && Object.keys(s.values).some(n => model.field(objectKey, n)?.key === STATE_FIELD));
+}
+
+/**
+ * The value sources of an action's create step into `objectKey` under an active workflow: without a state source the start
+ * state is added, so the record starts there. Check the made values with `flowCreatedState` afterwards.
+ */
+export function flowStepSources(model: RuntimeModel, objectKey: string, sources: Record<string, ActionValueSource>): Record<string, ActionValueSource> {
+  const wf = activeWorkflow(model, objectKey);
+  if (!wf || Object.keys(sources).some(n => model.field(objectKey, n)?.key === STATE_FIELD)) return sources;
+  return { ...sources, [STATE_FIELD]: { from: 'value', value: wf.startState } };
+}
+
+/** A record an action creates under an active workflow must start in the start state (an empty state was filled). */
+export function flowCreatedState(model: RuntimeModel, objectKey: string, values: Readonly<Record<string, unknown>>): boolean {
+  const wf = activeWorkflow(model, objectKey);
+  return !wf || values[STATE_FIELD] === wf.startState;
 }
 
 export type TransitionCheck =
@@ -72,7 +88,7 @@ export function transitionFor(model: RuntimeModel, objectKey: string, action: Pi
   const wf = activeWorkflow(model, objectKey);
   if (!wf) return { ok: true };
   const mine = wf.transitions.filter(t => t.actionKey === action.key);
-  if (!mine.length) return actionSetsState(action) ? { ok: false, code: 'ACTION_NOT_IN_WORKFLOW' } : { ok: true };
+  if (!mine.length) return actionSetsState(model, objectKey, action) ? { ok: false, code: 'ACTION_NOT_IN_WORKFLOW' } : { ok: true };
   const t = mine.find(x => x.from === values[STATE_FIELD] && conditionHolds(x.guard, values));
   return t ? { ok: true, transition: t } : { ok: false, code: 'TRANSITION_NOT_ALLOWED' };
 }

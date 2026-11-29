@@ -63,7 +63,7 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 - 상태 필드는 이름이 `status` 인 선택형 필드다(결정 1). 상태 목록은 그 필드의 코드 그룹의 코드와 같아야 한다.
 - 전이마다 동작 하나(`actionKey`)가 붙는다. 그 동작의 마지막 `update-self` 단계가 `status` 를 고정값 `to` 로 바꿔야 한다. 한 동작을 도착 상태가 같은 여러 전이에 붙일 수 있다.
 - 흐름이 있으면 `status` 를 바꾸는 동작은 반드시 어느 전이에 붙어 있어야 한다.
-- 검사: 도착 상태로 바꾸지 않는 전이 동작(W01), 상태 필드 없음(W02), 상태 목록과 코드가 다름(W03), 시작 상태에서 갈 수 없는 상태(W04, 경고), 전이 밖에서 상태를 바꾸는 동작(W05). 이 검사는 `enabled` 와 상관없이 파일이 있으면 돈다.
+- 검사: 도착 상태로 바꾸지 않는 전이 동작(W01), 상태 필드 없음(W02), 상태 목록과 코드가 다름(W03), 시작 상태에서 갈 수 없는 상태(W04, 경고), 전이 밖에서 상태를 바꾸는 동작(W05), 흐름이 켜진 개체에 시작 상태가 아닌 상태로 기록을 만드는 `create` 단계(W06). 상태 필드는 옛 이름(alias)으로 적어도 같은 필드로 본다. 이 검사는 `enabled` 와 상관없이 파일이 있으면 돈다.
 
 ## 필드 종류
 
@@ -157,6 +157,7 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 | `W03_WORKFLOW_STATES_CODES` | error | `validateBundle` | 업무 흐름의 상태 목록이 상태 필드의 코드 그룹 "{group}" 과 다릅니다(흐름에만: {onlyFlow}, 코드에만: {onlyCodes}). |
 | `W04_WORKFLOW_UNREACHABLE` | warning | `validateBundle` | 상태 "{state}" 은(는) 시작 상태에서 어떤 전이로도 갈 수 없습니다. |
 | `W05_WORKFLOW_ACTION_OUTSIDE` | error | `validateBundle` | 동작 "{action}" 이(가) 상태(status)를 바꾸지만 업무 흐름의 어느 전이에도 붙어 있지 않습니다. 상태는 전이에 붙은 동작으로만 바꿉니다. |
+| `W06_WORKFLOW_CREATE_STATE` | error | `validateBundle` | 동작 "{action}" 이(가) 업무 흐름이 켜진 개체 "{entity}" 의 기록을 만들면서 상태(status)를 시작 상태 "{state}" 가 아닌 값으로 넣습니다. 비워 두거나 "{state}" 를 넣으세요. |
 <!-- issue-codes:end -->
 
 ## 하위 호환의 허용 표

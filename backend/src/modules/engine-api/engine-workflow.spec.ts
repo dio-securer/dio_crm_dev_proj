@@ -26,6 +26,7 @@ function files(enabled = true, workflow: unknown = WORKFLOW): File[] {
   const out = [...readMetadata().filter(f => !drop.has(f.path)),
     { path: 'metadata/features.json', content: JSON.stringify({ items: [{ key: 'lead_conversion', enabled: true }] }) },
     { path: 'metadata/objects/lead/actions.json', content: JSON.stringify({ entity: 'lead', actions: ACTIONS }) }];
+  out.push({ path: 'metadata/objects/account/actions.json', content: JSON.stringify({ entity: 'account', actions: [act('spawn', [{ kind: 'create', key: 'lead', object: 'lead', values: { hospital_name: { from: 'self', field: 'name' } } }], { condition: { op: 'not', arg: { op: 'isEmpty', field: 'name' } } })] }) });
   if (workflow) out.push({ path: 'metadata/objects/lead/workflow.json', content: JSON.stringify({ ...(workflow as object), enabled }) });
   return out;
 }
@@ -71,6 +72,13 @@ describe('engine API: workflow enforcement (F4-2)', () => {
     await api.action(rep, 'lead', lead.id, 'visit', {});
     await api.action(rep, 'lead', lead.id, 'meet', {});
     expect((await api.action(rep, 'lead', lead.id, 'finish', {})).values.status).toBe('CONVERTED');
+  });
+
+  it('a record an action creates in a workflow object starts in the start state', async () => {
+    const { api } = await engineFixture(files());
+    const acc = await api.create(rep, 'account', { name: 'H9' });
+    const r = await api.action(rep, 'account', acc.id, 'spawn', {});
+    expect((await api.get(rep, 'lead', r.created.lead!)).values).toMatchObject({ hospital_name: 'H9', status: 'NEW' });
   });
 
   it('an action on no transition runs when it leaves the state alone', async () => {

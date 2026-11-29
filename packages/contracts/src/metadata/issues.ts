@@ -18,6 +18,7 @@ export const ISSUE_CODES: Record<IssueCode, { severity: Severity; check: string 
   W03_WORKFLOW_STATES_CODES: { severity: 'error', check: 'validateBundle' },
   W04_WORKFLOW_UNREACHABLE: { severity: 'warning', check: 'validateBundle' },
   W05_WORKFLOW_ACTION_OUTSIDE: { severity: 'error', check: 'validateBundle' },
+  W06_WORKFLOW_CREATE_STATE: { severity: 'error', check: 'validateBundle' },
   M01_SCHEMA_INVALID: { severity: 'error', check: 'validateBundle' },
   M02_OVERLAY_INVALID: { severity: 'error', check: 'validateBundle' },
   M03_OVERLAY_TARGET_MISSING: { severity: 'error', check: 'validateBundle' },
