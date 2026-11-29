@@ -3,6 +3,7 @@
 // Closed by default: no rules means no rows and no create; a row outside the actor's access is "not found".
 import type { OrgChart } from '@dio-crm/engine';
 import { trimAccessValues } from './access-values';
+import type { RecordChange } from '../../database/crm-record-changes';
 import { accessPredicate, buildUiModel, canObject, fieldAccessOf, isUiLocale, matchesPredicate, readableValues, restrictUiModel, secureActor, validateWrite, viewReadable, withOwnerDefault } from '@dio-crm/engine';
 import type { Actor, FieldAccessOf, ObjectAction, RecordError, RecordValue, RuntimeModel, AccessPredicate, UiModel } from '@dio-crm/engine';
 import { PublishedCheck, StaleVersionError } from '../../database/crm-meta-published';
@@ -29,6 +30,7 @@ export interface RecordStore {
   insert(object: ObjectShape, scope: RecordScope, values: Record<string, RecordValue>, at: Date, check?: PublishedCheck): Promise<StoredRecord>;
   update(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, id: number,
     decide: (current: StoredRecord) => Record<string, RecordValue>, at: Date, check?: PublishedCheck): Promise<StoredRecord | undefined>;
+  history?(object: ObjectShape, scope: RecordScope, id: number, fields: readonly string[]): Promise<RecordChange[]>;
 }
 
 export class EngineApiError extends Error {
@@ -176,6 +178,16 @@ export class EngineRecords {
     const found = await this.store.get(shape, scope, predicate, id);
     if (!found || !matchesPredicate(predicate, found.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
     return shaped(found, access);
+  }
+
+  /** Field changes of a record the caller can read (F3-5), only of fields the caller may read; oldest first. */
+  async history(caller: Caller, objectKey: string, rawId: string): Promise<{ id: string; changes: RecordChange[] }> {
+    const id = idOf(rawId);
+    const { current, shape, scope, predicate, access } = await this.open(caller, objectKey);
+    const found = await this.store.get(shape, scope, predicate, id);
+    if (!found || !matchesPredicate(predicate, found.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
+    const fields = (current.model.object(objectKey)?.object.fields ?? []).filter(f => !access || access(f.key).read).map(f => f.key);
+    return { id: found.id, changes: this.store.history ? await this.store.history(shape, scope, id, fields) : [] };
   }
 
   async create(caller: Caller, objectKey: string, body: unknown): Promise<StoredRecord> {

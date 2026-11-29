@@ -33,6 +33,11 @@ export class EngineApiController {
     return answer(() => this.api.records.get(callerOf(req.authUser), object, id));
   }
 
+  @Get(':object/records/:id/history')
+  history(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Param('id') id: string) {
+    return answer(() => this.api.records.history(callerOf(req.authUser), object, id));
+  }
+
   @Post(':object/records')
   create(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Body() body: unknown) {
     return answer(() => this.api.records.create(callerOf(req.authUser), object, body));

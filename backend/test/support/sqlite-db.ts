@@ -37,7 +37,7 @@ export function sqliteDb() {
     let m = /^IF OBJECT_ID\(N'dbo\.(\w+)', N'U'\) IS NULL\nCREATE TABLE dbo\.\[(\w+)\] \(([\s\S]*)\)$/.exec(text);
     if (m) {
       if (m[1] !== m[2]) throw new Error('fake: guard and table differ');
-      const body = m[3].replace(/\[id\] BIGINT IDENTITY\(1,1\) NOT NULL CONSTRAINT \[\w+\] PRIMARY KEY/, '[id] INTEGER PRIMARY KEY AUTOINCREMENT');
+      const body = m[3].replace(/\[id\] BIGINT IDENTITY\(1,1\) NOT NULL CONSTRAINT \[\w+\] PRIMARY KEY/, '[id] INTEGER PRIMARY KEY AUTOINCREMENT').replace(/NVARCHAR\(MAX\)/g, 'TEXT');
       db.exec(`CREATE TABLE IF NOT EXISTS [${m[2]}] (${body})`);
       return { recordset: [] };
     }

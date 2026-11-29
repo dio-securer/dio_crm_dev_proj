@@ -11,6 +11,8 @@ export type { UiField };
 export interface ListQuery { view?: string; limit?: number; offset?: number; ref?: { field: string; value: string }; search?: string }
 /** Rows per value of one enum field (F3-4), under the same view and search as the list. */
 export interface CountsPage { counts: { value: FieldValue; count: number }[]; total: number }
+export interface RecordChange { field: string; from: FieldValue; to: FieldValue; at: string; by: string }
+export interface HistoryPage { id: string; changes: RecordChange[] }
 export interface ListPage { items: RecordData[]; limit: number; offset: number }
 export interface EngineClient {
   model(object: string, locale: string): Promise<EngineUiModel>;
@@ -18,6 +20,8 @@ export interface EngineClient {
   /** Optional: a host without it shows no counts. */
   counts?(object: string, field: string, query: ListQuery): Promise<CountsPage>;
   get(object: string, id: string): Promise<RecordData>;
+  /** Optional (F3-5): a host without it shows no history. */
+  history?(object: string, id: string): Promise<HistoryPage>;
   create(object: string, values: Record<string, FieldValue>): Promise<RecordData>;
   update(object: string, id: string, values: Record<string, FieldValue>): Promise<RecordData>;
 }

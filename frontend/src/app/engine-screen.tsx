@@ -14,6 +14,7 @@ const client: EngineClient = {
   list: (object, query) => apiGet(engineApi.records(object, query)),
   counts: (object, field, query) => apiGet(engineApi.counts(object, field, query)),
   get: (object, id) => apiGet(engineApi.record(object, id)),
+  history: (object, id) => apiGet(engineApi.history(object, id)),
   create: (object, values) => apiPost(engineApi.records(object), values),
   update: (object, id, values) => apiPatch(engineApi.record(object, id), values),
 };

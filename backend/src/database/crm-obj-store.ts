@@ -5,6 +5,7 @@ import type { FieldDef } from '@dio-crm/contracts/metadata';
 import { MetaQuery, MetaTransactional } from './crm-meta-version-store';
 import { PublishedCheck, assertStillPublished } from './crm-meta-published';
 import { ObjectShape, columnFor } from './crm-obj-names';
+import { RecordChange, readChanges, writeChanges } from './crm-record-changes';
 import { ListQuery, Page, RecordScope, Statement, countStatement, getStatement, insertStatement, listStatement, updateStatement } from './crm-obj-sql';
 
 export interface StoredRecord { id: string; values: Record<string, RecordValue> }
@@ -59,7 +60,9 @@ export class SqlObjectRecords {
       if (check) await assertStillPublished(query, check, 'shared');
       const id = Number((await run(query, insertStatement(object, scope, values, at))).recordset[0].id);
       const [row] = (await run(query, getStatement(object, scope, { kind: 'all' }, id, false))).recordset;
-      return recordOf(object, row);
+      const created = recordOf(object, row);
+      await writeChanges(query, object, scope, id, undefined, created.values, at);
+      return created;
     });
   }
 
@@ -74,9 +77,17 @@ export class SqlObjectRecords {
       if (check) await assertStillPublished(query, check, 'shared');
       const [row] = (await run(query, getStatement(object, scope, predicate, id, true))).recordset;
       if (!row) return undefined;
-      await run(query, updateStatement(object, scope, id, decide(recordOf(object, row)), at));
+      const before = recordOf(object, row);
+      await run(query, updateStatement(object, scope, id, decide(before), at));
       const [after] = (await run(query, getStatement(object, scope, { kind: 'all' }, id, false))).recordset;
-      return recordOf(object, after);
+      const updated = recordOf(object, after);
+      await writeChanges(query, object, scope, id, before.values, updated.values, at);
+      return updated;
     });
+  }
+
+  /** The change log of one record (F3-5); the engine API has already checked that the caller may read the record. */
+  history(object: ObjectShape, scope: RecordScope, id: number, fields: readonly string[]): Promise<RecordChange[]> {
+    return this.db.transaction(query => readChanges(query, object, scope, id, fields));
   }
 }
