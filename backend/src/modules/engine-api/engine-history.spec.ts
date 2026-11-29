@@ -30,3 +30,21 @@ describe('engine API: record history (F3-5)', () => {
     await expect(api.history(caller('u1', 2), 'lead', lead.id)).rejects.toMatchObject({ status: 404 });
   });
 });
+
+describe('engine API: a change table made at c37f5be (keyed by field_key) is migrated (F3-5)', () => {
+  it('gets field_column, accepts writes again, and hides the old rows instead of guessing their field', async () => {
+    const { api, db } = await engineFixture();
+    db.raw.exec(`CREATE TABLE [crm_record_change] ([id] INTEGER PRIMARY KEY AUTOINCREMENT, [company_id] BIGINT NOT NULL, [record_table] NVARCHAR(128) NOT NULL, [record_id] BIGINT NOT NULL, [field_key] NVARCHAR(100) NOT NULL, [old_value] TEXT NULL, [new_value] TEXT NULL, [changed_at] DATETIME2(3) NOT NULL, [changed_by] NVARCHAR(100) NOT NULL)`);
+    db.raw.exec(`INSERT INTO [crm_record_change] ([company_id], [record_table], [record_id], [field_key], [old_value], [new_value], [changed_at], [changed_by]) VALUES (1, 'crm_obj_lead', 1, 'phone', NULL, '"old secret"', '2026-11-01T00:00:00.000Z', 'u9')`);
+    const lead = await api.create(u1, 'lead', { ...LEAD, owner_name: 'u1', phone: '010' });
+    expect(lead.id).toBe('1');
+    const { changes } = await api.history(u1, 'lead', lead.id);
+    expect(changes.find(c => c.field === 'phone')).toMatchObject({ from: null, to: '010', by: 'u1' });
+    expect(JSON.stringify(changes)).not.toContain('old secret');
+    const cols = db.raw.prepare('PRAGMA table_info(crm_record_change)').all().map((c: any) => `${c.name}${c.notnull ? '!' : ''}`);
+    expect(cols).toEqual(expect.arrayContaining(['field_key', 'field_column']));
+    expect(db.raw.prepare('SELECT COUNT(*) AS n FROM crm_record_change').get()).toEqual({ n: expect.any(Number) });
+    await api.update(u1, 'lead', lead.id, { phone: '011' });
+    expect((await api.history(u1, 'lead', lead.id)).changes.filter(c => c.field === 'phone').map(c => c.to)).toEqual(['010', '011']);
+  });
+});

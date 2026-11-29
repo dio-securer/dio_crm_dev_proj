@@ -13,6 +13,21 @@ CREATE TABLE dbo.[crm_record_change] ([id] BIGINT IDENTITY(1,1) NOT NULL CONSTRA
 export const CRM_RECORD_CHANGE_INDEX = `IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'ix_crm_record_change_record' AND object_id = OBJECT_ID(N'dbo.crm_record_change'))
 CREATE INDEX [ix_crm_record_change_record] ON dbo.[crm_record_change] ([company_id], [record_table], [record_id])`;
 
+/**
+ * A table made at c37f5be keyed rows by [field_key]. Give it [field_column] and let [field_key] be empty, so writes work
+ * again. Its old rows have no column, so readChanges drops them: their history is hidden, never shown under a wrong field.
+ */
+export const CRM_RECORD_CHANGE_MIGRATIONS = [
+  `IF COL_LENGTH(N'dbo.crm_record_change', N'field_column') IS NULL
+ALTER TABLE dbo.[crm_record_change] ADD [field_column] NVARCHAR(128) NULL`,
+  `IF COL_LENGTH(N'dbo.crm_record_change', N'field_key') IS NOT NULL
+ALTER TABLE dbo.[crm_record_change] ALTER COLUMN [field_key] NVARCHAR(100) NULL`,
+];
+async function ensureTable(query: MetaQuery): Promise<void> {
+  await query(CRM_RECORD_CHANGE_SCHEMA);
+  for (const m of CRM_RECORD_CHANGE_MIGRATIONS) await query(m);
+}
+
 export interface RecordChange { field: string; from: RecordValue; to: RecordValue; at: string; by: string }
 
 const text = (v: RecordValue | undefined) => (v === null || v === undefined ? null : JSON.stringify(v));
@@ -27,7 +42,7 @@ export async function writeChanges(query: MetaQuery, object: ObjectShape, scope:
   before: Record<string, RecordValue> | undefined, after: Record<string, RecordValue>, at: Date): Promise<void> {
   const fields = changedFields(object, before, after);
   if (!fields.length) return;
-  await query(CRM_RECORD_CHANGE_SCHEMA);
+  await ensureTable(query);
   await query(CRM_RECORD_CHANGE_INDEX);
   for (const field of fields) {
     const column = columnFor(object, object.fields.find(f => f.key === field)!);
@@ -41,8 +56,8 @@ export async function writeChanges(query: MetaQuery, object: ObjectShape, scope:
  * maps to no such field (a removed or retired field, or one hidden from the caller) is dropped.
  */
 export async function readChanges(query: MetaQuery, object: ObjectShape, scope: RecordScope, id: number, fields: readonly string[]): Promise<RecordChange[]> {
-  await query(CRM_RECORD_CHANGE_SCHEMA);
-  const rows = (await query(`SELECT [field_column], [old_value], [new_value], [changed_at], [changed_by] FROM dbo.[crm_record_change] WHERE [company_id] = @company AND [record_table] = @table AND [record_id] = @record ORDER BY [id]`,
+  await ensureTable(query);
+  const rows = (await query(`SELECT [field_column], [old_value], [new_value], [changed_at], [changed_by] FROM dbo.[crm_record_change] WHERE [field_column] IS NOT NULL AND [company_id] = @company AND [record_table] = @table AND [record_id] = @record ORDER BY [id]`,
     { company: scope.companyId, table: tableOf(object), record: id })).recordset as Record<string, unknown>[];
   const byColumn = new Map<string, string>();
   for (const key of fields) { const f = object.fields.find(x => x.key === key); if (f && !f.system) byColumn.set(columnFor(object, f), key); }
