@@ -20,9 +20,9 @@ const fieldKey = id => id.replace(/^lead\./, '').replace(/[A-Z]/g, c => `_${c.to
 
 /**
  * Fields the engine lead has beyond the old lead grid contract, each decided by dio (F3-5): the HIRA sync exclusion flag
- * is a common read-only field. Everything else must still match the contracts in both directions.
+ * is a common read-only field; the converted_* references are filled only by the conversion action (F3-6 design). Everything else must still match the contracts in both directions.
  */
-const ENGINE_ONLY = { hira_sync_exclude_yn: 'boolean' };
+const ENGINE_ONLY = { hira_sync_exclude_yn: 'boolean', converted_account: 'reference', converted_contact: 'reference', converted_opportunity: 'reference' };
 
 const loaded = m.bundleFromFiles(metadataFiles());
 const lead = () => loaded.bundle.objects.find(o => o.object.key === 'lead');

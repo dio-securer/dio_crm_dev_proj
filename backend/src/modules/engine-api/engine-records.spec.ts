@@ -87,7 +87,7 @@ describe('engine API: closed by default, published version only', () => {
     const empty = await engineFixture(null);
     await rejects(empty.api.list(u1, 'lead', {}), 503, 'NO_PUBLISHED_METADATA');
     const { api } = await engineFixture();
-    await rejects(api.list(u1, 'account', {}), 404, 'OBJECT_NOT_FOUND');
+    await rejects(api.list(u1, 'nope', {}), 404, 'OBJECT_NOT_FOUND');
   });
 
   it('an object without access rules shows nothing and accepts no create', async () => {

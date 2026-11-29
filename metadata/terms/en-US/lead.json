@@ -1,6 +1,9 @@
 {
   "lead.field.address": "Address",
   "lead.field.business_no": "Business number",
+  "lead.field.converted_account": "Converted account",
+  "lead.field.converted_contact": "Converted contact",
+  "lead.field.converted_opportunity": "Converted opportunity",
   "lead.field.exclusion_reason": "Contact exclusion reason",
   "lead.field.hira_sync_exclude_yn": "Excluded from HIRA sync",
   "lead.field.hospital_name": "Hospital name",

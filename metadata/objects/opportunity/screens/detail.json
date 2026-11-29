@@ -1,0 +1,91 @@
+{
+  "fields": {
+    "entity": "opportunity",
+    "extensionDefinitions": [],
+    "fields": [
+      {
+        "key": "name",
+        "labelKey": "opportunity.field.name",
+        "order": 0,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "account",
+        "labelKey": "opportunity.field.account",
+        "order": 1,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "stage",
+        "labelKey": "opportunity.field.stage",
+        "order": 2,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "amount",
+        "labelKey": "opportunity.field.amount",
+        "order": 3,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "close_date",
+        "labelKey": "opportunity.field.close_date",
+        "order": 4,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "source_lead",
+        "labelKey": "opportunity.field.source_lead",
+        "order": 5,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "owner_name",
+        "labelKey": "opportunity.field.owner_name",
+        "order": 6,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      }
+    ]
+  },
+  "screen": {
+    "entity": "opportunity",
+    "screenKey": "detail",
+    "sections": [
+      {
+        "columns": 2,
+        "id": "info",
+        "order": 0,
+        "tabId": "basic",
+        "titleKey": "opportunity.section.info"
+      }
+    ],
+    "tabs": [
+      {
+        "id": "basic",
+        "labelKey": "opportunity.tab.basic",
+        "order": 0
+      }
+    ]
+  }
+}

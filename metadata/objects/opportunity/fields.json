@@ -1,0 +1,64 @@
+{
+  "fields": [
+    {
+      "aliases": [],
+      "key": "name",
+      "labelKey": "opportunity.field.name",
+      "maxLength": 200,
+      "required": true,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "account",
+      "labelKey": "opportunity.field.account",
+      "referenceObject": "account",
+      "required": true,
+      "system": false,
+      "type": "reference"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "opportunity_stage",
+      "key": "stage",
+      "labelKey": "opportunity.field.stage",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "amount",
+      "labelKey": "opportunity.field.amount",
+      "required": false,
+      "system": false,
+      "type": "decimal"
+    },
+    {
+      "aliases": [],
+      "key": "close_date",
+      "labelKey": "opportunity.field.close_date",
+      "required": false,
+      "system": false,
+      "type": "date"
+    },
+    {
+      "aliases": [],
+      "key": "source_lead",
+      "labelKey": "opportunity.field.source_lead",
+      "referenceObject": "lead",
+      "required": false,
+      "system": false,
+      "type": "reference"
+    },
+    {
+      "aliases": [],
+      "key": "owner_name",
+      "labelKey": "opportunity.field.owner_name",
+      "required": false,
+      "system": false,
+      "type": "text"
+    }
+  ]
+}

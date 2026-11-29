@@ -160,6 +160,33 @@
       "required": false,
       "system": false,
       "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "converted_account",
+      "labelKey": "lead.field.converted_account",
+      "referenceObject": "account",
+      "required": false,
+      "system": false,
+      "type": "reference"
+    },
+    {
+      "aliases": [],
+      "key": "converted_contact",
+      "labelKey": "lead.field.converted_contact",
+      "referenceObject": "contact",
+      "required": false,
+      "system": false,
+      "type": "reference"
+    },
+    {
+      "aliases": [],
+      "key": "converted_opportunity",
+      "labelKey": "lead.field.converted_opportunity",
+      "referenceObject": "opportunity",
+      "required": false,
+      "system": false,
+      "type": "reference"
     }
   ]
 }

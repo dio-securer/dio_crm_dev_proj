@@ -1,6 +1,9 @@
 {
   "lead.field.address": "주소",
   "lead.field.business_no": "사업자번호",
+  "lead.field.converted_account": "전환 거래처",
+  "lead.field.converted_contact": "전환 담당자",
+  "lead.field.converted_opportunity": "전환 영업기회",
   "lead.field.exclusion_reason": "컨택제외 사유",
   "lead.field.hira_sync_exclude_yn": "심평원 동기화 제외",
   "lead.field.hospital_name": "병원명",

@@ -1,0 +1,14 @@
+{
+  "contact.field.account": "거래처",
+  "contact.field.contact_type": "유형",
+  "contact.field.email": "이메일",
+  "contact.field.given_name": "이름",
+  "contact.field.mobile": "휴대폰",
+  "contact.field.owner_name": "담당자",
+  "contact.field.surname": "성",
+  "contact.label": "고객 담당자",
+  "contact.plural": "고객 담당자",
+  "contact.section.info": "기본 정보",
+  "contact.tab.basic": "기본",
+  "contact.view.all": "전체 고객 담당자"
+}

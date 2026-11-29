@@ -17,7 +17,9 @@ export function readMetadata(): File[] {
     }
   };
   walk('metadata');
-  return out;
+  // The fixture's own account and contact replace the repository's (F3-6).
+  const own = /^metadata\/(objects\/(account|contact)\/|terms\/[^/]+\/(account|contact)\.json$)/;
+  return out.filter(f => !own.test(f.path));
 }
 export const termOf = (locale: string, file: string, key: string): string =>
   JSON.parse(fs.readFileSync(path.join(repo, `metadata/terms/${locale}/${file}.json`), 'utf8'))[key];

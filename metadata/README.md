@@ -4,7 +4,7 @@
 
 ## 무엇이 들어가나
 
-형식과 검사는 [docs/framework/metamodel.md](../docs/framework/metamodel.md) 에 있습니다. 지금 있는 개체는 리드(`objects/lead/`, F1-2)와 리드에 붙는 활동(`objects/activity/`, F3-5)입니다. 활동은 `lead` 참조 필드가 있어 리드 상세 화면에 관련 목록으로 보입니다. 필드는 기존 리드 목록 계약이 쓰는 열과 같습니다.
+형식과 검사는 [docs/framework/metamodel.md](../docs/framework/metamodel.md) 에 있습니다. 지금 있는 개체는 리드(`objects/lead/`, F1-2), 리드에 붙는 활동(`objects/activity/`, F3-5), 전환에 쓰는 거래처·고객 담당자·영업기회(`objects/account/`, `contact/`, `opportunity/`, F3-6)입니다. 활동은 `lead` 참조 필드가 있어 리드 상세 화면에 관련 목록으로 보입니다. 필드는 기존 리드 목록 계약이 쓰는 열과 같습니다.
 리드는 본보기 개체입니다(F1-3). 데이터 필드, 상세 화면(`screens/detail.json`), 입력 화면(`screens/create.json`), 목록 보기 두 개, 두 언어 문구를 모두 갖추고 있습니다.
 리드에는 동작(`actions.json`)이 없습니다. 동작에는 기능(`features.json`)과 권한이 있어야 하는데, admin 권한 목록에 리드 권한이 아직 없기 때문입니다.
 

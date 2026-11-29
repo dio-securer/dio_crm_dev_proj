@@ -182,6 +182,33 @@
         "required": false,
         "sectionId": "system",
         "visible": true
+      },
+      {
+        "key": "converted_account",
+        "labelKey": "lead.field.converted_account",
+        "order": 7,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "converted_contact",
+        "labelKey": "lead.field.converted_contact",
+        "order": 8,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "converted_opportunity",
+        "labelKey": "lead.field.converted_opportunity",
+        "order": 9,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
       }
     ]
   },

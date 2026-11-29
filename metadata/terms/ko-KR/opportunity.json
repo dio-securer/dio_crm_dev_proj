@@ -1,0 +1,19 @@
+{
+  "opportunity.field.account": "거래처",
+  "opportunity.field.amount": "예상 금액",
+  "opportunity.field.close_date": "예상 종료일",
+  "opportunity.field.name": "영업기회명",
+  "opportunity.field.owner_name": "담당자",
+  "opportunity.field.source_lead": "출처 리드",
+  "opportunity.field.stage": "단계",
+  "opportunity.label": "영업기회",
+  "opportunity.plural": "영업기회",
+  "opportunity.section.info": "기본 정보",
+  "opportunity.stage.DISCOVERY": "발굴",
+  "opportunity.stage.LOST": "실주",
+  "opportunity.stage.NEGOTIATION": "협상",
+  "opportunity.stage.PROPOSAL": "제안",
+  "opportunity.stage.WON": "수주",
+  "opportunity.tab.basic": "기본",
+  "opportunity.view.all": "전체 영업기회"
+}
