@@ -28,7 +28,7 @@ export class MetadataAdminController {
 
   @Post(':id/publish')
   @HttpCode(200)
-  publish(@Req() req: AuthenticatedRequest, @Param('id') id: string) { return this.svc.admin.publish(req.authUser, id); }
+  publish(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Body() body: unknown) { return this.svc.admin.publish(req.authUser, id, body); }
 
   @Post(':id/discard')
   @HttpCode(200)

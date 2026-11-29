@@ -3,7 +3,7 @@
 // Publish and rollback need the platform-wide publish permission (ADMIN_PERMISSIONS.publish).
 import type { MetadataFile } from '@dio-crm/contracts/metadata';
 import { ADMIN_PERMISSIONS } from '../security/permissions';
-import type { MetadataVersions } from './service';
+import type { MetadataVersions, PublishOptions } from './service';
 import { VersionError, VersionRecord } from './types';
 
 export interface VersionActor { userId: string; permissions: readonly string[] }
@@ -21,6 +21,9 @@ export class AdminVersions {
     return this.versions.stage(files, need(actor, ADMIN_PERMISSIONS.edit), note);
   }
   async discard(id: number, actor: VersionActor): Promise<void> { return this.versions.discard(id, need(actor, ADMIN_PERMISSIONS.edit)); }
-  async publish(id: number, actor: VersionActor): Promise<VersionRecord> { return this.versions.publish(id, need(actor, ADMIN_PERMISSIONS.publish)); }
+  /** `options.acknowledged`: the widenings of access this admin accepts; the permission is checked before they are read. */
+  async publish(id: number, actor: VersionActor, options: PublishOptions = {}): Promise<VersionRecord> {
+    return this.versions.publish(id, need(actor, ADMIN_PERMISSIONS.publish), options);
+  }
   async rollback(actor: VersionActor): Promise<VersionRecord> { return this.versions.rollback(need(actor, ADMIN_PERMISSIONS.publish)); }
 }

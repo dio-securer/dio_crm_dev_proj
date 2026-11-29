@@ -64,3 +64,12 @@ export function writeResult(repo, prefix, result) {
   console.log(`[meta-db] ${result.verdict}  ${path.relative(repo, file)}`);
   for (const s of result.steps) console.log(`  ${s.ok ? 'ok  ' : 'FAIL'} ${s.name}${s.error ? `: ${s.error}` : ''}`);
 }
+
+/** The widenings of access declared in guard-raises.json (P6): { file, to } of each, as the owner approves them in the PR. */
+export function declaredWidenings(repo) {
+  const file = path.join(repo, 'guard-raises.json');
+  if (!fs.existsSync(file)) return [];
+  const raises = JSON.parse(fs.readFileSync(file, 'utf8')).raises;
+  return (Array.isArray(raises) ? raises : []).filter(r => r && r.rule === 'P6' && typeof r.file === 'string' && r.to && typeof r.to === 'object')
+    .map(r => ({ file: r.file, to: { ...r.to } }));
+}

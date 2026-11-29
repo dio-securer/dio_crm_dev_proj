@@ -28,6 +28,7 @@ function fakeDb() {
       if (!s.tables.has(guard[2])) { s.tables.add(guard[2]); created.push(guard[2]); }
       return { recordset: [] };
     }
+    if (text.startsWith("IF COL_LENGTH(N'dbo.crm_meta_event', N'acknowledged_json') IS NULL\nALTER TABLE dbo.crm_meta_event ADD")) return { recordset: [] };
     if (text.startsWith('IF NOT EXISTS (SELECT 1 FROM dbo.crm_meta_pointer WHERE id = 1)\nINSERT')) {
       if (!s.pointerRow) { s.pointerRow = true; created.push('pointer row'); }
       return { recordset: [] };
@@ -61,9 +62,12 @@ function readMetadata() {
 }
 
 describe('crm_meta schema', () => {
-  it('creates only crm_meta_* tables, idempotently, and never drops, alters or truncates', () => {
+  it('creates only crm_meta_* tables, idempotently, never drops or truncates, and alters only to add one nullable column', () => {
     const all = CRM_META_SCHEMA.join('\n');
-    expect(all).not.toMatch(/\b(DROP|ALTER|TRUNCATE|DELETE)\b/i);
+    expect(all).not.toMatch(/\b(DROP|TRUNCATE|DELETE)\b/i);
+    // The only ALTER adds the acknowledged_json column to an existing crm_meta_event, guarded so it runs once.
+    expect(CRM_META_SCHEMA.filter(x => /\bALTER\b/i.test(x))).toEqual([
+      "IF COL_LENGTH(N'dbo.crm_meta_event', N'acknowledged_json') IS NULL\nALTER TABLE dbo.crm_meta_event ADD acknowledged_json NVARCHAR(MAX) NULL"]);
     const created = [...all.matchAll(/CREATE TABLE dbo\.(\w+)/g)].map(m => m[1]);
     expect(created.sort()).toEqual([...CRM_META_TABLES].sort());
     for (const t of [...all.matchAll(/(?:INTO|FROM|REFERENCES|TABLE) dbo\.(\w+)/g)].map(m => m[1])) expect(t.startsWith('crm_meta_')).toBe(true);
@@ -128,5 +132,25 @@ describe('SqlMetaVersionStore', () => {
     // Every pointer move (two publishes, one rollback) synchronised the names of record tables in the same transaction.
     expect(f.names.filter(t => t.startsWith('SELECT [scope]'))).toHaveLength(3);
     expect(f.names.filter(t => t.startsWith('DECLARE @lock'))).toHaveLength(3);
+  });
+  it('stores the acknowledged widenings of a publish with its event, and NULL for every other event', async () => {
+    const f = fakeDb();
+    const svc = new engine.MetadataVersions(new SqlMetaVersionStore(f.db), () => '2026-11-29T00:00:00.000Z');
+    const ACCESS = 'metadata/objects/lead/access.json';
+    const narrow = readMetadata().filter(x => !x.path.startsWith('metadata/security/org/'))
+      .map(x => x.path === ACCESS ? { ...x, content: JSON.stringify({ ...JSON.parse(x.content), rules: JSON.parse(x.content).rules.filter((r: Row) => r.kind !== 'subtree') }) } : x);
+    await svc.publish(await svc.stage(narrow, 'owner'), 'owner');
+    const wide = await svc.stage(readMetadata(), 'owner');
+    const refusal = await svc.publish(wide, 'owner').then(() => null, (e: Row) => e);
+    expect(refusal.code).toBe('INCOMPATIBLE');
+    expect(f.state.pointer).toBe(1);
+    await svc.publish(wide, 'approver', { acknowledged: refusal.widenings });
+    expect(f.state.pointer).toBe(wide);
+    const insert = f.log.filter(l => l.text.startsWith('INSERT INTO dbo.crm_meta_event'));
+    expect(new Set(insert.map(l => l.text))).toEqual(new Set(['INSERT INTO dbo.crm_meta_event (version_id, action, actor, at, from_version_id, acknowledged_json) VALUES (@versionId, @action, @actor, @at, @fromVersionId, @acknowledged)']));
+    const publish = f.state.events.filter(e => e.action === 'publish');
+    expect(publish.map(e => e.acknowledged === null ? null : JSON.parse(e.acknowledged))).toEqual([null, refusal.widenings]);
+    expect(publish[1].actor).toBe('approver');
+    expect(f.state.events.filter(e => e.action !== 'publish').every(e => e.acknowledged === null)).toBe(true);
   });
 });

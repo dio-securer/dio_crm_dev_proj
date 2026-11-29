@@ -64,4 +64,37 @@ describe('metadata versions are admin work', () => {
     expect((await call('POST', `${V}/abc/publish`, ad)).status).toBe(404);
     expect((await call('POST', V, ad, { files: [] })).status).toBe(400);
   });
+  describe('acknowledging a widening of access at publish', () => {
+    const ACCESS = 'metadata/objects/lead/access.json';
+    const full = () => readMetadata({ security: true });
+    const narrow = () => editJson(full().filter(f => !f.path.startsWith('metadata/security/org/')), ACCESS, d => { d.rules = d.rules.filter((r: { kind: string }) => r.kind !== 'subtree'); });
+    it('refuses the widening, lists it, and publishes only when an admin acknowledges exactly that list', async () => {
+      const ad = token('ad', ADMIN);
+      const v1 = (await call('POST', V, ad, { files: narrow() })).body.id;
+      expect((await call('POST', `${V}/${v1}/publish`, ad)).status).toBe(200);
+      const wide = (await call('POST', V, ad, { files: full() })).body.id;
+      const refused = await call('POST', `${V}/${wide}/publish`, ad);
+      expect(refused).toMatchObject({ status: 422, body: { error: 'INCOMPATIBLE' } });
+      const acknowledged = refused.body.widenings;
+      expect(acknowledged).toHaveLength(8);
+      expect(acknowledged[0]).toEqual({ file: ACCESS, to: { kind: 'subtree', ownerField: 'owner_name' } });
+      // A non-admin gets 403 whatever the body is; the body is not read.
+      for (const who of [token('u1', ['config.read']), token('ed', ['config.edit']), token('ca', COMPANY_ADMIN)]) {
+        expect((await call('POST', `${V}/${wide}/publish`, who, { acknowledged })).status).toBe(403);
+        expect((await call('POST', `${V}/${wide}/publish`, who, { acknowledged: 'broken' })).status).toBe(403);
+      }
+      // A wrong shape, a partial list and an entry that matches nothing are refused.
+      for (const body of [{ acknowledged: 'all' }, { acknowledged, force: true }, { force: true }, [acknowledged], { acknowledged: [{ file: ACCESS, to: { kind: 'all' } }, ...acknowledged] }]) {
+        expect((await call('POST', `${V}/${wide}/publish`, ad, body))).toMatchObject({ status: 400, body: { error: 'BAD_ACKNOWLEDGEMENT' } });
+      }
+      const partial = await call('POST', `${V}/${wide}/publish`, ad, { acknowledged: acknowledged.slice(0, 7) });
+      expect(partial).toMatchObject({ status: 422, body: { error: 'INCOMPATIBLE' } });
+      expect(partial.body.widenings).toEqual([acknowledged[7]]);
+      const other = structuredClone(acknowledged);
+      other[1].to.companyId = '7';
+      expect((await call('POST', `${V}/${wide}/publish`, ad, { acknowledged: other })).status).toBe(400);
+      expect((await call('POST', `${V}/${wide}/publish`, ad, { acknowledged }))).toMatchObject({ status: 200, body: { id: wide, status: 'published' } });
+      expect((await call('POST', `${V}/rollback`, ad))).toMatchObject({ status: 200, body: { id: v1 } });
+    });
+  });
 });

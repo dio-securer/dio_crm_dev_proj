@@ -23,7 +23,7 @@ export function memoryVersionStore(): MemoryVersionStore {
         for (const k of Object.keys(change) as (keyof typeof change)[]) if (change[k] === undefined) delete next[k];
         draft.versions.set(id, next);
       },
-      addEvent: async e => { draft.events.push({ ...e }); },
+      addEvent: async e => { draft.events.push(structuredClone(e)); },
     };
     const result = await work(tx);
     state = draft;

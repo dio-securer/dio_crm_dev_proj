@@ -31,4 +31,7 @@ CREATE TABLE dbo.crm_meta_event (
   at DATETIME2(3) NOT NULL,
   from_version_id INT NULL
 )`,
+  // F2-7: the widenings of access a publish acknowledged (who accepted what). Added to an existing table when missing.
+  `IF COL_LENGTH(N'dbo.crm_meta_event', N'acknowledged_json') IS NULL
+ALTER TABLE dbo.crm_meta_event ADD acknowledged_json NVARCHAR(MAX) NULL`,
 ];

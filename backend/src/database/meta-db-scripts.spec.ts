@@ -52,4 +52,18 @@ describe('scripts/meta-db', () => {
       ntlm: ['pw-ntlm'], none: [], long: 300, plain: 'text', empty: 'null',
     });
   });
+  it('reads the declared widenings (P6) from guard-raises.json as { file, to }, and nothing when the file is missing', () => {
+    const result = run(`import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+      import { declaredWidenings } from './db.mjs';
+      const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'raises-'));
+      const none = declaredWidenings(tmp);
+      fs.writeFileSync(path.join(tmp, 'guard-raises.json'), JSON.stringify({ raises: [
+        { rule: 'P6', file: 'metadata/objects/lead/access.json', from: null, to: { kind: 'subtree', ownerField: 'owner_name' }, reason: 'r', changeId: 'F2-7' },
+        { rule: 'P1', guardRule: 'G04', file: 'x', from: 1, to: 2, reason: 'r', changeId: 'F2-7' }, { rule: 'P6', file: 'y' }, null] }));
+      const some = declaredWidenings(tmp);
+      fs.writeFileSync(path.join(tmp, 'guard-raises.json'), JSON.stringify({ raises: 'x' }));
+      console.log(JSON.stringify({ none, some, broken: declaredWidenings(tmp) }));
+      fs.rmSync(tmp, { recursive: true });`);
+    expect(result).toEqual({ none: [], some: [{ file: 'metadata/objects/lead/access.json', to: { kind: 'subtree', ownerField: 'owner_name' } }], broken: [] });
+  });
 });

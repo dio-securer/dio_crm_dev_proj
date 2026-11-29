@@ -16,3 +16,5 @@ export { fieldNames, resolveByNames } from './field-names';
 export type { NamedField, NameResolution } from './field-names';
 export * from './security-schemas';
 export { checkSecurity } from './check-security';
+export { wideningOf, wideningKey, parseWidenings } from './widening';
+export type { Widening } from './widening';

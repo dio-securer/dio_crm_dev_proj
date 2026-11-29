@@ -12,7 +12,7 @@ type Status = 'staging' | 'published' | 'superseded' | 'rolled_back' | 'discarde
 interface File { path: string; content: string }
 export interface MetaVersionRecord { id: number; status: Status; files: File[]; createdBy: string; createdAt: string; publishedAt?: string; previousId?: number; note?: string }
 type Change = Partial<Pick<MetaVersionRecord, 'status' | 'publishedAt' | 'previousId'>>;
-interface MetaEvent { versionId: number; action: string; actor: string; at: string; fromVersionId?: number }
+interface MetaEvent { versionId: number; action: string; actor: string; at: string; fromVersionId?: number; acknowledged?: unknown[] }
 export interface MetaVersionTx {
   lockPointer(): Promise<number | undefined>;
   setPointer(id: number | undefined): Promise<void>;
@@ -69,8 +69,8 @@ OUTPUT INSERTED.id VALUES (@status, @files, @createdBy, @createdAt, @publishedAt
       await query(`UPDATE dbo.crm_meta_version SET ${keys.map(k => `${UPDATABLE[k]} = @${k}`).join(', ')} WHERE id = @id`, params);
     },
     async addEvent(e) {
-      await query('INSERT INTO dbo.crm_meta_event (version_id, action, actor, at, from_version_id) VALUES (@versionId, @action, @actor, @at, @fromVersionId)',
-        { versionId: e.versionId, action: e.action, actor: e.actor, at: date(e.at), fromVersionId: e.fromVersionId ?? null });
+      await query('INSERT INTO dbo.crm_meta_event (version_id, action, actor, at, from_version_id, acknowledged_json) VALUES (@versionId, @action, @actor, @at, @fromVersionId, @acknowledged)',
+        { versionId: e.versionId, action: e.action, actor: e.actor, at: date(e.at), fromVersionId: e.fromVersionId ?? null, acknowledged: e.acknowledged?.length ? JSON.stringify(e.acknowledged) : null });
     },
   };
   return tx;

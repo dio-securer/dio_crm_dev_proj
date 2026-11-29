@@ -3,13 +3,14 @@
 import { HttpException } from '@nestjs/common';
 import { ADMIN_PERMISSIONS, VersionError } from '@dio-crm/engine';
 import type { AdminVersions, VersionActor } from '@dio-crm/engine';
+import type { Widening } from '@dio-crm/contracts/metadata';
 import type { JwtPayload } from '../../security/security';
 
-const STATUS: Record<string, number> = { FORBIDDEN: 403, NOT_FOUND: 404, BAD_STATE: 409, NO_PREVIOUS: 409, NO_PUBLISHED: 409, INVALID_METADATA: 422, INCOMPATIBLE: 422 };
+const STATUS: Record<string, number> = { FORBIDDEN: 403, NOT_FOUND: 404, BAD_STATE: 409, NO_PREVIOUS: 409, NO_PUBLISHED: 409, INVALID_METADATA: 422, INCOMPATIBLE: 422, BAD_ACKNOWLEDGEMENT: 400 };
 export function versionHttp(error: unknown): unknown {
   if (!(error instanceof VersionError)) return error;
   const status = STATUS[error.code] ?? 400;
-  return new HttpException({ statusCode: status, error: error.code, issues: error.issues }, status);
+  return new HttpException({ statusCode: status, error: error.code, issues: error.issues, ...(error.widenings.length ? { widenings: error.widenings } : {}) }, status);
 }
 const bad = (code: string) => new HttpException({ statusCode: 400, error: code, issues: [] }, 400);
 
@@ -32,6 +33,17 @@ function filesOf(body: unknown): { files: { path: string; content: string }[]; n
   return { files, ...(typeof b.note === 'string' ? { note: b.note } : {}) };
 }
 
+/** No body, an empty body, or exactly `{ acknowledged: [...] }`. The engine checks each entry's shape and that it matches. */
+function acknowledgedOf(body: unknown): { acknowledged?: Widening[] } {
+  if (body === undefined || body === null) return {};
+  if (typeof body !== 'object' || Array.isArray(body)) throw new VersionError('BAD_ACKNOWLEDGEMENT');
+  const keys = Object.keys(body);
+  if (keys.length === 0) return {};
+  const acknowledged = (body as { acknowledged?: unknown }).acknowledged;
+  if (keys.length !== 1 || keys[0] !== 'acknowledged' || !Array.isArray(acknowledged)) throw new VersionError('BAD_ACKNOWLEDGEMENT');
+  return { acknowledged: acknowledged as Widening[] };
+}
+
 export class MetadataAdmin {
   constructor(private readonly versions: AdminVersions) {}
   private async run<T>(work: () => Promise<T>): Promise<T> {
@@ -43,8 +55,12 @@ export class MetadataAdmin {
       if (!actor.permissions.includes(ADMIN_PERMISSIONS.edit)) throw new VersionError('FORBIDDEN');
       const { files, note } = filesOf(body); return { id: await this.versions.stage(files, actor, note) }; });
   }
-  publish(user: JwtPayload | undefined, id: string) {
-    return this.run(async () => { const v = await this.versions.publish(idOf(id), versionActorOf(user)); return { id: v.id, status: v.status }; });
+  /** `body.acknowledged`: the widenings of access this admin accepts, each exactly as the refusal listed it. */
+  publish(user: JwtPayload | undefined, id: string, body?: unknown) {
+    return this.run(async () => { const actor = versionActorOf(user);
+      // The permission is checked before the body is read, like stage.
+      if (!actor.permissions.includes(ADMIN_PERMISSIONS.publish)) throw new VersionError('FORBIDDEN');
+      const v = await this.versions.publish(idOf(id), actor, acknowledgedOf(body)); return { id: v.id, status: v.status }; });
   }
   rollback(user: JwtPayload | undefined) {
     return this.run(async () => { const v = await this.versions.rollback(versionActorOf(user)); return { id: v.id, status: v.status }; });

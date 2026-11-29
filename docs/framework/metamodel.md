@@ -43,6 +43,7 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 - `security/profiles.json` 은 `{ items }` 다. 프로필은 `roles`(토큰의 역할) 를 가진 사용자에게 `permissionSets` 를 주고, `restrictions` 의 세트가 `true` 로 적은 동작은 무엇이 허용해도 막는다. 프로필이 하나라도 있으면 맞는 프로필이 없는 사용자는 아무것도 못 한다(닫힘이 기본).
 - `security/org/<키>.json` 은 회사 하나의 조직도다(`key`, `companyId`, `units`, `members`). 조직에는 `headUserId`(권역장·본부장·지점장) 가 있고, 사용자는 한 조직에만 둔다.
 - 조직장은 자기 조직 아래 전체에 속한 사람의 기록을 `subtree` 규칙으로만 본다. `members`·`unit` 규칙은 조직도로 넓어지지 않는다. 그래서 넓히기는 언제나 `access.json` 에 보이고 D05 가 잡는다.
+- 게시(`MetadataVersions.publish`)는 권한을 넓히는 변경(D05, D07, D08)을 거절하고, 거절 답에 넓히기 하나하나를 `{ file, to }` 로 적어 준다(`wideningOf`). 게시 권한이 있는 관리자가 그 목록을 글자 그대로 `acknowledged` 로 다시 보내야만 게시된다. 일부만 보내거나, 맞는 넓히기가 없는 항목을 보내면 거절한다. 넓히기가 아닌 호환성 오류(D01, D02, D03, D06)는 확인으로 넘길 수 없다. 확인한 목록은 게시 기록(`crm_meta_event.acknowledged_json`)에 남는다. `{ file, to }` 는 `guard-raises.json` 의 P6 선언과 같은 값이다.
 - 가상 국내영업 조직(회사 -1)이 `security/org/virtual_domestic_sales.json` 에 있다. 실제 회사 행은 건드리지 않는다.
 
 ## 필드 종류
