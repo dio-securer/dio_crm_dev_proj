@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "note": "진행 현황 대시보드(scripts/progress)가 읽는 단계 목록과 결정할 일. 상태(완료·진행 중·대기)는 여기 적지 않는다. 대시보드가 git 기록과 단계 보고서에서 그때그때 계산한다. 결정이 내려지면 decisions 의 status 를 decided 로, answer 에 결정 내용을 적는다.",
+  "note": "진행 현황 대시보드(scripts/progress)가 읽는 단계 목록과 결정할 일. 상태(완료·진행 중·대기)는 여기 적지 않는다. 대시보드가 git 기록과 단계 보고서에서 그때그때 계산한다. 결정이 내려지면 decisions 의 status 를 decided 로, answer 에 결정 내용을 적는다. pullRequests 에는 열어 둔 PR 의 번호와 브랜치를 적는다. 병합 여부는 대시보드가 브랜치로 계산한다.",
   "baseRef": "origin/main",
   "stages": [
     {
@@ -28,7 +28,10 @@
       "title": "리드 화면 연결",
       "goal": "기존 리드 화면을 새 엔진(/api/engine)과 설정으로 바꾼다.",
       "report": "docs/framework/stage-reports/F3.md",
-      "needs": ["D1", "D2"]
+      "needs": [
+        "D1",
+        "D2"
+      ]
     },
     {
       "id": "F4",
@@ -79,6 +82,19 @@
       "source": "docs/framework/stage-reports/F2.md",
       "status": "open",
       "answer": ""
+    }
+  ],
+  "pullRequests": [
+    {
+      "number": 44,
+      "branch": "claude/project-thread-eh1j44",
+      "title": "F2 병합 뒤 guard-raises.json 예외 선언 10건 정리",
+      "fixes": "guard-raises.json"
+    },
+    {
+      "number": 45,
+      "branch": "claude/project-thread-han72j",
+      "title": "진행 현황 대시보드"
     }
   ]
 }

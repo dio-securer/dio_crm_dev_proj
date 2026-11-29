@@ -132,10 +132,16 @@ function tasks(d) {
 }
 
 function branches(d) {
-  if (!d.branches.length) { $('branches').innerHTML = '<p class="muted">없음. 모든 브랜치가 기준 브랜치에 들어가 있다.</p>'; return; }
-  $('branches').innerHTML = '<table><tr><th>브랜치</th><th>커밋</th><th>마지막</th></tr>' + d.branches.map(b =>
-    `<tr><td><code>${esc(b.name)}</code><br><span class="muted">${b.local ? '이 PC' : ''}${b.local && b.remote ? ' · ' : ''}${b.remote ? '원격' : ''}</span></td>
-     <td class="c">${b.count}</td><td>${md(b.last.subject)}<br><span class="muted">${when(b.last.date)}</span></td></tr>`).join('') + '</table>';
+  const prOf = name => (d.pullRequests || []).find(p => p.branch === name);
+  const gone = (d.pullRequests || []).filter(p => p.state !== 'open');
+  const other = d.otherBranchCount ? `<p class="muted">변경 ID 가 없는 옛 브랜치 ${d.otherBranchCount}개는 뺐다.</p>` : '';
+  const done = gone.length ? `<p class="muted">브랜치가 없어진 PR(병합 또는 닫힘): ${gone.map(p => '#' + esc(p.number) + ' ' + esc(p.title)).join(', ')}</p>` : '';
+  if (!d.branches.length) { $('branches').innerHTML = '<p class="muted">없음. 모든 작업 브랜치가 기준 브랜치에 들어가 있다.</p>' + done + other; return; }
+  $('branches').innerHTML = '<table><tr><th>브랜치</th><th>커밋</th><th>마지막</th></tr>' + d.branches.map(b => {
+    const pr = prOf(b.name);
+    return `<tr><td>${pr ? `<b>PR #${esc(pr.number)}</b> ${esc(pr.title)}<br>` : ''}<code>${esc(b.name)}</code><br><span class="muted">${b.local ? '이 PC' : ''}${b.local && b.remote ? ' · ' : ''}${b.remote ? '원격' : ''}</span></td>
+     <td class="c">${b.count}</td><td>${md(b.last.subject)}<br><span class="muted">${when(b.last.date)}</span></td></tr>`;
+  }).join('') + '</table>' + done + other;
 }
 
 function evidence(d) {

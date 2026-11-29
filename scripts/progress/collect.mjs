@@ -85,7 +85,21 @@ async function latestEvidence(root) {
   return { ...pick(last), steps };
 }
 
-function buildTasks(stages, decisions, raises) {
+function cleanupDetail(prs, pending) {
+  const pr = prs.find(x => x.fixes === 'guard-raises.json');
+  const base = '병합된 선언을 지우지 않으면 모든 PR 의 보호 검사가 실패한다.';
+  if (!pr || pending === 0) return base;
+  return `${base} PR #${pr.number} ${pr.state === 'open' ? '에서 정리 중(승인 대기)' : '의 브랜치가 병합되었거나 닫힘'}`;
+}
+
+function trackPrs(roadmap, branches) {
+  return (roadmap.pullRequests || []).map(pr => {
+    const branch = branches.find(b => b.name === pr.branch);
+    return { ...pr, state: branch ? 'open' : 'merged_or_closed', count: branch ? branch.count : 0, last: branch ? branch.last : null };
+  });
+}
+
+function buildTasks(stages, decisions, raises, prs) {
   const tasks = [];
   for (const decision of decisions) {
     const done = decision.status === 'decided';
@@ -96,7 +110,7 @@ function buildTasks(stages, decisions, raises) {
     tasks.push({
       kind: 'cleanup', done: pendingRaises === 0, ref: 'guard-raises.json',
       title: `guard-raises.json 의 예외 선언 정리 (남은 선언 ${pendingRaises}건)`,
-      detail: '병합된 선언을 지우지 않으면 다음 PR 의 보호 검사가 실패한다.',
+      detail: cleanupDetail(prs, pendingRaises),
     });
   }
   for (const stage of stages) {
@@ -120,6 +134,8 @@ export async function collectStatus(root, { fetchState } = {}) {
   ]);
   const decisions = roadmap.decisions || [];
   const units = unitsByStage(mergedList, branches);
+  const prs = trackPrs(roadmap, branches);
+  const tracked = branches.filter(b => b.commits.some(c => c.changeId));
   const stages = [];
   for (const stage of roadmap.stages || []) {
     const report = await stageReport(root, base, stage);
@@ -139,9 +155,11 @@ export async function collectStatus(root, { fetchState } = {}) {
     stages,
     decisions,
     requests: reqUnits,
-    tasks: buildTasks(stages, decisions, raises),
+    tasks: buildTasks(stages, decisions, raises, prs),
+    pullRequests: prs,
+    otherBranchCount: branches.length - tracked.length,
     lastDoneReport: lastDone ? { id: lastDone.id, sections: lastDone.report.sections } : null,
-    branches: branches.map(({ commits, ...rest }) => ({ ...rest, commits: commits.slice(0, 5) })),
+    branches: tracked.map(({ commits, ...rest }) => ({ ...rest, commits: commits.slice(0, 5) })),
     recent,
     evidence,
   };
