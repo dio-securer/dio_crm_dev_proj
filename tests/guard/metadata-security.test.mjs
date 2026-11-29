@@ -152,10 +152,12 @@ test('a user id with a bracket cannot make a declaration name fewer people: the 
 
 test('a chart moved to another company is not excused by the declarations of its old company', () => {
   box.reset();
-  const old = Object.entries(JSON.parse(fs.readFileSync(path.join(root, 'guard-raises.json'), 'utf8')).raises)
-    .map(([, entry]) => entry).filter(entry => entry.file === ORG);
-  assert.equal(old.length, 7);
+  const from = String(chart().companyId);
   editJson(ORG, v => { v.companyId = 7; });
+  protect();
+  // The same widenings, declared for the chart's old company (as they were before the move).
+  const old = p6().violations.map(v => ({ ...v.declare, to: { ...v.declare.to, companyId: from }, ...why }));
+  assert.equal(old.length, 7);
   declare(...old);
   const run = protect();
   assert.equal(run.status, 1, run.stdout + run.stderr);
