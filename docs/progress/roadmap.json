@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "note": "진행 현황 대시보드(scripts/progress)가 읽는 단계 목록과 결정할 일. 상태(완료·진행 중·대기)는 여기 적지 않는다. 대시보드가 git 기록과 단계 보고서에서 그때그때 계산한다. 결정이 내려지면 decisions 의 status 를 decided 로, answer 에 결정 내용을 적는다.",
+  "baseRef": "origin/main",
+  "stages": [
+    {
+      "id": "F0",
+      "title": "프레임워크 기반",
+      "goal": "가드, CLAUDE.md, ADR, 요청 분류·검증 명령을 세운다.",
+      "closed": true
+    },
+    {
+      "id": "F1",
+      "title": "메타모델",
+      "goal": "화면·개체를 코드가 아니라 설정 값으로 적는다. 리드를 본보기로 옮긴다.",
+      "report": "docs/framework/stage-reports/F1.md",
+      "pr": 42
+    },
+    {
+      "id": "F2",
+      "title": "엔진 핵심",
+      "goal": "설정을 읽어 표·기록·권한·화면을 실제로 움직이는 엔진을 만든다.",
+      "report": "docs/framework/stage-reports/F2.md",
+      "pr": 43
+    },
+    {
+      "id": "F3",
+      "title": "리드 화면 연결",
+      "goal": "기존 리드 화면을 새 엔진(/api/engine)과 설정으로 바꾼다.",
+      "report": "docs/framework/stage-reports/F3.md",
+      "needs": ["D1", "D2"]
+    },
+    {
+      "id": "F4",
+      "title": "흐름 편집기",
+      "goal": "ADR 0006 에서 미룬 흐름 편집기.",
+      "report": "docs/framework/stage-reports/F4.md"
+    },
+    {
+      "id": "F5",
+      "title": "(이름 미정)",
+      "goal": "저장소 문서에 F5 의 정의가 아직 없다.",
+      "report": "docs/framework/stage-reports/F5.md"
+    },
+    {
+      "id": "F6",
+      "title": "화면 드래그 편집기",
+      "goal": "관리자가 화면 배치를 끌어서 바꾸고 올려 두기·게시·되돌리기 한다.",
+      "report": "docs/framework/stage-reports/F6.md"
+    },
+    {
+      "id": "F7",
+      "title": "관리자 스크립트",
+      "goal": "ADR 0006 에서 미룬 관리자 스크립트.",
+      "report": "docs/framework/stage-reports/F7.md"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D1",
+      "before": "F3",
+      "question": "역할별 리드 권한: 권역장 역할을 만들지, SALES_ADMIN·INTEGRATION_ADMIN 등 나머지 역할에 리드 접근을 줄지",
+      "source": "docs/framework/stage-reports/F2.md",
+      "status": "open",
+      "answer": ""
+    },
+    {
+      "id": "D2",
+      "before": "F3",
+      "question": "설정을 되돌릴 때마다 승인을 다시 받을지(되돌린 결과 보는 범위가 다시 넓어질 수 있음)",
+      "source": "docs/framework/stage-reports/F2.md",
+      "status": "open",
+      "answer": ""
+    },
+    {
+      "id": "D3",
+      "before": "실제 회사 적용",
+      "question": "실제 회사 조직도를 어디서 가져올지(ERP 조직 코드, 영업사원 정보). crm_organization 에 '장' 열이 없음",
+      "source": "docs/framework/stage-reports/F2.md",
+      "status": "open",
+      "answer": ""
+    }
+  ]
+}

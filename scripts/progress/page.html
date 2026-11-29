@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DIO CRM 진행 현황</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #1d2330; --muted: #667085; --line: #e4e7ec;
+    --done: #12805c; --done-bg: #e3f5ec; --doing: #1f5fbf; --doing-bg: #e5eefc;
+    --review: #7a4fd0; --review-bg: #efe8fc; --blocked: #b54708; --blocked-bg: #fdf0e1;
+    --wait: #667085; --wait-bg: #eef0f3; --fail: #c4320a; --fail-bg: #fde8e3;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 18px 24px; background: var(--card); border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  header h1 { font-size: 20px; margin: 0; flex: 1 1 auto; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--done); margin-right: 6px; }
+  .live.off { background: var(--fail); }
+  button { font: inherit; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); cursor: pointer; }
+  main { padding: 20px 24px 40px; display: grid; gap: 18px; max-width: 1280px; margin: 0 auto; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .tile .n { font-size: 26px; font-weight: 700; }
+  .tile .l { color: var(--muted); font-size: 13px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  section h2 { font-size: 16px; margin: 0 0 12px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 18px; }
+  .stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .stage { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; position: relative; }
+  .stage.next { outline: 2px solid var(--doing); }
+  .stage h3 { margin: 0 0 4px; font-size: 15px; }
+  .stage p { margin: 4px 0 8px; color: var(--muted); font-size: 13px; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+  .s-done { color: var(--done); background: var(--done-bg); }
+  .s-in_progress { color: var(--doing); background: var(--doing-bg); }
+  .s-review { color: var(--review); background: var(--review-bg); }
+  .s-blocked { color: var(--blocked); background: var(--blocked-bg); }
+  .s-waiting { color: var(--wait); background: var(--wait-bg); }
+  .s-fail { color: var(--fail); background: var(--fail-bg); }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); background: var(--bg); }
+  .chip.open { border-color: var(--doing); color: var(--doing); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  td.c { white-space: nowrap; }
+  .done-row td { color: var(--muted); text-decoration: line-through; }
+  code { font: 12px Consolas, monospace; background: var(--bg); padding: 0 4px; border-radius: 4px; }
+  ul { margin: 0; padding-left: 18px; }
+  li { margin: 3px 0; }
+  .muted { color: var(--muted); }
+  .err { color: var(--fail); }
+  h4 { margin: 12px 0 6px; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>DIO CRM 진행 현황</h1>
+  <span class="meta" id="ws"></span>
+  <span class="meta"><span class="live" id="live"></span><span id="updated">불러오는 중…</span></span>
+  <button id="refresh" type="button">원격 저장소 다시 받기</button>
+</header>
+<main>
+  <div class="tiles" id="tiles"></div>
+  <section><h2>단계 (F0 ~ F7)</h2><div class="stages" id="stages"></div></section>
+  <div class="grid2">
+    <section><h2>결정이 필요한 일</h2><div id="decisions"></div></section>
+    <section><h2>전체 해야 할 일</h2><div id="tasks"></div></section>
+  </div>
+  <div class="grid2">
+    <section><h2>지금 열려 있는 작업 (기준 브랜치에 아직 안 들어간 브랜치)</h2><div id="branches"></div></section>
+    <section><h2>마지막 검증 (<code>pnpm crm verify</code>)</h2><div id="evidence"></div></section>
+  </div>
+  <section><h2 id="handover-title">지난 단계 보고서가 남긴 것</h2><div id="handover"></div></section>
+  <section><h2>최근 커밋 (모든 브랜치)</h2><div id="recent"></div></section>
+</main>
+<script>
+const SNAPSHOT = /*SNAPSHOT*/null;
+const POLL_MS = 5000;
+const LABEL = { done: '완료', in_progress: '진행 중', review: '보고서 작성됨 · 병합 대기', blocked: '결정 대기', waiting: '대기' };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const md = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+const when = iso => iso ? new Date(iso).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+const badge = status => `<span class="badge s-${status}">${esc(LABEL[status] || status)}</span>`;
+
+function tiles(d) {
+  const done = d.stages.filter(s => s.status === 'done').length;
+  const doing = d.stages.filter(s => s.status === 'in_progress' || s.status === 'review').map(s => s.id);
+  const open = d.decisions.filter(x => x.status !== 'decided').length;
+  const left = d.tasks.filter(t => !t.done).length;
+  const next = d.stages.find(s => s.isNext);
+  const ev = d.evidence;
+  const items = [
+    [`${done} / ${d.stages.length}`, '완료한 단계'],
+    [doing.length ? doing.join(', ') : '없음', '진행 중인 단계'],
+    [next ? next.id : '-', next ? `다음: ${next.title}` : '다음 단계'],
+    [open, '결정 필요'],
+    [left, '남은 할 일'],
+    [ev ? ev.verdict : '기록 없음', ev ? `verify ${ev.commit?.slice(0, 7) || ''}${ev.dirty ? ' (커밋 안 된 변경 포함)' : ''}` : '이 PC 에서 verify 를 돌린 기록'],
+  ];
+  $('tiles').innerHTML = items.map(([n, l]) => `<div class="tile"><div class="n">${esc(n)}</div><div class="l">${esc(l)}</div></div>`).join('');
+}
+
+function stages(d) {
+  $('stages').innerHTML = d.stages.map(s => {
+    const units = s.units.map(u => `<span class="chip ${u.merged ? '' : 'open'}" title="${esc(u.last.title)} · 커밋 ${u.count}개${u.branch ? ' · ' + esc(u.branch) : ''}">${esc(u.id)}</span>`).join('');
+    const pr = s.pr ? ` · PR #${esc(s.pr)}` : '';
+    const needs = (s.needs || []).filter(id => d.decisions.find(x => x.id === id && x.status !== 'decided'));
+    return `<div class="stage ${s.isNext ? 'next' : ''}">
+      <h3>${esc(s.id)} ${esc(s.title)}</h3>${badge(s.status)}${s.isNext ? ' <span class="badge s-in_progress">다음</span>' : ''}
+      <p>${md(s.goal)}${pr}</p>
+      ${needs.length ? `<p class="err">먼저 정할 것: ${needs.map(esc).join(', ')}</p>` : ''}
+      <div class="chips">${units || '<span class="muted">커밋 없음</span>'}</div></div>`;
+  }).join('');
+}
+
+function decisions(d) {
+  if (!d.decisions.length) { $('decisions').innerHTML = '<p class="muted">없음</p>'; return; }
+  $('decisions').innerHTML = '<table><tr><th>ID</th><th>무엇을</th><th>언제까지</th><th>상태</th></tr>' + d.decisions.map(x =>
+    `<tr><td class="c">${esc(x.id)}</td><td>${md(x.question)}${x.answer ? `<br><span class="muted">결정: ${md(x.answer)}</span>` : ''}</td>
+     <td class="c">${esc(x.before)} 전</td><td class="c">${x.status === 'decided' ? badge('done') : badge('blocked')}</td></tr>`).join('') + '</table>';
+}
+
+function tasks(d) {
+  const rows = [...d.tasks].sort((a, b) => Number(a.done) - Number(b.done));
+  $('tasks').innerHTML = '<table><tr><th></th><th>할 일</th><th>설명</th></tr>' + rows.map(t =>
+    `<tr class="${t.done ? 'done-row' : ''}"><td class="c">${t.done ? '✓' : '○'}</td><td>${md(t.title)}</td>
+     <td>${t.status ? badge(t.status) + ' ' : ''}<span class="muted">${md(t.detail)}</span></td></tr>`).join('') + '</table>';
+}
+
+function branches(d) {
+  if (!d.branches.length) { $('branches').innerHTML = '<p class="muted">없음. 모든 브랜치가 기준 브랜치에 들어가 있다.</p>'; return; }
+  $('branches').innerHTML = '<table><tr><th>브랜치</th><th>커밋</th><th>마지막</th></tr>' + d.branches.map(b =>
+    `<tr><td><code>${esc(b.name)}</code><br><span class="muted">${b.local ? '이 PC' : ''}${b.local && b.remote ? ' · ' : ''}${b.remote ? '원격' : ''}</span></td>
+     <td class="c">${b.count}</td><td>${md(b.last.subject)}<br><span class="muted">${when(b.last.date)}</span></td></tr>`).join('') + '</table>';
+}
+
+function evidence(d) {
+  const ev = d.evidence;
+  if (!ev) { $('evidence').innerHTML = '<p class="muted">이 PC 에 <code>.guard/evidence</code> 기록이 없다. 저장소 맨 위에서 <code>pnpm crm verify</code> 를 돌리면 여기에 나온다.</p>'; return; }
+  const cls = ev.verdict === 'PASS' ? 'done' : 'fail';
+  const steps = (ev.steps || []).map(s => `<li>${esc(s.name)}: ${esc(s.status)}${s.exitCode != null ? ` (종료 코드 ${esc(s.exitCode)})` : ''}</li>`).join('');
+  $('evidence').innerHTML = `<p><span class="badge s-${cls}">${esc(ev.verdict)}</span> 커밋 <code>${esc(ev.commit?.slice(0, 12))}</code>
+    · ${esc(ev.evidenceKind)} · ${when(ev.finishedAt)}${ev.dirty ? ' · <span class="err">커밋하지 않은 변경이 섞인 증거</span>' : ''}</p><ul>${steps}</ul>`;
+}
+
+function handover(d) {
+  const r = d.lastDoneReport;
+  if (!r) { $('handover').innerHTML = '<p class="muted">없음</p>'; return; }
+  $('handover-title').textContent = `${r.id} 단계 보고서가 남긴 것`;
+  const names = { handover: '다음 단계에 넘기는 요구사항', afterMerge: '병합 뒤 할 일', unverified: '확인하지 않은 것', limits: '알려진 한계' };
+  $('handover').innerHTML = Object.entries(names).filter(([k]) => r.sections[k]?.length)
+    .map(([k, n]) => `<h4>${n}</h4><ul>${r.sections[k].map(x => `<li>${md(x)}</li>`).join('')}</ul>`).join('');
+}
+
+function recent(d) {
+  $('recent').innerHTML = '<table><tr><th>시각</th><th>커밋</th><th>제목</th></tr>' + d.recent.map(c =>
+    `<tr><td class="c muted">${when(c.date)}</td><td class="c"><code>${esc(c.short)}</code></td><td>${md(c.subject)}</td></tr>`).join('') + '</table>';
+}
+
+function render(d) {
+  const w = d.workspace;
+  const sync = w.base ? ` · ${esc(w.base)} 보다 ${w.ahead} 앞, ${w.behind} 뒤` : '';
+  const dirty = w.dirtyCount ? ` · <span class="err">커밋 안 된 파일 ${w.dirtyCount}개</span>` : '';
+  const f = d.fetch;
+  const fetched = f ? (f.ok ? ` · 원격 받음 ${when(f.at)}` : ` · <span class="err">원격 받기 실패</span>`) : '';
+  $('ws').innerHTML = `브랜치 <code>${esc(w.branch)}</code> @ <code>${esc(w.head)}</code>${sync}${dirty}${fetched}`;
+  $('updated').textContent = (SNAPSHOT ? '스냅숏 · ' : '자동 갱신 중 · ') + when(d.generatedAt);
+  [tiles, stages, decisions, tasks, branches, evidence, handover, recent].forEach(fn => fn(d));
+}
+
+async function load(fetchRemote) {
+  try {
+    const res = await fetch('/api/status' + (fetchRemote ? '?fetch=1' : ''), { cache: 'no-store' });
+    if (!res.ok) throw new Error(await res.text());
+    render(await res.json());
+    $('live').className = 'live';
+  } catch (error) {
+    $('live').className = 'live off';
+    $('updated').textContent = '서버에 연결하지 못함 · ' + new Date().toLocaleTimeString('ko-KR');
+  }
+}
+
+if (SNAPSHOT) {
+  render(SNAPSHOT);
+  $('refresh').style.display = 'none';
+} else {
+  load(false);
+  setInterval(() => { if (!document.hidden) load(false); }, POLL_MS);
+  $('refresh').addEventListener('click', () => load(true));
+}
+</script>
+</body>
+</html>
