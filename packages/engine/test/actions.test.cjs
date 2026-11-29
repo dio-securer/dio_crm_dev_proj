@@ -33,3 +33,13 @@ test('value sources and the action grant', () => {
   assert.equal(canAction({ sets: [{ key: 'x' }] }, 'lead.convert'), false);
   assert.equal(canAction({ sets, restrictions: [{ key: 'r', actions: { 'lead.convert': true } }] }, 'lead.convert'), false);
 });
+
+test('feature switch, self fields read and input-backed values (F3-6 review)', () => {
+  const { actionFeatureOn, selfFieldsRead, fromInput } = require('../dist');
+  const model = { bundle: { features: { items: [{ key: 'on', enabled: true }, { key: 'off', enabled: false }] } } };
+  assert.deepEqual([actionFeatureOn(model, { featureKey: 'on' }), actionFeatureOn(model, { featureKey: 'off' }), actionFeatureOn(model, { featureKey: 'none' })], [true, false, false]);
+  const a = { steps: [{ kind: 'create', values: { x: { from: 'self', field: 'b' }, y: { from: 'input', input: 'i', otherwise: { from: 'self', field: 'a' } } } }] };
+  assert.deepEqual(selfFieldsRead(a), ['a', 'b']);
+  assert.equal(fromInput({ from: 'input', input: 'i', otherwise: { from: 'step', step: 's' } }, { i: '3' }), true);
+  assert.equal(fromInput({ from: 'input', input: 'i', otherwise: { from: 'step', step: 's' } }, { i: null }), false);
+});

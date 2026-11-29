@@ -16,6 +16,30 @@ export function engineAction(model: RuntimeModel, objectKey: string, actionKey: 
   return a && a.enabled && a.steps?.length ? a : undefined;
 }
 
+/** The action's feature (features.json) is on. A feature that is missing counts as off (closed). */
+export function actionFeatureOn(model: RuntimeModel, action: Pick<EngineAction, 'featureKey'>): boolean {
+  return (model.bundle.features?.items ?? []).some(f => f.key === action.featureKey && f.enabled);
+}
+
+/** Every record field a step reads from the record the action runs on (`from: self`, also inside `otherwise`). */
+export function selfFieldsRead(action: EngineAction): string[] {
+  const out = new Set<string>();
+  const walk = (src: ActionValueSource | undefined): void => {
+    if (!src) return;
+    if (src.from === 'self') out.add(src.field);
+    else if (src.from === 'input') walk(src.otherwise);
+  };
+  for (const step of action.steps ?? []) for (const src of Object.values(step.values)) walk(src);
+  return [...out].sort();
+}
+
+/** Whether the value of `src` comes from what the user typed (an input), so a record id in it must be checked. */
+export function fromInput(src: ActionValueSource, inputs: ActionInputs): boolean {
+  if (src.from !== 'input') return false;
+  const v = inputs[src.input];
+  return v !== null && v !== undefined ? true : src.otherwise ? fromInput(src.otherwise, inputs) : false;
+}
+
 const ID = /^[1-9][0-9]{0,17}$/;
 const isPlain = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
 

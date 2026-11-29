@@ -103,3 +103,56 @@ describe('engine API: the lead conversion action of the repository settings (F3-
   });
 });
 
+
+describe('engine API: what an action may read and point at (F3-6 review)', () => {
+  const run = (api: any, who: any, id: string, inputs: unknown) => api.action(who, 'lead', id, 'convert', inputs);
+
+  it('refuses an existing account the actor cannot see: another user\'s, another team\'s, a missing id, another company\'s', async () => {
+    const { api } = await engineFixture();
+    const me = caller('u1', 1, { permissions: ['lead.convert'], memberIds: ['u3'] });
+    const lead = await api.create(me, 'lead', LEAD1);
+    const others = await api.create(caller('u2'), 'account', { name: 'Not mine' });
+    const otherTeam = await api.create(caller('u4'), 'account', { name: 'Other branch' });
+    const elsewhere = await api.create(caller('u1', 2), 'account', { name: 'Other company' });
+    for (const id of [others.id, otherTeam.id, '999', elsewhere.id]) {
+      await expect(run(api, me, lead.id, { existing_account: id })).rejects.toMatchObject({ status: 400, code: 'INVALID_ACTION_INPUT' });
+    }
+    expect((await api.get(me, 'lead', lead.id)).values.status).toBe('NEW');
+    const team = await api.create(caller('u3'), 'account', { name: 'Team account' });
+    expect((await run(api, me, lead.id, { existing_account: team.id })).values.converted_account).toBe(team.id);
+  });
+
+  it('refuses a run that would copy a lead field the actor cannot read', async () => {
+    const meta = readMetadata({ security: true }).map(f => {
+      if (f.path !== 'metadata/security/permission-sets.json') return f;
+      const doc = JSON.parse(f.content);
+      for (const s of doc.items) s.fields.lead.keyman_surname = { read: false, edit: false };
+      return { ...f, content: JSON.stringify(doc) };
+    });
+    const { api } = await engineFixture(meta);
+    const sales = caller('u1', 1, { roles: ['SALES_REP'] });
+    const lead = await api.create(sales, 'lead', { ...LEAD });
+    await expect(run(api, sales, lead.id, {})).rejects.toMatchObject({ status: 403, code: 'ACTION_DENIED' });
+  });
+
+  it('an action whose feature is off is not offered and is refused', async () => {
+    const meta = readMetadata().map(f => (f.path === 'metadata/features.json' ? { ...f, content: JSON.stringify({ items: [{ key: 'lead_conversion', enabled: false }] }) } : f));
+    const { api } = await engineFixture(meta);
+    const lead = await api.create(rep, 'lead', LEAD1);
+    expect((await api.ui(rep, 'lead', 'en-US')).actions).toEqual([]);
+    await expect(run(api, rep, lead.id, {})).rejects.toMatchObject({ status: 403, code: 'ACTION_DISABLED' });
+  });
+});
+
+describe('engine API: a text input that fills a reference field is checked too (F3-6 review)', () => {
+  it('refuses an id typed into a text input that points at an invisible record', async () => {
+    const action = structuredClone(CONVERT) as any;
+    action.inputs.push({ key: 'account_text', labelKey: 'lead.label', type: 'text', required: false, maxLength: 20 });
+    action.steps[1].values.account = { from: 'input', input: 'account_text', otherwise: { from: 'step', step: 'account' } };
+    const { api } = await engineFixture(files(action));
+    const lead = await api.create(rep, 'lead', LEAD1);
+    const hidden = await api.create(caller('u2'), 'account', { name: 'Hidden' });
+    await expect(api.action(rep, 'lead', lead.id, 'convert', { account_text: hidden.id })).rejects.toMatchObject({ status: 400, code: 'INVALID_ACTION_INPUT' });
+    expect((await api.list(rep, 'contact', {})).items).toEqual([]);
+  });
+});

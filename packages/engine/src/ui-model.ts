@@ -1,5 +1,6 @@
 // buildUiModel: the published model of one object as the screens need it (F2-5): labels already translated, keys
 // already canonical, screens and views in display order. Pure. It carries settings only: no rows, no access rules.
+import { actionFeatureOn } from './records/actions';
 import { REQUIRED_LOCALES, isCreateScreen } from '@dio-crm/contracts/metadata';
 import type { FieldDef, ObjectBundle } from '@dio-crm/contracts/metadata';
 import type { RuntimeModel } from './model';
@@ -91,7 +92,7 @@ export function buildUiModel(model: RuntimeModel, objectKey: string, locale: str
     screens: uiScreens(model, ob, text),
     listViews: (ob.listViews?.views ?? []).map(v => ({ key: v.key, label: text(v.labelKey), columns: v.columns.map(real), sort: v.sort.map(s => ({ field: real(s.field), direction: s.direction })), pageSize: v.pageSize })),
     related: related(model, objectKey, text),
-    actions: (ob.actions?.actions ?? []).filter(a => a.enabled && a.steps?.length).map(a => ({
+    actions: (ob.actions?.actions ?? []).filter(a => a.enabled && a.steps?.length && actionFeatureOn(model, a)).map(a => ({
       key: a.key, label: text(a.labelKey), confirm: text(a.confirmKey), permission: a.permission,
       inputs: (a.inputs ?? []).map(i => ({ key: i.key, label: text(i.labelKey), type: i.type, required: i.required, ...(i.referenceObject ? { referenceObject: i.referenceObject } : {}), ...(i.maxLength ? { maxLength: i.maxLength } : {}) })),
     })),
