@@ -6,9 +6,13 @@ import { apiGet } from './api';
 import { useHqMock } from './hq-mock/HqMockProvider';
 import { HqLeadsPage } from './hq-mock/HqLeadsPage';
 import {LeadModeBoundary} from './customization/ConfiguredLeads';
+import { Navigate, useLocation } from 'react-router-dom';
+import { engineLeadPath, leadScreenMode } from './app/lead-screen-mode';
 
 export function LeadsPage() {
-  const { enabled } = useHqMock();
+  const { enabled } = useHqMock(), location = useLocation();
+  // F3-3: with VITE_CRM_LEAD_SCREEN=engine the lead screen is the engine's (published metadata over /api/engine).
+  if (leadScreenMode(import.meta.env.VITE_CRM_LEAD_SCREEN) === 'engine') return <Navigate to={engineLeadPath(location.search)} replace />;
   return enabled ? <HqLeadsPage /> : <LeadModeBoundary legacy={<LegacyLeadsPage />}/>;
 }
 function LegacyLeadsPage() {
