@@ -1,7 +1,7 @@
 // Create and update of engine records (F2-4, F3-6): the write checks of the engine, then one transaction in which every
 // reference value is confirmed to point at a record the actor can see (the target's read grant, row access and company,
 // as a get would) before the row is written. On update only the reference fields that change are confirmed again.
-import { matchesPredicate, readableValues, validateWrite, withOwnerDefault } from '@dio-crm/engine';
+import { flowCreateBody, flowUpdateValues, matchesPredicate, readableValues, validateWrite, withOwnerDefault } from '@dio-crm/engine';
 import type { RecordError, RecordValue, RuntimeModel } from '@dio-crm/engine';
 import { StaleVersionError } from '../../database/crm-meta-published';
 import type { RecordTx, StoredRecord } from '../../database/crm-obj-store';
@@ -32,7 +32,10 @@ function transact<T>(records: EngineRecords, work: (tx: RecordTx) => Promise<T>,
 
 export async function createRecord(records: EngineRecords, caller: Caller, objectKey: string, body: unknown): Promise<StoredRecord> {
   const { current, shape, rules, scope, predicate, access, caller: secure } = await records.open(caller, objectKey, 'create');
-  const checked = validateWrite(current.model, objectKey, body, 'create', access);
+  // An active workflow (F4-2): a new record starts in the start state; another state is refused.
+  const flow = flowCreateBody(current.model, objectKey, body);
+  if (!flow.ok) throw new EngineApiError(400, 'STATE_CHANGE_NEEDS_ACTION', flow.errors);
+  const checked = validateWrite(current.model, objectKey, flow.body, 'create', access);
   if (!checked.ok) throw new EngineApiError(400, 'INVALID_RECORD', checked.errors);
   const values = withOwnerDefault(rules, secure.actor, trimAccessValues(rules, checked.values));
   // The new row must be one the actor can see: nobody creates rows for others or outside their access.
@@ -48,10 +51,14 @@ export async function updateRecord(records: EngineRecords, caller: Caller, objec
   const { current, shape, rules, scope, predicate, access } = await records.open(caller, objectKey, 'edit');
   const valid = validateWrite(current.model, objectKey, body, 'update', access);
   if (!valid.ok) throw new EngineApiError(400, 'INVALID_RECORD', valid.errors);
-  const values = trimAccessValues(rules, valid.values);
+  const sent = trimAccessValues(rules, valid.values);
   return transact(records, async tx => {
     const row = await tx.getForUpdate(shape, scope, predicate, id);
     if (!row || !matchesPredicate(predicate, row.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
+    // An active workflow (F4-2): the state changes only through a transition's action, checked against the locked row.
+    const flow = flowUpdateValues(current.model, objectKey, sent, row.values);
+    if (!flow.ok) throw new EngineApiError(400, 'STATE_CHANGE_NEEDS_ACTION', flow.errors);
+    const values = flow.values;
     // The changed row must stay inside the actor's access: a row cannot be handed out of it.
     if (!matchesPredicate(predicate, { ...row.values, ...values })) throw new EngineApiError(403, 'ACCESS_DENIED');
     const changed = Object.fromEntries(Object.entries(values).filter(([k, v]) => row.values[k] !== v));

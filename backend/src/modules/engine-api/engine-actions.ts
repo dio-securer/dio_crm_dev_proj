@@ -2,7 +2,8 @@
 // its permission (a permission set's `actions` grant; without security settings, the token's permission), may read and
 // edit the record, and may create every object a step creates. All steps run in one transaction: the record is read
 // with an update lock and the action's condition is checked again there, so the same action cannot run twice at once.
-import { actionFeatureOn, canAction, checkActionInputs, conditionHolds, engineAction, fromInput, matchesPredicate, readableValues, selfFieldsRead, stepValues, withOwnerDefault } from '@dio-crm/engine';
+// Under an active workflow (F4-2) the transition (from-state and guard) is checked there too, after the lock.
+import { actionFeatureOn, canAction, checkActionInputs, conditionHolds, engineAction, fromInput, matchesPredicate, readableValues, selfFieldsRead, stepValues, transitionFor, transitionLanded, withOwnerDefault } from '@dio-crm/engine';
 import type { RecordValue } from '@dio-crm/engine';
 import { trimAccessValues } from './access-values';
 import { StaleVersionError } from '../../database/crm-meta-published';
@@ -37,6 +38,9 @@ export async function runEngineAction(records: EngineRecords, caller: Caller, ob
     const before = await tx.getForUpdate(self.shape, self.scope, self.predicate, id);
     if (!before || !matchesPredicate(self.predicate, before.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
     if (!conditionHolds(action.condition, before.values)) throw new EngineApiError(409, 'ACTION_CONDITION');
+    // An active workflow (F4-2): the action must sit on a transition from the locked row's state whose guard holds.
+    const flow = transitionFor(self.current.model, objectKey, action, before.values);
+    if (!flow.ok) throw new EngineApiError(400, flow.code);
     const visible = async (object: string, value: unknown, input: string) => {
       const r = await refOpen(object).catch(() => undefined);
       const found = r && /^[1-9][0-9]{0,17}$/.test(String(value)) ? await tx.getForUpdate(r.shape, r.scope, r.predicate, Number(value)) : undefined;
@@ -76,6 +80,7 @@ export async function runEngineAction(records: EngineRecords, caller: Caller, ob
         current = await tx.update(self.shape, self.scope, current, values);
       }
     }
+    if (!transitionLanded(flow.transition, current.values)) throw new EngineApiError(400, 'TRANSITION_NOT_ALLOWED');
     return { id: current.id, values: readableValues(current.values, self.access), created: Object.fromEntries(steps) };
   }, self.current.check).catch(error => { throw error instanceof StaleVersionError ? new EngineApiError(503, 'PUBLISHED_METADATA_CHANGED') : error; });
 }
