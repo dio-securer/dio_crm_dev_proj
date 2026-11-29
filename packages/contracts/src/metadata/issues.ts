@@ -9,6 +9,10 @@ export type IssueData = Record<string, string | number | string[]>;
 export interface Issue { code: IssueCode; severity: Severity; path: string; message: string; data?: IssueData }
 
 export const ISSUE_CODES: Record<IssueCode, { severity: Severity; check: string }> = {
+  A01_ACTION_UNKNOWN_INPUT: { severity: 'error', check: 'validateBundle' },
+  A02_ACTION_UNKNOWN_STEP: { severity: 'error', check: 'validateBundle' },
+  A03_ACTION_VALUE_TYPE: { severity: 'error', check: 'validateBundle' },
+  A04_ACTION_SYSTEM_FIELD: { severity: 'error', check: 'validateBundle' },
   M01_SCHEMA_INVALID: { severity: 'error', check: 'validateBundle' },
   M02_OVERLAY_INVALID: { severity: 'error', check: 'validateBundle' },
   M03_OVERLAY_TARGET_MISSING: { severity: 'error', check: 'validateBundle' },

@@ -1,6 +1,10 @@
 // Every human-readable message of the metamodel checks, in one table, so the texts can move to TERM later.
 // `{name}` is replaced with the value of the same name. Messages are for a non-developer: say what is wrong and where.
 export const ISSUE_MESSAGES = {
+  A01_ACTION_UNKNOWN_INPUT: '동작의 입력 "{input}" 이(가) 없습니다. 동작의 inputs 에 먼저 적으세요.',
+  A02_ACTION_UNKNOWN_STEP: '동작 단계 "{step}" 이(가) 없거나 이 단계보다 뒤에 있습니다. 앞 단계에서 만든 기록만 가리킬 수 있습니다.',
+  A03_ACTION_VALUE_TYPE: '동작이 필드 "{field}" 에 넣는 값의 종류가 맞지 않습니다(필요: {expected}, 주는 것: {given}).',
+  A04_ACTION_SYSTEM_FIELD: '동작은 시스템 필드 "{field}" 을(를) 채울 수 없습니다.',
   M01_SCHEMA_INVALID: '형식이 맞지 않습니다: {detail}',
   M02_OVERLAY_INVALID: '덮어쓰기(overlay)를 적용할 수 없습니다: {detail}',
   M03_OVERLAY_TARGET_MISSING: '덮어쓰기 대상 "{target}" 이(가) 기본 설정에 없습니다.',
