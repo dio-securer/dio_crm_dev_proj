@@ -34,8 +34,11 @@ test('a widening publish is refused and names each widening exactly', async () =
 test('the refused widenings are the ones declared in guard-raises.json for a person to approve', async () => {
   const { refusal } = await setup();
   const raises = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../guard-raises.json'), 'utf8')).raises;
-  const declared = new Set(raises.filter(r => r.rule === 'P6').map(key));
-  // The file may be emptied after the merge; while it has P6 entries, every widening of this publish is among them.
+  // Only declarations of the files this publish widens (access.json, the org chart) belong to this scenario; a later
+  // change may declare widenings of other files (F3-5: role grants in profiles.json) without touching these.
+  const files = new Set(refusal.widenings.map(w => w.file));
+  const declared = new Set(raises.filter(r => r.rule === 'P6' && files.has(r.file)).map(key));
+  // The file may be emptied after the merge; while it has P6 entries for these files, every widening of this publish is among them.
   if (declared.size) for (const w of refusal.widenings) assert.ok(declared.has(key(w)), key(w));
 });
 
