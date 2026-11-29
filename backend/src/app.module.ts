@@ -31,6 +31,7 @@ import { ConfigurationModule } from './customization/config.module';
 import { EngineApiController } from './modules/engine-api/engine-api.controller';
 import { EngineApiService } from './modules/engine-api/engine-api.service';
 import { MetadataAdminController, MetadataAdminService } from './modules/engine-api/metadata-admin.controller';
+import { OrgChartAdminController, OrgChartAdminService } from './modules/engine-api/org-chart-admin.controller';
 
 @Module({
   imports: [JwtModule.register({}), ConfigurationModule],
@@ -59,7 +60,8 @@ import { MetadataAdminController, MetadataAdminService } from './modules/engine-
     OpsController,
     GlobalizationController,
     EngineApiController,
-    MetadataAdminController
+    MetadataAdminController,
+    OrgChartAdminController
   ],
   providers: [
     DatabaseService,
@@ -80,7 +82,8 @@ import { MetadataAdminController, MetadataAdminService } from './modules/engine-
     GlobalizationService,
     MarketFeatureGuard,
     EngineApiService,
-    MetadataAdminService
+    MetadataAdminService,
+    OrgChartAdminService
   ]
 })
 export class AppModule {}

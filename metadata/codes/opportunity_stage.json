@@ -1,0 +1,35 @@
+{
+  "key": "opportunity_stage",
+  "values": [
+    {
+      "active": true,
+      "code": "DISCOVERY",
+      "labelKey": "opportunity.stage.DISCOVERY",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "PROPOSAL",
+      "labelKey": "opportunity.stage.PROPOSAL",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "NEGOTIATION",
+      "labelKey": "opportunity.stage.NEGOTIATION",
+      "order": 2
+    },
+    {
+      "active": true,
+      "code": "WON",
+      "labelKey": "opportunity.stage.WON",
+      "order": 3
+    },
+    {
+      "active": true,
+      "code": "LOST",
+      "labelKey": "opportunity.stage.LOST",
+      "order": 4
+    }
+  ]
+}

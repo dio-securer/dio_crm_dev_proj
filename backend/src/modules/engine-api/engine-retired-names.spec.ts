@@ -167,3 +167,34 @@ describe('engine API: a removed field does not come back with its values', () =>
     expect((await f.api.get(u1, 'visit', '1')).values).toEqual({ owner: 'u1', memo: null });
   });
 });
+
+describe('engine API: history follows the column, not the key (F3-5 review)', () => {
+  const memoHistory = async (f: Awaited<ReturnType<typeof engineFixture>>, key = 'memo') =>
+    (await f.api.history(u2, 'visit', '1')).changes.filter(c => c.field === key).map(c => c.to);
+
+  it('a field removed and added again under the same key does not show the old field\'s values', async () => {
+    const f = await engineFixture([...readMetadata(), ...object('visit', FIELDS, ALL)]);
+    await f.api.create(u1, 'visit', { owner: 'u1', memo: 'old secret' });
+    await f.publish([...readMetadata(), ...object('visit', [text('owner'), text('memo', { deprecated: { since: '2026-11' } })], ALL)]);
+    await f.publish([...readMetadata(), ...object('visit', [text('owner')], ALL)]);
+    expect(JSON.stringify((await f.api.history(u2, 'visit', '1')).changes)).not.toContain('old secret');
+    await f.publish([...readMetadata(), ...object('visit', FIELDS, ALL)]);
+    expect(await memoHistory(f)).toEqual([]);
+    await f.api.update(u2, 'visit', '1', { memo: 'new' });
+    expect(await memoHistory(f)).toEqual(['new']);
+  });
+
+  it('a renamed field keeps its history; its old key added again later starts empty', async () => {
+    const f = await engineFixture([...readMetadata(), ...object('visit', FIELDS, ALL)]);
+    await f.api.create(u1, 'visit', { owner: 'u1', memo: 'old secret' });
+    await f.publish([...readMetadata(), ...object('visit', [text('owner'), text('remark', { aliases: ['memo'] })], ALL)]);
+    expect(await memoHistory(f, 'remark')).toEqual(['old secret']);
+    expect(await memoHistory(f)).toEqual([]);
+    await f.publish([...readMetadata(), ...object('visit', [text('owner'), text('remark', { aliases: ['memo'], deprecated: { since: '2026-11' } })], ALL)]);
+    await f.publish([...readMetadata(), ...object('visit', [text('owner')], ALL)]);
+    await f.publish([...readMetadata(), ...object('visit', FIELDS, ALL)]);
+    expect(await memoHistory(f)).toEqual([]);
+    expect(JSON.stringify((await f.api.history(u2, 'visit', '1')).changes)).not.toContain('old secret');
+  });
+});
+

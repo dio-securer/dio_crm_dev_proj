@@ -1,0 +1,31 @@
+{
+  "entity": "contact",
+  "views": [
+    {
+      "columns": [
+        "account",
+        "surname",
+        "given_name",
+        "contact_type",
+        "mobile"
+      ],
+      "filter": {
+        "arg": {
+          "field": "surname",
+          "op": "isEmpty"
+        },
+        "op": "not"
+      },
+      "key": "all",
+      "labelKey": "contact.view.all",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "ASC",
+          "field": "surname"
+        }
+      ]
+    }
+  ]
+}

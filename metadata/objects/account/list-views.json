@@ -1,0 +1,31 @@
+{
+  "entity": "account",
+  "views": [
+    {
+      "columns": [
+        "name",
+        "business_no",
+        "phone",
+        "address",
+        "sido"
+      ],
+      "filter": {
+        "arg": {
+          "field": "name",
+          "op": "isEmpty"
+        },
+        "op": "not"
+      },
+      "key": "all",
+      "labelKey": "account.view.all",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "ASC",
+          "field": "name"
+        }
+      ]
+    }
+  ]
+}

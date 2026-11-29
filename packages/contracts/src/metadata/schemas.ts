@@ -81,11 +81,52 @@ export const ACCESS_FIELD_TYPES: readonly string[] = ['text', 'reference'];
 export const screenEntrySchema = z.object({ screen: P.SCREEN, fields: P.FIELD }).strict();
 export type ScreenEntry = z.infer<typeof screenEntrySchema>;
 
+/**
+ * Engine actions (F3-6, docs/framework/design/F3-conversion.md): the admin ACTION item as it is, plus optional `inputs`
+ * (what the user enters) and `steps` (records to create, then a change of the record itself), run in one transaction.
+ * The admin ACTION payload is not changed; an action without steps is an admin action as before.
+ */
+export const actionValueSourceSchema: z.ZodType<ActionValueSource> = z.lazy(() => z.union([
+  z.object({ from: z.literal('self'), field: lowerSnake }).strict(),
+  z.object({ from: z.literal('record') }).strict(),
+  z.object({ from: z.literal('step'), step: lowerSnake }).strict(),
+  z.object({ from: z.literal('input'), input: lowerSnake, otherwise: actionValueSourceSchema.optional() }).strict(),
+  z.object({ from: z.literal('value'), value: z.union([z.string().max(4000), z.number(), z.boolean()]) }).strict(),
+]));
+export type ActionValueSource =
+  | { from: 'self'; field: string }
+  /** The id of the record the action runs on (e.g. an opportunity's source lead). */
+  | { from: 'record' }
+  | { from: 'step'; step: string }
+  | { from: 'input'; input: string; otherwise?: ActionValueSource }
+  | { from: 'value'; value: string | number | boolean };
+export const actionInputSchema = z.object({
+  key: lowerSnake,
+  labelKey: key,
+  type: z.enum(['text', 'reference']),
+  referenceObject: lowerSnake.optional(),
+  required: z.boolean().default(false),
+  maxLength: z.number().int().positive().max(4000).optional(),
+}).strict();
+export const actionStepSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('create'), key: lowerSnake, object: lowerSnake, onlyIfEmpty: lowerSnake.optional(), values: z.record(lowerSnake, actionValueSourceSchema) }).strict(),
+  z.object({ kind: z.literal('update-self'), key: lowerSnake, values: z.record(lowerSnake, actionValueSourceSchema) }).strict(),
+]);
+export type ActionStep = z.infer<typeof actionStepSchema>;
+export type ActionInput = z.infer<typeof actionInputSchema>;
+const adminActions = P.ACTION.shape.actions.element;
+export const engineActionSchema = adminActions.extend({
+  inputs: z.array(actionInputSchema).max(20).optional(),
+  steps: z.array(actionStepSchema).min(1).max(10).optional(),
+}).strict();
+export const objectActionsSchema = P.ACTION.extend({ actions: z.array(engineActionSchema) }).strict();
+export type EngineAction = z.infer<typeof engineActionSchema>;
+
 export const objectBundleSchema = z.object({
   object: objectDefSchema,
   screens: z.array(screenEntrySchema).default([]),
   listViews: P.LIST_VIEW.optional(),
-  actions: P.ACTION.optional(),
+  actions: objectActionsSchema.optional(),
   rules: P.RULE.optional(),
   workflow: P.WORKFLOW.optional(),
   access: objectAccessSchema.optional(),

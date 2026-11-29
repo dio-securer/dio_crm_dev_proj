@@ -1,5 +1,5 @@
 // Cross-reference checks of the security settings (F2-7): permission sets, profiles, organisation charts. S01..S11.
-import { Context, at } from './context';
+import { Context, at, checkPermission } from './context';
 import { fieldNames } from './field-names';
 
 export function checkSecurity(ctx: Context): void {
@@ -9,6 +9,8 @@ export function checkSecurity(ctx: Context): void {
     const p = `permissionSets${at(set.key, i)}`;
     if (sets.has(set.key)) ctx.add('S01_DUPLICATE_PERMISSION_SET', p, { key: set.key });
     sets.add(set.key);
+    // F3-6: an action grant names a permission of the admin catalog (R07), like the action itself.
+    for (const action of Object.keys(set.actions ?? {}).sort()) checkPermission(ctx, action, `${p}/actions/${action}`);
     for (const entity of Object.keys(set.objects).sort()) if (!ctx.objects.has(entity)) ctx.add('S03_UNKNOWN_OBJECT', `${p}/objects/${entity}`, { key: set.key, entity });
     for (const entity of Object.keys(set.fields).sort()) {
       const ob = ctx.objects.get(entity);

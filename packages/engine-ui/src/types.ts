@@ -8,12 +8,23 @@ export interface RecordData { id: string; values: Record<string, FieldValue> }
 export type EngineUiModel = UiModel & { access: { read: boolean; create: boolean } };
 export type { UiField };
 
-export interface ListQuery { view?: string; limit?: number; offset?: number; ref?: { field: string; value: string } }
+export interface ListQuery { view?: string; limit?: number; offset?: number; ref?: { field: string; value: string }; search?: string }
+/** Rows per value of one enum field (F3-4), under the same view and search as the list. */
+export interface CountsPage { counts: { value: FieldValue; count: number }[]; total: number }
+export interface RecordChange { field: string; from: FieldValue; to: FieldValue; at: string; by: string }
+export interface HistoryPage { id: string; changes: RecordChange[] }
+export interface ActionAnswer { id: string; values: Record<string, FieldValue>; created: Record<string, string | null> }
 export interface ListPage { items: RecordData[]; limit: number; offset: number }
 export interface EngineClient {
   model(object: string, locale: string): Promise<EngineUiModel>;
   list(object: string, query: ListQuery): Promise<ListPage>;
+  /** Optional: a host without it shows no counts. */
+  counts?(object: string, field: string, query: ListQuery): Promise<CountsPage>;
   get(object: string, id: string): Promise<RecordData>;
+  /** Optional (F3-5): a host without it shows no history. */
+  history?(object: string, id: string): Promise<HistoryPage>;
+  /** Optional (F3-6): a host without it shows no action buttons. */
+  action?(object: string, id: string, action: string, inputs: Record<string, string>): Promise<ActionAnswer>;
   create(object: string, values: Record<string, FieldValue>): Promise<RecordData>;
   update(object: string, id: string, values: Record<string, FieldValue>): Promise<RecordData>;
 }
@@ -23,7 +34,7 @@ export interface FieldError { code: string; field?: string }
 export interface Failure { status: number; code: string; errors: FieldError[] }
 
 export type EngineRoute =
-  | { mode: 'list'; view?: string; offset?: number }
+  | { mode: 'list'; view?: string; offset?: number; search?: string }
   | { mode: 'detail'; id: string }
   | { mode: 'create' }
   | { mode: 'edit'; id: string };

@@ -17,7 +17,10 @@ export function readMetadata(): File[] {
     }
   };
   walk('metadata');
-  return out;
+  // The fixture's own account and contact replace the repository's (F3-6), so the lead's conversion action, which
+  // fills the real ones, goes too (ActionPanel.test builds its own action).
+  const own = /^metadata\/(objects\/lead\/actions\.json$|objects\/(account|contact)\/|terms\/[^/]+\/(account|contact)\.json$)/;
+  return out.filter(f => !own.test(f.path));
 }
 export const termOf = (locale: string, file: string, key: string): string =>
   JSON.parse(fs.readFileSync(path.join(repo, `metadata/terms/${locale}/${file}.json`), 'utf8'))[key];

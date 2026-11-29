@@ -1,0 +1,62 @@
+// Create and update of engine records (F2-4, F3-6): the write checks of the engine, then one transaction in which every
+// reference value is confirmed to point at a record the actor can see (the target's read grant, row access and company,
+// as a get would) before the row is written. On update only the reference fields that change are confirmed again.
+import { matchesPredicate, readableValues, validateWrite, withOwnerDefault } from '@dio-crm/engine';
+import type { RecordError, RecordValue, RuntimeModel } from '@dio-crm/engine';
+import { StaleVersionError } from '../../database/crm-meta-published';
+import type { RecordTx, StoredRecord } from '../../database/crm-obj-store';
+import { trimAccessValues } from './access-values';
+import type { Caller, EngineRecords } from './engine-records';
+import { EngineApiError } from './engine-records';
+
+const ID = /^[1-9][0-9]{0,17}$/;
+const stale = (error: unknown): never => { throw error instanceof StaleVersionError ? new EngineApiError(503, 'PUBLISHED_METADATA_CHANGED') : error; };
+
+/** Refuses (400 NOT_FOUND per field) every reference value in `values` whose target the actor cannot see. */
+export async function confirmReferences(records: EngineRecords, caller: Caller, model: RuntimeModel, objectKey: string, values: Record<string, RecordValue>, tx: RecordTx): Promise<void> {
+  const errors: RecordError[] = [];
+  for (const [key, value] of Object.entries(values)) {
+    const field = model.field(objectKey, key);
+    if (field?.type !== 'reference' || !field.referenceObject || value === null || value === undefined) continue;
+    const target = await records.open(caller, field.referenceObject, 'read').catch(() => undefined);
+    const found = target && ID.test(String(value)) ? await tx.getForUpdate(target.shape, target.scope, target.predicate, Number(value)) : undefined;
+    if (!target || !found || !matchesPredicate(target.predicate, found.values)) errors.push({ code: 'NOT_FOUND', field: field.key });
+  }
+  if (errors.length) throw new EngineApiError(400, 'INVALID_RECORD', errors);
+}
+
+function transact<T>(records: EngineRecords, work: (tx: RecordTx) => Promise<T>, check: unknown): Promise<T> {
+  if (!records.store.transact) throw new EngineApiError(503, 'OBJECT_TABLE_UNAVAILABLE');
+  return records.store.transact(records.now(), work, check as any).catch(stale);
+}
+
+export async function createRecord(records: EngineRecords, caller: Caller, objectKey: string, body: unknown): Promise<StoredRecord> {
+  const { current, shape, rules, scope, predicate, access, caller: secure } = await records.open(caller, objectKey, 'create');
+  const checked = validateWrite(current.model, objectKey, body, 'create', access);
+  if (!checked.ok) throw new EngineApiError(400, 'INVALID_RECORD', checked.errors);
+  const values = withOwnerDefault(rules, secure.actor, trimAccessValues(rules, checked.values));
+  // The new row must be one the actor can see: nobody creates rows for others or outside their access.
+  if (!matchesPredicate(predicate, values)) throw new EngineApiError(403, 'ACCESS_DENIED');
+  return transact(records, async tx => {
+    await confirmReferences(records, caller, current.model, objectKey, values, tx);
+    const made = await tx.insert(shape, scope, values);
+    return { id: made.id, values: readableValues(made.values, access) };
+  }, current.check);
+}
+
+export async function updateRecord(records: EngineRecords, caller: Caller, objectKey: string, id: number, body: unknown): Promise<StoredRecord> {
+  const { current, shape, rules, scope, predicate, access } = await records.open(caller, objectKey, 'edit');
+  const valid = validateWrite(current.model, objectKey, body, 'update', access);
+  if (!valid.ok) throw new EngineApiError(400, 'INVALID_RECORD', valid.errors);
+  const values = trimAccessValues(rules, valid.values);
+  return transact(records, async tx => {
+    const row = await tx.getForUpdate(shape, scope, predicate, id);
+    if (!row || !matchesPredicate(predicate, row.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
+    // The changed row must stay inside the actor's access: a row cannot be handed out of it.
+    if (!matchesPredicate(predicate, { ...row.values, ...values })) throw new EngineApiError(403, 'ACCESS_DENIED');
+    const changed = Object.fromEntries(Object.entries(values).filter(([k, v]) => row.values[k] !== v));
+    await confirmReferences(records, caller, current.model, objectKey, changed, tx);
+    const updated = await tx.update(shape, scope, row, values);
+    return { id: updated.id, values: readableValues(updated.values, access) };
+  }, current.check);
+}

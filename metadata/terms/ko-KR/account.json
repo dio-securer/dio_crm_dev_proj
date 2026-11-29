@@ -1,0 +1,14 @@
+{
+  "account.field.address": "주소",
+  "account.field.business_no": "사업자번호",
+  "account.field.name": "거래처명",
+  "account.field.owner_name": "담당자",
+  "account.field.phone": "전화",
+  "account.field.sido": "시도",
+  "account.field.sigungu": "시군구",
+  "account.label": "거래처",
+  "account.plural": "거래처",
+  "account.section.info": "기본 정보",
+  "account.tab.basic": "기본",
+  "account.view.all": "전체 거래처"
+}

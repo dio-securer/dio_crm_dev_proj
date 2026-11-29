@@ -1,0 +1,91 @@
+{
+  "fields": {
+    "entity": "account",
+    "extensionDefinitions": [],
+    "fields": [
+      {
+        "key": "name",
+        "labelKey": "account.field.name",
+        "order": 0,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "business_no",
+        "labelKey": "account.field.business_no",
+        "order": 1,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "phone",
+        "labelKey": "account.field.phone",
+        "order": 2,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "address",
+        "labelKey": "account.field.address",
+        "order": 3,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "sido",
+        "labelKey": "account.field.sido",
+        "order": 4,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "sigungu",
+        "labelKey": "account.field.sigungu",
+        "order": 5,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "owner_name",
+        "labelKey": "account.field.owner_name",
+        "order": 6,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      }
+    ]
+  },
+  "screen": {
+    "entity": "account",
+    "screenKey": "detail",
+    "sections": [
+      {
+        "columns": 2,
+        "id": "info",
+        "order": 0,
+        "tabId": "basic",
+        "titleKey": "account.section.info"
+      }
+    ],
+    "tabs": [
+      {
+        "id": "basic",
+        "labelKey": "account.tab.basic",
+        "order": 0
+      }
+    ]
+  }
+}

@@ -46,6 +46,16 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 - 게시(`MetadataVersions.publish`)는 권한을 넓히는 변경(D05, D07, D08)을 거절하고, 거절 답에 넓히기 하나하나를 `{ file, to }` 로 적어 준다(`wideningOf`). 게시 권한이 있는 관리자가 그 목록을 글자 그대로 `acknowledged` 로 다시 보내야만 게시된다. 일부만 보내거나, 맞는 넓히기가 없는 항목을 보내면 거절한다. 넓히기가 아닌 호환성 오류(D01, D02, D03, D06)는 확인으로 넘길 수 없다. 확인한 목록은 게시 기록(`crm_meta_event.acknowledged_json`)에 남는다. `{ file, to }` 는 `guard-raises.json` 의 P6 선언과 같은 값이다.
 - 가상 국내영업 조직(회사 -1)이 `security/org/virtual_domestic_sales.json` 에 있다. 실제 회사 행은 건드리지 않는다.
 
+## 엔진 동작 (F3-6)
+
+`actions.json` 의 동작은 admin ACTION 항목 그대로이고, 엔진 동작이면 `inputs`(사용자가 넣는 칸)와 `steps`(단계)를 더 적는다. 설계는 [F3-conversion](design/F3-conversion.md) 에 있다.
+
+- 단계는 `create`(개체 `object` 에 기록 하나를 만듦, `onlyIfEmpty` 입력이 비어 있을 때만)와 `update-self`(원래 기록을 고침) 두 가지다. 최대 10개, 한 트랜잭션.
+- 값(`values`)은 필드마다 출처 하나: `{from:"self",field}`(원래 기록의 필드), `{from:"record"}`(원래 기록의 id), `{from:"step",step}`(앞 단계가 만든 기록의 id), `{from:"input",input,otherwise?}`(입력, 비면 `otherwise`), `{from:"value",value}`(고정값).
+- 검사: 없는 입력(A01), 없거나 뒤에 있는 단계(A02), 참조 필드에 다른 개체의 id·글자 필드에 id(A03), 시스템 필드 채우기(A04). 없는 개체·필드는 R01·R02 다.
+- 동작의 `permission` 은 admin 권한 목록에서 고른다. 전환은 `lead.convert` 다.
+- 역할에 동작을 주는 것은 권한 세트의 `actions`(`{ "lead.convert": true }`)다. 목록에 없는 권한은 R07, 새로 주는 것은 `diffBundles` 의 D08(`lead.convert:run`)이다. 제한(restrictions)이 이긴다.
+
 ## 필드 종류
 
 `text`, `decimal`, `date`, `boolean`, `enum` 은 admin 확장 필드와 같다. `integer`, `datetime`, `reference` 셋을 더했다.
@@ -77,6 +87,10 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 <!-- issue-codes:start -->
 | 코드 | 심각도 | 검사 함수 | 문구 |
 | --- | --- | --- | --- |
+| `A01_ACTION_UNKNOWN_INPUT` | error | `validateBundle` | 동작의 입력 "{input}" 이(가) 없습니다. 동작의 inputs 에 먼저 적으세요. |
+| `A02_ACTION_UNKNOWN_STEP` | error | `validateBundle` | 동작 단계 "{step}" 이(가) 없거나 이 단계보다 뒤에 있습니다. 앞 단계에서 만든 기록만 가리킬 수 있습니다. |
+| `A03_ACTION_VALUE_TYPE` | error | `validateBundle` | 동작이 필드 "{field}" 에 넣는 값의 종류가 맞지 않습니다(필요: {expected}, 주는 것: {given}). |
+| `A04_ACTION_SYSTEM_FIELD` | error | `validateBundle` | 동작은 시스템 필드 "{field}" 을(를) 채울 수 없습니다. |
 | `D01_REMOVED_WITHOUT_DEPRECATION` | error | `diffBundles` | {kind} "{key}" 이(가) 폐기 예정 표시 없이 사라졌습니다. |
 | `D02_RENAMED_WITHOUT_ALIAS` | error | `diffBundles` | {kind} "{key}" 의 이름이 "{to}" 로 바뀐 것 같지만 옛 이름(alias)이 없습니다. |
 | `D03_TYPE_CHANGED` | error | `diffBundles` | 필드 "{key}" 의 형식이 {from} 에서 {to} 로 바뀌었습니다. 허용된 넓힘이 아닙니다. |

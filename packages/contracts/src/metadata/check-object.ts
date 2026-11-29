@@ -1,4 +1,5 @@
 // Cross-reference checks inside one object bundle: data fields, screens, list views, actions, rules, workflow.
+import { checkActionSteps } from './check-action';
 import { Context, at, checkCondition, checkFeatureAndPermission, checkLabel, checkUnique, fieldIndex, useField } from './context';
 import { DECIMAL_DEFAULT, ObjectBundle, TEXT_TYPES } from './schemas';
 import { checkAccess } from './check-access';
@@ -112,6 +113,7 @@ function checkViewsActions(ctx: Context, ob: ObjectBundle, base: string) {
       checkLabel(ctx, a.confirmKey, `${p}/confirmKey`);
       checkFeatureAndPermission(ctx, a, p);
       checkCondition(ctx, entity, a.condition, `${p}/condition`);
+      checkActionSteps(ctx, entity, a, p);
     });
   }
 }

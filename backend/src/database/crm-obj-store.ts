@@ -5,7 +5,8 @@ import type { FieldDef } from '@dio-crm/contracts/metadata';
 import { MetaQuery, MetaTransactional } from './crm-meta-version-store';
 import { PublishedCheck, assertStillPublished } from './crm-meta-published';
 import { ObjectShape, columnFor } from './crm-obj-names';
-import { ListQuery, Page, RecordScope, Statement, getStatement, insertStatement, listStatement, updateStatement } from './crm-obj-sql';
+import { RecordChange, readChanges, writeChanges } from './crm-record-changes';
+import { ListQuery, Page, RecordScope, Statement, countStatement, getStatement, insertStatement, listStatement, updateStatement } from './crm-obj-sql';
 
 export interface StoredRecord { id: string; values: Record<string, RecordValue> }
 const run = (query: MetaQuery, s: Statement) => query(s.text, s.params);
@@ -28,12 +29,56 @@ export function recordOf(object: ObjectShape, row: Record<string, unknown>): Sto
   return { id: String(row.id), values };
 }
 
+/** Record work inside one transaction (F3-6 engine actions): read with an update lock, insert, update; each write logs its changes. */
+export interface RecordTx {
+  getForUpdate(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, id: number): Promise<StoredRecord | undefined>;
+  insert(object: ObjectShape, scope: RecordScope, values: Record<string, RecordValue>): Promise<StoredRecord>;
+  update(object: ObjectShape, scope: RecordScope, before: StoredRecord, values: Record<string, RecordValue>): Promise<StoredRecord>;
+}
+function recordTx(query: MetaQuery, at: Date): RecordTx {
+  const reread = async (object: ObjectShape, scope: RecordScope, id: number) => recordOf(object, (await run(query, getStatement(object, scope, { kind: 'all' }, id, false))).recordset[0]);
+  return {
+    async getForUpdate(object, scope, predicate, id) {
+      if (predicate.kind === 'none') return undefined;
+      const [row] = (await run(query, getStatement(object, scope, predicate, id, true))).recordset;
+      return row ? recordOf(object, row) : undefined;
+    },
+    async insert(object, scope, values) {
+      const id = Number((await run(query, insertStatement(object, scope, values, at))).recordset[0].id);
+      const created = await reread(object, scope, id);
+      await writeChanges(query, object, scope, id, undefined, created.values, at);
+      return created;
+    },
+    async update(object, scope, before, values) {
+      const id = Number(before.id);
+      await run(query, updateStatement(object, scope, id, values, at));
+      const updated = await reread(object, scope, id);
+      await writeChanges(query, object, scope, id, before.values, updated.values, at);
+      return updated;
+    },
+  };
+}
+
 export class SqlObjectRecords {
+  /** Runs `work` in one transaction; any throw rolls every write back. `check` as in insert. */
+  transact<T>(at: Date, work: (tx: RecordTx) => Promise<T>, check?: PublishedCheck): Promise<T> {
+    return this.db.transaction(async query => {
+      if (check) await assertStillPublished(query, check, 'shared');
+      return work(recordTx(query, at));
+    });
+  }
+
   constructor(private readonly db: MetaTransactional) {}
 
   list(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, page: Page, more: ListQuery = {}): Promise<StoredRecord[]> {
     if (predicate.kind === 'none') return Promise.resolve([]);
     return this.db.transaction(async query => (await run(query, listStatement(object, scope, predicate, page, more))).recordset.map(r => recordOf(object, r)));
+  }
+
+  /** Rows per value of `field` (F3-4); the engine API only asks for an enum field the actor can read. */
+  count(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, field: string, more: ListQuery = {}): Promise<{ value: unknown; count: number }[]> {
+    if (predicate.kind === 'none') return Promise.resolve([]);
+    return this.db.transaction(async query => (await run(query, countStatement(object, scope, predicate, field, more))).recordset.map(r => ({ value: r.value ?? null, count: Number(r.n) })));
   }
 
   get(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, id: number): Promise<StoredRecord | undefined> {
@@ -53,7 +98,9 @@ export class SqlObjectRecords {
       if (check) await assertStillPublished(query, check, 'shared');
       const id = Number((await run(query, insertStatement(object, scope, values, at))).recordset[0].id);
       const [row] = (await run(query, getStatement(object, scope, { kind: 'all' }, id, false))).recordset;
-      return recordOf(object, row);
+      const created = recordOf(object, row);
+      await writeChanges(query, object, scope, id, undefined, created.values, at);
+      return created;
     });
   }
 
@@ -68,9 +115,17 @@ export class SqlObjectRecords {
       if (check) await assertStillPublished(query, check, 'shared');
       const [row] = (await run(query, getStatement(object, scope, predicate, id, true))).recordset;
       if (!row) return undefined;
-      await run(query, updateStatement(object, scope, id, decide(recordOf(object, row)), at));
+      const before = recordOf(object, row);
+      await run(query, updateStatement(object, scope, id, decide(before), at));
       const [after] = (await run(query, getStatement(object, scope, { kind: 'all' }, id, false))).recordset;
-      return recordOf(object, after);
+      const updated = recordOf(object, after);
+      await writeChanges(query, object, scope, id, before.values, updated.values, at);
+      return updated;
     });
+  }
+
+  /** The change log of one record (F3-5); the engine API has already checked that the caller may read the record. */
+  history(object: ObjectShape, scope: RecordScope, id: number, fields: readonly string[]): Promise<RecordChange[]> {
+    return this.db.transaction(query => readChanges(query, object, scope, id, fields));
   }
 }

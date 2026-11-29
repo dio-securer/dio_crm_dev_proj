@@ -37,7 +37,7 @@ export function sqliteDb() {
     let m = /^IF OBJECT_ID\(N'dbo\.(\w+)', N'U'\) IS NULL\nCREATE TABLE dbo\.\[(\w+)\] \(([\s\S]*)\)$/.exec(text);
     if (m) {
       if (m[1] !== m[2]) throw new Error('fake: guard and table differ');
-      const body = m[3].replace(/\[id\] BIGINT IDENTITY\(1,1\) NOT NULL CONSTRAINT \[\w+\] PRIMARY KEY/, '[id] INTEGER PRIMARY KEY AUTOINCREMENT');
+      const body = m[3].replace(/\[id\] BIGINT IDENTITY\(1,1\) NOT NULL CONSTRAINT \[\w+\] PRIMARY KEY/, '[id] INTEGER PRIMARY KEY AUTOINCREMENT').replace(/NVARCHAR\(MAX\)/g, 'TEXT');
       db.exec(`CREATE TABLE IF NOT EXISTS [${m[2]}] (${body})`);
       return { recordset: [] };
     }
@@ -47,6 +47,17 @@ export function sqliteDb() {
     if (m) {
       if (m[1] !== m[3] || m[2] !== m[4]) throw new Error('fake: guard and column differ');
       if (!columns(m[1]).some(c => c.name === m![2])) db.exec(`ALTER TABLE [${m[1]}] ADD COLUMN [${m[2]}] ${m[5]}`);
+      return { recordset: [] };
+    }
+    m = /^IF COL_LENGTH\(N'dbo\.(\w+)', N'(\w+)'\) IS NOT NULL\nALTER TABLE dbo\.\[(\w+)\] ALTER COLUMN \[(\w+)\] ([A-Z0-9(),]+) NULL$/.exec(text);
+    if (m) {
+      if (m[1] !== m[3] || m[2] !== m[4]) throw new Error('fake: guard and column differ');
+      // SQLite cannot drop NOT NULL in place: rebuild the table from its own definition with that column nullable.
+      const t = m[1], c = m[2];
+      if (!columns(t).some(x => x.name === c && x.notnull)) return { recordset: [] };
+      const def = String((db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").get(t) as Row).sql);
+      const next = def.replace(new RegExp(`(\\[${c}\\] [^,]*?) NOT NULL`), '$1 NULL');
+      db.exec(`ALTER TABLE [${t}] RENAME TO [${t}__old]; ${next}; INSERT INTO [${t}] SELECT * FROM [${t}__old]; DROP TABLE [${t}__old];`);
       return { recordset: [] };
     }
     if (text.startsWith('SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES')) {

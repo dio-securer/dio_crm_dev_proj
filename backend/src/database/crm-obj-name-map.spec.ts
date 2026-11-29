@@ -42,7 +42,7 @@ describe('physical names of record tables', () => {
     const [s3] = await applyObjectSchema(db, [{ ...v2, key: 'target', aliases: ['prospect', 'lead'], fields: [field('hospital_name'), field('rep', ['owner', 'owner_name'])] }]);
     expect(s3).toMatchObject({ table: 'crm_obj_lead', columns: { rep: 'f_owner_name' } });
     expect((await store.get(s3, scope, all, 1))?.values).toEqual({ hospital_name: 'H', rep: 'u1' });
-    expect(db.tables()).toEqual(['crm_meta_obj_name', 'crm_obj_lead']);
+    expect(db.tables()).toEqual(['crm_meta_obj_name', 'crm_obj_lead', 'crm_record_change']);
     // The alias dropped later: the recorded name still leads to the same table and column.
     const [s4] = await applyObjectSchema(db, [{ key: 'target', aliases: [], fields: [field('hospital_name'), field('rep')] }]);
     expect((await store.get(s4, scope, all, 1))?.values).toEqual({ hospital_name: 'H', rep: 'u1' });

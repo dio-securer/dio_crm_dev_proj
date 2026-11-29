@@ -1,0 +1,19 @@
+{
+  "opportunity.field.account": "Account",
+  "opportunity.field.amount": "Expected amount",
+  "opportunity.field.close_date": "Expected close date",
+  "opportunity.field.name": "Opportunity name",
+  "opportunity.field.owner_name": "Owner",
+  "opportunity.field.source_lead": "Source lead",
+  "opportunity.field.stage": "Stage",
+  "opportunity.label": "Opportunity",
+  "opportunity.plural": "Opportunities",
+  "opportunity.section.info": "Details",
+  "opportunity.stage.DISCOVERY": "Discovery",
+  "opportunity.stage.LOST": "Lost",
+  "opportunity.stage.NEGOTIATION": "Negotiation",
+  "opportunity.stage.PROPOSAL": "Proposal",
+  "opportunity.stage.WON": "Won",
+  "opportunity.tab.basic": "Basic",
+  "opportunity.view.all": "All opportunities"
+}

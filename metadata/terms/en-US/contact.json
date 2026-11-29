@@ -1,0 +1,14 @@
+{
+  "contact.field.account": "Account",
+  "contact.field.contact_type": "Type",
+  "contact.field.email": "Email",
+  "contact.field.given_name": "Given name",
+  "contact.field.mobile": "Mobile",
+  "contact.field.owner_name": "Owner",
+  "contact.field.surname": "Surname",
+  "contact.label": "Contact",
+  "contact.plural": "Contacts",
+  "contact.section.info": "Details",
+  "contact.tab.basic": "Basic",
+  "contact.view.all": "All contacts"
+}

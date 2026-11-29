@@ -5,6 +5,7 @@ import { SqlObjectRecords } from '../../database/crm-obj-store';
 import { AccessTooWideError } from '../../database/crm-obj-sql';
 import { EngineApiError, EngineRecords } from './engine-records';
 import { PublishedModels, sqlPublishedPorts } from './published-model';
+import { OrgChartSnapshots } from '../../database/org-chart-snapshots';
 
 /** An engine error as an HTTP answer: status, code and the field errors. Anything else is left to Nest (500). */
 export function toHttp(error: unknown): unknown {
@@ -20,6 +21,6 @@ export class EngineApiService {
   constructor(db: DatabaseService) {
     const logger = new Logger('EngineApi');
     const report = (objectKey: string, error: unknown) => logger.error(`object_table_unavailable object=${objectKey} ${String((error as Error)?.message ?? error).slice(0, 400)}`);
-    this.records = new EngineRecords(new PublishedModels(sqlPublishedPorts(db, report)), new SqlObjectRecords(db));
+    this.records = new EngineRecords(new PublishedModels(sqlPublishedPorts(db, report)), new SqlObjectRecords(db), undefined, new OrgChartSnapshots(db));
   }
 }

@@ -7,8 +7,10 @@ import { DetailView } from './DetailView';
 import { ListView } from './ListView';
 import { RecordForm } from './RecordForm';
 import { RelatedList } from './RelatedList';
+import { HistoryList } from './HistoryList';
+import { ActionPanel } from './ActionPanel';
 import { FormErrors, NO_ERRORS } from './form-values';
-import { viewOf } from './layout';
+import { columnsOf, viewOf } from './layout';
 import { saveRecord } from './save';
 import { DisplayOptions, TEXT, errorText, textOf } from './text';
 import { Loaded, useLoad } from './use-load';
@@ -33,9 +35,14 @@ function FailureNote({ failure, model, retry }: { failure: Failure; model?: Engi
 }
 
 function ListScreen({ client, model, route, navigate, display }: { client: EngineClient; model: EngineUiModel; route: Extract<EngineRoute, { mode: 'list' }>; navigate: Navigate; display?: DisplayOptions }) {
-  const view = viewOf(model, route.view), offset = route.offset ?? 0;
-  const page = useLoad(`${model.object.key}/${view?.key ?? ''}/${offset}`, () => client.list(model.object.key, { view: view?.key, offset }));
-  return <Pending loaded={page} model={model}>{() => page.state === 'ready' && <ListView model={model} viewKey={view?.key} page={page.data} navigate={navigate} display={display} />}</Pending>;
+  const view = viewOf(model, route.view), offset = route.offset ?? 0, search = route.search;
+  // F3-4: counts per code of the list's first enum column, when the host can ask for them.
+  const countField = client.counts ? columnsOf(model, view).find(c => c.type === 'enum') : undefined;
+  const key = `${model.object.key}/${view?.key ?? ''}/${search ?? ''}`;
+  const page = useLoad(`${key}/${offset}`, () => client.list(model.object.key, { view: view?.key, offset, ...(search ? { search } : {}) }));
+  const counts = useLoad(`${key}/counts/${countField?.key ?? ''}`, async () => (countField && client.counts ? client.counts(model.object.key, countField.key, { view: view?.key, ...(search ? { search } : {}) }) : undefined));
+  return <Pending loaded={page} model={model}>{() => page.state === 'ready' && <ListView key={key} model={model} viewKey={view?.key} page={page.data} navigate={navigate} display={display} search={search}
+    counts={countField && counts.state === 'ready' && counts.data ? { field: countField, page: counts.data } : undefined} />}</Pending>;
 }
 
 function RelatedLoader({ client, locale, parentId, related, navigate, display }: { client: EngineClient; locale: string; parentId: string; related: UiRelated; navigate: Navigate; display?: DisplayOptions }) {
@@ -46,6 +53,11 @@ function RelatedLoader({ client, locale, parentId, related, navigate, display }:
   return <Pending loaded={loaded}>{() => loaded.state === 'ready' && <RelatedList related={related} model={loaded.data.child} rows={loaded.data.page.items} navigate={navigate} display={display} />}</Pending>;
 }
 
+function HistoryLoader({ client, model, id, stamp, display }: { client: EngineClient; model: EngineUiModel; id: string; stamp: string; display?: DisplayOptions }) {
+  const loaded = useLoad(`${model.object.key}/${id}/history/${stamp}`, async () => (client.history ? client.history(model.object.key, id) : undefined));
+  return <Pending loaded={loaded}>{() => loaded.state === 'ready' && loaded.data ? <HistoryList model={model} changes={loaded.data.changes} display={display} /> : null}</Pending>;
+}
+
 function DetailScreen({ client, model, locale, id, navigate, display }: { client: EngineClient; model: EngineUiModel; locale: string; id: string; navigate: Navigate; display?: DisplayOptions }) {
   const record = useLoad(`${model.object.key}/${id}`, () => client.get(model.object.key, id));
   return (
@@ -53,6 +65,8 @@ function DetailScreen({ client, model, locale, id, navigate, display }: { client
       {() => record.state === 'ready' && (
         <DetailView model={model} record={record.data} navigate={navigate} display={display}>
           {model.related.map(r => <RelatedLoader key={`${r.object}.${r.field}`} client={client} locale={locale} parentId={record.data.id} related={r} navigate={navigate} display={display} />)}
+          {client.action && <ActionPanel model={model} run={(action, inputs) => client.action!(model.object.key, record.data.id, action, inputs)} onDone={record.reload} />}
+          {client.history && <HistoryLoader client={client} model={model} id={record.data.id} stamp={String(record.data.values.updated_at ?? '')} display={display} />}
         </DetailView>
       )}
     </Pending>

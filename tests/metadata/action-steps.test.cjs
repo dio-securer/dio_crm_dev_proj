@@ -1,0 +1,54 @@
+// Engine action steps (F3-6): inputs and steps in actions.json, checked against objects, fields, inputs and earlier steps.
+const fs = require('node:fs');
+const path = require('node:path');
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const m = require('../../packages/contracts/dist/metadata');
+
+const root = path.resolve(__dirname, '..', '..');
+const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(dir, e.name))
+  : [{ path: path.relative(root, path.join(dir, e.name)).split(path.sep).join('/'), content: fs.readFileSync(path.join(dir, e.name), 'utf8') }]);
+const base = () => m.bundleFromFiles(walk(path.join(root, 'metadata'))).bundle;
+
+const convert = (edit = a => a) => edit({
+  key: 'convert', labelKey: 'lead.label', featureKey: 'lead_conversion', permission: 'lead.convert', condition: { field: 'status', op: 'ne', value: 'CONVERTED' }, confirmKey: 'lead.label', enabled: true,
+  inputs: [{ key: 'existing_account', labelKey: 'lead.label', type: 'reference', referenceObject: 'account', required: false }],
+  steps: [
+    { kind: 'create', key: 'account', object: 'account', onlyIfEmpty: 'existing_account', values: { name: { from: 'self', field: 'hospital_name' } } },
+    { kind: 'create', key: 'contact', object: 'contact', values: { account: { from: 'input', input: 'existing_account', otherwise: { from: 'step', step: 'account' } } } },
+    { kind: 'update-self', key: 'done', values: { status: { from: 'value', value: 'CONVERTED' }, converted_contact: { from: 'step', step: 'contact' } } },
+  ],
+});
+function withAction(action) {
+  const b = base();
+  b.features = { items: [{ key: 'lead_conversion', enabled: true }] };
+  b.objects.find(o => o.object.key === 'lead').actions = { entity: 'lead', actions: [action] };
+  return b;
+}
+const issues = b => m.validateBundle(b).filter(i => i.severity === 'error').map(i => `${i.code} ${i.path.replace('objects[lead]/actions/actions[convert]/', '')}`);
+
+test('a conversion action with inputs and steps is clean', () => {
+  assert.deepEqual(issues(withAction(convert())), []);
+});
+
+test('A01 unknown input, A02 a later or unknown step, A03 a wrong reference, A04 a system field', () => {
+  assert.deepEqual(issues(withAction(convert(a => { a.steps[0].onlyIfEmpty = 'nope'; return a; }))), ['A01_ACTION_UNKNOWN_INPUT steps[account]/onlyIfEmpty']);
+  assert.deepEqual(issues(withAction(convert(a => { a.steps[1].values.account = { from: 'step', step: 'later' }; return a; }))), ['A02_ACTION_UNKNOWN_STEP steps[contact]/values/account/step']);
+  assert.deepEqual(issues(withAction(convert(a => { a.steps[2].values.converted_account = { from: 'step', step: 'contact' }; return a; }))), ['A03_ACTION_VALUE_TYPE steps[done]/values/converted_account']);
+  assert.deepEqual(issues(withAction(convert(a => { a.steps[2].values.phone = { from: 'step', step: 'account' }; return a; }))), ['A03_ACTION_VALUE_TYPE steps[done]/values/phone']);
+  assert.deepEqual(issues(withAction(convert(a => { a.steps[2].values.converted_opportunity = { from: 'record' }; return a; }))), ['A03_ACTION_VALUE_TYPE steps[done]/values/converted_opportunity']);
+  assert.deepEqual(issues(withAction(convert(a => { a.steps[2].values.updated_at = { from: 'value', value: 'x' }; return a; }))), ['A04_ACTION_SYSTEM_FIELD steps[done]/values/updated_at']);
+});
+
+test('unknown objects and fields are R01 / R02; the permission must be in the admin catalog', () => {
+  assert.deepEqual(issues(withAction(convert(a => { a.steps[0].object = 'nope'; return a; }))), ['R01_UNKNOWN_ENTITY steps[account]/object']);
+  assert.deepEqual(issues(withAction(convert(a => { a.steps[0].values.nope = { from: 'value', value: 1 }; return a; }))), ['R02_UNKNOWN_FIELD steps[account]/values/nope']);
+  assert.deepEqual(issues(withAction(convert(a => { a.permission = 'lead.explode'; return a; }))), ['R07_UNKNOWN_PERMISSION permission']);
+});
+
+test('schema: step kinds are closed and an action keeps the admin fields', () => {
+  const bad = withAction(convert(a => { a.steps[0].kind = 'delete'; return a; }));
+  assert.ok(!m.metadataBundleSchema.safeParse(bad).success);
+  const plain = withAction(convert(a => { delete a.inputs; delete a.steps; return a; }));
+  assert.deepEqual(issues(plain), []);
+});

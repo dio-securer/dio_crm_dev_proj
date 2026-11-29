@@ -23,9 +23,24 @@ export class EngineApiController {
     return answer(() => this.api.records.list(callerOf(req.authUser), object, query));
   }
 
+  @Get(':object/counts')
+  counts(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Query() query: Record<string, unknown>) {
+    return answer(() => this.api.records.counts(callerOf(req.authUser), object, query));
+  }
+
   @Get(':object/records/:id')
   get(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Param('id') id: string) {
     return answer(() => this.api.records.get(callerOf(req.authUser), object, id));
+  }
+
+  @Get(':object/records/:id/history')
+  history(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Param('id') id: string) {
+    return answer(() => this.api.records.history(callerOf(req.authUser), object, id));
+  }
+
+  @Post(':object/records/:id/actions/:action')
+  action(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Param('id') id: string, @Param('action') action: string, @Body() body: unknown) {
+    return answer(() => this.api.records.action(callerOf(req.authUser), object, id, action, body));
   }
 
   @Post(':object/records')

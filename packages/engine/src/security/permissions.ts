@@ -13,6 +13,8 @@ export interface PermissionSet {
   key: string;
   objects?: Readonly<Record<string, ObjectGrant>>;
   fields?: Readonly<Record<string, Readonly<Record<string, FieldGrant>>>>;
+  /** Engine actions by permission key (F3-6), e.g. `lead.convert`. */
+  actions?: Readonly<Record<string, boolean>>;
 }
 export interface PermissionGrants {
   /** The role's set and any additional sets. Their allowances add up. */
@@ -29,6 +31,12 @@ const fieldSays = (sets: readonly PermissionSet[], objectKey: string, field: str
 export function canObject(grants: PermissionGrants, objectKey: string, action: ObjectAction): boolean {
   if (objectSays(grants.restrictions ?? [], objectKey, action)) return false;
   return objectSays(grants.sets, objectKey, action);
+}
+
+/** May the actor run an engine action with this permission key? Closed by default; a restriction wins (F3-6). */
+export function canAction(grants: PermissionGrants, permission: string): boolean {
+  if ((grants.restrictions ?? []).some(s => s.actions?.[permission] === true)) return false;
+  return grants.sets.some(s => s.actions?.[permission] === true);
 }
 
 export interface FieldAccess { read: boolean; edit: boolean }

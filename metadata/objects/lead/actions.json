@@ -1,0 +1,161 @@
+{
+  "actions": [
+    {
+      "condition": {
+        "arg": {
+          "field": "status",
+          "op": "in",
+          "value": [
+            "CONVERTED",
+            "CONTACT_EXCLUDED"
+          ]
+        },
+        "op": "not"
+      },
+      "confirmKey": "lead.action.convert_confirm",
+      "enabled": true,
+      "featureKey": "lead_conversion",
+      "inputs": [
+        {
+          "key": "existing_account",
+          "labelKey": "lead.action.input.existing_account",
+          "referenceObject": "account",
+          "required": false,
+          "type": "reference"
+        },
+        {
+          "key": "opportunity_name",
+          "labelKey": "lead.action.input.opportunity_name",
+          "maxLength": 200,
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "key": "convert",
+      "labelKey": "lead.action.convert",
+      "permission": "lead.convert",
+      "steps": [
+        {
+          "key": "account",
+          "kind": "create",
+          "object": "account",
+          "onlyIfEmpty": "existing_account",
+          "values": {
+            "address": {
+              "field": "address",
+              "from": "self"
+            },
+            "business_no": {
+              "field": "business_no",
+              "from": "self"
+            },
+            "name": {
+              "field": "hospital_name",
+              "from": "self"
+            },
+            "phone": {
+              "field": "phone",
+              "from": "self"
+            },
+            "sido": {
+              "field": "sido",
+              "from": "self"
+            },
+            "sigungu": {
+              "field": "sigungu",
+              "from": "self"
+            }
+          }
+        },
+        {
+          "key": "contact",
+          "kind": "create",
+          "object": "contact",
+          "values": {
+            "account": {
+              "from": "input",
+              "input": "existing_account",
+              "otherwise": {
+                "from": "step",
+                "step": "account"
+              }
+            },
+            "contact_type": {
+              "field": "keyman_type",
+              "from": "self"
+            },
+            "email": {
+              "field": "keyman_email",
+              "from": "self"
+            },
+            "mobile": {
+              "field": "keyman_mobile",
+              "from": "self"
+            },
+            "surname": {
+              "field": "keyman_surname",
+              "from": "self"
+            }
+          }
+        },
+        {
+          "key": "opportunity",
+          "kind": "create",
+          "object": "opportunity",
+          "values": {
+            "account": {
+              "from": "input",
+              "input": "existing_account",
+              "otherwise": {
+                "from": "step",
+                "step": "account"
+              }
+            },
+            "name": {
+              "from": "input",
+              "input": "opportunity_name",
+              "otherwise": {
+                "field": "hospital_name",
+                "from": "self"
+              }
+            },
+            "source_lead": {
+              "from": "record"
+            },
+            "stage": {
+              "from": "value",
+              "value": "DISCOVERY"
+            }
+          }
+        },
+        {
+          "key": "done",
+          "kind": "update-self",
+          "values": {
+            "converted_account": {
+              "from": "input",
+              "input": "existing_account",
+              "otherwise": {
+                "from": "step",
+                "step": "account"
+              }
+            },
+            "converted_contact": {
+              "from": "step",
+              "step": "contact"
+            },
+            "converted_opportunity": {
+              "from": "step",
+              "step": "opportunity"
+            },
+            "status": {
+              "from": "value",
+              "value": "CONVERTED"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "entity": "lead"
+}

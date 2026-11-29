@@ -35,3 +35,10 @@ describe('engine screen URLs', () => {
     expect(engineApi.record('a/b', '../1')).toBe('/api/engine/objects/a%2Fb/records/..%2F1');
   });
 });
+
+describe('engine API paths: history (F3-5)', () => {
+  it('asks for the change history of one record', () => {
+    expect(engineApi.history('lead', '12')).toBe('/api/engine/objects/lead/records/12/history');
+    expect(engineApi.action('lead', '12', 'convert')).toBe('/api/engine/objects/lead/records/12/actions/convert');
+  });
+});

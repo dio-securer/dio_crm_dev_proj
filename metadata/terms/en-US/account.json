@@ -1,0 +1,14 @@
+{
+  "account.field.address": "Address",
+  "account.field.business_no": "Business number",
+  "account.field.name": "Account name",
+  "account.field.owner_name": "Owner",
+  "account.field.phone": "Phone",
+  "account.field.sido": "Province",
+  "account.field.sigungu": "District",
+  "account.label": "Account",
+  "account.plural": "Accounts",
+  "account.section.info": "Details",
+  "account.tab.basic": "Basic",
+  "account.view.all": "All accounts"
+}

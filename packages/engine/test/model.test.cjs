@@ -49,12 +49,14 @@ test('a reference to an unknown term is a validation error and no model', () => 
 });
 
 test('field lookup is per object and code values come back sorted by order', () => {
-  const files = readMetadata().map(f => {
+  let files = readMetadata().map(f => {
     if (f.path !== 'metadata/codes/lead_status.json') return f;
     const doc = JSON.parse(f.content);
     doc.values.reverse();
     return { ...f, content: JSON.stringify(doc) };
   });
+  // The repository's own contact object (F3-6) is replaced by this test's one; the lead's conversion action fills it, so it goes too.
+  files = files.filter(f => !f.path.startsWith('metadata/objects/contact/') && f.path !== 'metadata/objects/lead/actions.json');
   files.push({ path: 'metadata/objects/contact/object.json', content: JSON.stringify({ key: 'contact', labelKey: 'lead.label', pluralLabelKey: 'lead.plural', aliases: [] }) });
   files.push({ path: 'metadata/objects/contact/fields.json', content: JSON.stringify({ fields: [{ key: 'status', type: 'text', labelKey: 'lead.field.status', required: false, system: false, aliases: [] }] }) });
   const { model, issues } = loadRuntimeModel(files);

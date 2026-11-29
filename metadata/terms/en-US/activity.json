@@ -1,0 +1,18 @@
+{
+  "activity.field.activity_date": "Activity date",
+  "activity.field.activity_type": "Activity type",
+  "activity.field.content": "Details",
+  "activity.field.lead": "Lead",
+  "activity.field.owner_name": "Owner",
+  "activity.field.subject": "Subject",
+  "activity.label": "Activity",
+  "activity.plural": "Activities",
+  "activity.section.info": "Activity details",
+  "activity.tab.basic": "Basic",
+  "activity.type.CALL": "Call",
+  "activity.type.EMAIL": "Email",
+  "activity.type.MEETING": "Meeting",
+  "activity.type.NOTE": "Note",
+  "activity.type.VISIT": "Visit",
+  "activity.view.recent": "Recent activities"
+}

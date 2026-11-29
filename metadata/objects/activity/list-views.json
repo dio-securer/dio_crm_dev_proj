@@ -1,0 +1,31 @@
+{
+  "entity": "activity",
+  "views": [
+    {
+      "columns": [
+        "activity_date",
+        "activity_type",
+        "subject",
+        "lead",
+        "owner_name"
+      ],
+      "filter": {
+        "arg": {
+          "field": "subject",
+          "op": "isEmpty"
+        },
+        "op": "not"
+      },
+      "key": "recent",
+      "labelKey": "activity.view.recent",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "DESC",
+          "field": "activity_date"
+        }
+      ]
+    }
+  ]
+}

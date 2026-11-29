@@ -18,6 +18,12 @@ function metadataFiles(dir = path.join(root, 'metadata')) {
 /** Contract column id (lead.hospitalName) -> metadata field key (hospital_name). */
 const fieldKey = id => id.replace(/^lead\./, '').replace(/[A-Z]/g, c => `_${c.toLowerCase()}`);
 
+/**
+ * Fields the engine lead has beyond the old lead grid contract, each decided by dio (F3-5): the HIRA sync exclusion flag
+ * is a common read-only field; the converted_* references are filled only by the conversion action (F3-6 design). Everything else must still match the contracts in both directions.
+ */
+const ENGINE_ONLY = { hira_sync_exclude_yn: 'boolean', converted_account: 'reference', converted_contact: 'reference', converted_opportunity: 'reference' };
+
 const loaded = m.bundleFromFiles(metadataFiles());
 const lead = () => loaded.bundle.objects.find(o => o.object.key === 'lead');
 
@@ -32,7 +38,7 @@ test('lead fields are exactly the column ids of the lead contracts', () => {
     ...grid.leadGridCandidates.map(c => c.fieldId), ...grid.leadBaseColumnIds, ...grid.leadManagedColumnIds,
     ...grid.leadLegacyDisplayColumns.map(c => c.fieldId), 'lead.updatedAt',
   ]);
-  const fromContracts = [...ids].map(fieldKey).sort();
+  const fromContracts = [...[...ids].map(fieldKey), ...Object.keys(ENGINE_ONLY)].sort();
   const fromMetadata = lead().object.fields.map(f => f.key).sort();
   assert.deepEqual(fromMetadata, fromContracts);
 });
@@ -50,7 +56,7 @@ test('the default list view is the managed column order of the lead grid', () =>
 test('every lead field has its expected type', () => {
   const types = Object.fromEntries(lead().object.fields.map(f => [f.key, f.type]));
   const expected = Object.fromEntries(Object.keys(types).map(key => [key, 'text']));
-  Object.assign(expected, { status: 'enum', updated_at: 'datetime' });
+  Object.assign(expected, { status: 'enum', updated_at: 'datetime' }, ENGINE_ONLY);
   assert.deepEqual(types, expected);
 });
 
