@@ -39,5 +39,6 @@ describe('engine screen URLs', () => {
 describe('engine API paths: history (F3-5)', () => {
   it('asks for the change history of one record', () => {
     expect(engineApi.history('lead', '12')).toBe('/api/engine/objects/lead/records/12/history');
+    expect(engineApi.action('lead', '12', 'convert')).toBe('/api/engine/objects/lead/records/12/actions/convert');
   });
 });

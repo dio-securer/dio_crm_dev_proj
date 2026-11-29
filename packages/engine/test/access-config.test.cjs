@@ -41,8 +41,8 @@ test('a rule naming an unknown field or permission stops the model', () => {
 });
 
 test('rules are per object: an unknown object gets none and a second object keeps its own rules', () => {
-  // The repository's own contact object (F3-6) is replaced by this test's one.
-  const files = readMetadata().filter(f => !f.path.startsWith('metadata/objects/contact/'));
+  // The repository's own contact object (F3-6) is replaced by this test's one; the lead's conversion action fills it, so it goes too.
+  const files = readMetadata().filter(f => !f.path.startsWith('metadata/objects/contact/') && f.path !== 'metadata/objects/lead/actions.json');
   files.push({ path: 'metadata/objects/contact/object.json', content: JSON.stringify({ key: 'contact', labelKey: 'lead.label', pluralLabelKey: 'lead.plural', aliases: [] }) });
   files.push({ path: 'metadata/objects/contact/fields.json', content: JSON.stringify({ fields: [{ key: 'unit_id', type: 'text', labelKey: 'lead.field.status', required: false, system: false, aliases: [] }] }) });
   files.push({ path: 'metadata/objects/contact/access.json', content: JSON.stringify({ entity: 'contact', rules: [{ kind: 'unit', unitField: 'unit_id' }] }) });

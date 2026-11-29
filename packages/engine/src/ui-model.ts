@@ -21,6 +21,9 @@ export interface UiScreen {
 }
 export interface UiListView { key: string; label: string; columns: string[]; sort: { field: string; direction: 'ASC' | 'DESC' }[]; pageSize: number }
 /** Records of `object` whose reference field `field` points at a record of this object. */
+/** An engine action the screen offers as a button (F3-6); the server checks permission and condition again when it runs. */
+export interface UiActionInput { key: string; label: string; type: 'text' | 'reference'; referenceObject?: string; required: boolean; maxLength?: number }
+export interface UiAction { key: string; label: string; confirm: string; permission: string; inputs: UiActionInput[] }
 export interface UiRelated { object: string; field: string; label: string; fieldLabel: string }
 export interface UiModel {
   locale: string;
@@ -29,6 +32,8 @@ export interface UiModel {
   screens: UiScreen[];
   listViews: UiListView[];
   related: UiRelated[];
+  /** Engine actions (with steps) of the object; narrowed to what the actor may run by uiForActor. */
+  actions: UiAction[];
   /** Fixed screen texts (buttons, error messages): every term whose key starts with `engine.`. */
   texts: Record<string, string>;
 }
@@ -86,6 +91,10 @@ export function buildUiModel(model: RuntimeModel, objectKey: string, locale: str
     screens: uiScreens(model, ob, text),
     listViews: (ob.listViews?.views ?? []).map(v => ({ key: v.key, label: text(v.labelKey), columns: v.columns.map(real), sort: v.sort.map(s => ({ field: real(s.field), direction: s.direction })), pageSize: v.pageSize })),
     related: related(model, objectKey, text),
+    actions: (ob.actions?.actions ?? []).filter(a => a.enabled && a.steps?.length).map(a => ({
+      key: a.key, label: text(a.labelKey), confirm: text(a.confirmKey), permission: a.permission,
+      inputs: (a.inputs ?? []).map(i => ({ key: i.key, label: text(i.labelKey), type: i.type, required: i.required, ...(i.referenceObject ? { referenceObject: i.referenceObject } : {}), ...(i.maxLength ? { maxLength: i.maxLength } : {}) })),
+    })),
     texts,
   };
 }

@@ -53,6 +53,9 @@ export const engineApi = {
     if (query.search) q.set('search', query.search);
     return `/api/engine/objects/${encodeURIComponent(object)}/counts?${q}`;
   },
+  action(object: string, id: string, action: string) {
+    return `${engineApi.record(object, id)}/actions/${encodeURIComponent(action)}`;
+  },
   history(object: string, id: string) {
     return `${engineApi.record(object, id)}/history`;
   },

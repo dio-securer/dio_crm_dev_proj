@@ -8,6 +8,7 @@ import { ListView } from './ListView';
 import { RecordForm } from './RecordForm';
 import { RelatedList } from './RelatedList';
 import { HistoryList } from './HistoryList';
+import { ActionPanel } from './ActionPanel';
 import { FormErrors, NO_ERRORS } from './form-values';
 import { columnsOf, viewOf } from './layout';
 import { saveRecord } from './save';
@@ -52,8 +53,8 @@ function RelatedLoader({ client, locale, parentId, related, navigate, display }:
   return <Pending loaded={loaded}>{() => loaded.state === 'ready' && <RelatedList related={related} model={loaded.data.child} rows={loaded.data.page.items} navigate={navigate} display={display} />}</Pending>;
 }
 
-function HistoryLoader({ client, model, id, display }: { client: EngineClient; model: EngineUiModel; id: string; display?: DisplayOptions }) {
-  const loaded = useLoad(`${model.object.key}/${id}/history`, async () => (client.history ? client.history(model.object.key, id) : undefined));
+function HistoryLoader({ client, model, id, stamp, display }: { client: EngineClient; model: EngineUiModel; id: string; stamp: string; display?: DisplayOptions }) {
+  const loaded = useLoad(`${model.object.key}/${id}/history/${stamp}`, async () => (client.history ? client.history(model.object.key, id) : undefined));
   return <Pending loaded={loaded}>{() => loaded.state === 'ready' && loaded.data ? <HistoryList model={model} changes={loaded.data.changes} display={display} /> : null}</Pending>;
 }
 
@@ -64,7 +65,8 @@ function DetailScreen({ client, model, locale, id, navigate, display }: { client
       {() => record.state === 'ready' && (
         <DetailView model={model} record={record.data} navigate={navigate} display={display}>
           {model.related.map(r => <RelatedLoader key={`${r.object}.${r.field}`} client={client} locale={locale} parentId={record.data.id} related={r} navigate={navigate} display={display} />)}
-          {client.history && <HistoryLoader client={client} model={model} id={record.data.id} display={display} />}
+          {client.action && <ActionPanel model={model} run={(action, inputs) => client.action!(model.object.key, record.data.id, action, inputs)} onDone={record.reload} />}
+          {client.history && <HistoryLoader client={client} model={model} id={record.data.id} stamp={String(record.data.values.updated_at ?? '')} display={display} />}
         </DetailView>
       )}
     </Pending>

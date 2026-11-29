@@ -5,7 +5,7 @@ import type { EngineUiModel, Failure, FieldValue, UiField } from './types';
 export const TEXT = {
   create: 'engine.action.new', save: 'engine.action.save', cancel: 'engine.action.cancel', edit: 'engine.action.edit', back: 'engine.action.back',
   prev: 'engine.action.prev', next: 'engine.action.next', retry: 'engine.action.retry', empty: 'engine.list.empty', view: 'engine.list.view',
-  page: 'engine.list.page', search: 'engine.list.search', searchGo: 'engine.list.searchGo', total: 'engine.list.total', loading: 'engine.loading', yes: 'engine.yes', no: 'engine.no', relatedEmpty: 'engine.related.empty', history: 'engine.history.title', historyEmpty: 'engine.history.empty', historyAt: 'engine.history.at', historyBy: 'engine.history.by', historyField: 'engine.history.field', historyFrom: 'engine.history.from', historyTo: 'engine.history.to', required: 'engine.form.required',
+  page: 'engine.list.page', search: 'engine.list.search', searchGo: 'engine.list.searchGo', total: 'engine.list.total', loading: 'engine.loading', yes: 'engine.yes', no: 'engine.no', relatedEmpty: 'engine.related.empty', history: 'engine.history.title', historyEmpty: 'engine.history.empty', historyAt: 'engine.history.at', historyBy: 'engine.history.by', historyField: 'engine.history.field', historyFrom: 'engine.history.from', historyTo: 'engine.history.to', actionRun: 'engine.action.run', actionDone: 'engine.action.done', required: 'engine.form.required',
   errorPrefix: 'engine.error.', unknownError: 'engine.error.UNKNOWN',
 } as const;
 

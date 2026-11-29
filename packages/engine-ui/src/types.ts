@@ -13,6 +13,7 @@ export interface ListQuery { view?: string; limit?: number; offset?: number; ref
 export interface CountsPage { counts: { value: FieldValue; count: number }[]; total: number }
 export interface RecordChange { field: string; from: FieldValue; to: FieldValue; at: string; by: string }
 export interface HistoryPage { id: string; changes: RecordChange[] }
+export interface ActionAnswer { id: string; values: Record<string, FieldValue>; created: Record<string, string | null> }
 export interface ListPage { items: RecordData[]; limit: number; offset: number }
 export interface EngineClient {
   model(object: string, locale: string): Promise<EngineUiModel>;
@@ -22,6 +23,8 @@ export interface EngineClient {
   get(object: string, id: string): Promise<RecordData>;
   /** Optional (F3-5): a host without it shows no history. */
   history?(object: string, id: string): Promise<HistoryPage>;
+  /** Optional (F3-6): a host without it shows no action buttons. */
+  action?(object: string, id: string, action: string, inputs: Record<string, string>): Promise<ActionAnswer>;
   create(object: string, values: Record<string, FieldValue>): Promise<RecordData>;
   update(object: string, id: string, values: Record<string, FieldValue>): Promise<RecordData>;
 }

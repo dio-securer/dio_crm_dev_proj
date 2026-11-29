@@ -1,4 +1,8 @@
 {
+  "lead.action.convert": "Convert",
+  "lead.action.convert_confirm": "Convert this lead into an account, a contact and an opportunity? This cannot be undone.",
+  "lead.action.input.existing_account": "Existing account (leave empty to create one)",
+  "lead.action.input.opportunity_name": "Opportunity name (default: hospital name)",
   "lead.field.address": "Address",
   "lead.field.business_no": "Business number",
   "lead.field.converted_account": "Converted account",

@@ -6,7 +6,7 @@ import { trimAccessValues } from './access-values';
 import type { RecordChange } from '../../database/crm-record-changes';
 import { runEngineAction } from './engine-actions';
 import { readHistory } from './engine-history';
-import { accessPredicate, buildUiModel, canObject, fieldAccessOf, isUiLocale, matchesPredicate, readableValues, restrictUiModel, secureActor, validateWrite, viewReadable, withOwnerDefault } from '@dio-crm/engine';
+import { accessPredicate, buildUiModel, canObject, fieldAccessOf, isUiLocale, matchesPredicate, readableValues, uiForActor, secureActor, validateWrite, viewReadable, withOwnerDefault } from '@dio-crm/engine';
 import type { Actor, FieldAccessOf, ObjectAction, RecordError, RecordValue, RuntimeModel, AccessPredicate, UiModel } from '@dio-crm/engine';
 import { PublishedCheck, StaleVersionError } from '../../database/crm-meta-published';
 import { FilterError } from '../../database/crm-obj-filter';
@@ -169,7 +169,7 @@ export class EngineRecords {
     const built = buildUiModel(current.model, objectKey, locale);
     if (!built) throw new EngineApiError(404, 'OBJECT_NOT_FOUND');
     const key = built.object.key, grants = caller.actor.grants;
-    const ui = restrictUiModel(built, grants, current.model);
+    const ui = uiForActor(built, caller.actor, current.model);
     const open = accessPredicate(current.model.rowAccess(objectKey), caller.actor).kind !== 'none';
     const may = (a: ObjectAction) => open && (!grants || canObject(grants, key, a));
     return { ...ui, versionId: current.versionId, access: { read: may('read'), create: may('read') && may('create') } };

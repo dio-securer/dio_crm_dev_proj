@@ -51,8 +51,8 @@ test('lead in ko-KR takes every label and fixed text from the ko-KR terms', () =
 
 test('it carries settings only: no rows, no access rules, nothing outside the object', () => {
   const ui = buildUiModel(load(), 'lead', 'en-US');
-  assert.deepEqual(Object.keys(ui).sort(), ['fields', 'listViews', 'locale', 'object', 'related', 'screens', 'texts']);
-  assert.doesNotMatch(JSON.stringify(ui), /ownerField|"rules"|"access"|"filter"/);
+  assert.deepEqual(Object.keys(ui).sort(), ['actions', 'fields', 'listViews', 'locale', 'object', 'related', 'screens', 'texts']);
+  assert.doesNotMatch(JSON.stringify(ui), /ownerField|"rules"|"access"|"filter"|"steps"|"condition"/);
 });
 
 test('keys are canonical: an alias used by a screen, a view column or a sort becomes the field key', () => {
@@ -108,4 +108,16 @@ test('an unknown object or a language that is not a required one gives no model'
   assert.equal(buildUiModel(model, 'nope', 'en-US'), undefined);
   for (const locale of ['fr-FR', 'en', '', '__proto__']) assert.equal(buildUiModel(model, 'lead', locale), undefined);
   assert.deepEqual([isUiLocale('ko-KR'), isUiLocale('en-US'), isUiLocale('xx'), isUiLocale(undefined), isUiLocale(['ko-KR'])], [true, true, false, false, false]);
+});
+
+test('engine actions: label, confirmation and inputs only; narrowed to what the actor may run (F3-6)', () => {
+  const { uiForActor } = require('../dist');
+  const model = load();
+  const ui = buildUiModel(model, 'lead', 'en-US');
+  assert.deepEqual(ui.actions.map(a => [a.key, a.label, a.permission, a.inputs.map(i => i.key)]), [['convert', 'Convert', 'lead.convert', ['existing_account', 'opportunity_name']]]);
+  assert.deepEqual(uiForActor(ui, { userId: 'u', permissions: [] }, model).actions, []);
+  assert.equal(uiForActor(ui, { userId: 'u', permissions: ['lead.convert'] }, model).actions.length, 1);
+  assert.deepEqual(uiForActor(ui, { userId: 'u', permissions: ['lead.convert'], grants: { sets: [{ key: 's', objects: { lead: { read: true } }, fields: { lead: { '*': { read: true } } } }] } }, model).actions, []);
+  const granted = { sets: [{ key: 's', objects: { lead: { read: true } }, fields: { lead: { '*': { read: true } } }, actions: { 'lead.convert': true } }] };
+  assert.equal(uiForActor(ui, { userId: 'u', permissions: [], grants: granted }, model).actions.length, 1);
 });

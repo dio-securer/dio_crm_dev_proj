@@ -18,7 +18,7 @@ const CONVERT = {
 };
 function files(action: any = CONVERT, base: File[] = readMetadata()): File[] {
   const a = structuredClone(action);
-  return [...base, { path: 'metadata/features.json', content: JSON.stringify({ items: [{ key: 'lead_conversion', enabled: true }] }) },
+  return [...base.filter(f => f.path !== 'metadata/features.json' && f.path !== 'metadata/objects/lead/actions.json'), { path: 'metadata/features.json', content: JSON.stringify({ items: [{ key: 'lead_conversion', enabled: true }] }) },
     { path: 'metadata/objects/lead/actions.json', content: JSON.stringify({ entity: 'lead', actions: [a] }) }];
 }
 const rep = caller('u1', 1, { permissions: ['lead.convert'] });
@@ -72,3 +72,23 @@ describe('engine API: actions (F3-6 step 3)', () => {
     await expect(api.action(manager, 'lead', lead.id, 'convert', {})).rejects.toMatchObject({ status: 403 });
   });
 });
+
+describe('engine API: the lead conversion action of the repository settings (F3-6 step 4)', () => {
+  it('converts a lead with its key person into account, contact and opportunity', async () => {
+    const { api } = await engineFixture();
+    const lead = await api.create(rep, 'lead', { ...LEAD1, business_no: '123', keyman_mobile: '010-1', keyman_email: 'k@x' });
+    const r = await api.action(rep, 'lead', lead.id, 'convert', {});
+    expect((await api.get(rep, 'account', r.created.account!)).values).toMatchObject({ name: 'H1', business_no: '123' });
+    expect((await api.get(rep, 'contact', r.created.contact!)).values).toMatchObject({ surname: 'Kim', mobile: '010-1', email: 'k@x' });
+    expect((await api.get(rep, 'opportunity', r.created.opportunity!)).values).toMatchObject({ name: 'H1', source_lead: lead.id, stage: 'DISCOVERY' });
+    expect((await api.ui(rep, 'lead', 'ko-KR')).actions.map(a => a.label)).toEqual(['전환']);
+    expect((await api.ui(caller('u1'), 'lead', 'en-US')).actions).toEqual([]);
+  });
+
+  it('is not offered for an excluded lead', async () => {
+    const { api } = await engineFixture();
+    const lead = await api.create(rep, 'lead', { ...LEAD1, status: 'CONTACT_EXCLUDED' });
+    await expect(api.action(rep, 'lead', lead.id, 'convert', {})).rejects.toMatchObject({ status: 409 });
+  });
+});
+

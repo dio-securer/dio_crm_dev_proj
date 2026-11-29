@@ -17,8 +17,9 @@ export function readMetadata(): File[] {
     }
   };
   walk('metadata');
-  // The fixture's own account and contact replace the repository's (F3-6).
-  const own = /^metadata\/(objects\/(account|contact)\/|terms\/[^/]+\/(account|contact)\.json$)/;
+  // The fixture's own account and contact replace the repository's (F3-6), so the lead's conversion action, which
+  // fills the real ones, goes too (ActionPanel.test builds its own action).
+  const own = /^metadata\/(objects\/lead\/actions\.json$|objects\/(account|contact)\/|terms\/[^/]+\/(account|contact)\.json$)/;
   return out.filter(f => !own.test(f.path));
 }
 export const termOf = (locale: string, file: string, key: string): string =>

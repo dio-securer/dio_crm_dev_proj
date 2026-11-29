@@ -3,7 +3,8 @@
 // the hidden value); a related list is kept only if the actor reads the child object and the child's reference field
 // (checked with the child object's grants). Readable but uneditable fields become read-only.
 import type { RuntimeModel } from './model';
-import { fieldAccessOf, canObject } from './security/permissions';
+import { fieldAccessOf, canObject, canAction } from './security/permissions';
+import type { Actor } from './row-access';
 import type { FieldAccessOf, PermissionGrants } from './security/permissions';
 import type { UiModel } from './ui-model';
 
@@ -45,5 +46,15 @@ export function restrictUiModel(ui: UiModel, grants: PermissionGrants | undefine
     })),
     listViews: ui.listViews.filter(v => viewReadable(model, objectKey, v.key, access)).map(v => ({ ...v, columns: v.columns.filter(readable) })),
     related: ui.related.filter(r => canObject(grants, r.object, 'read') && fieldAccessOf(grants, r.object)!(r.field).read),
+    actions: ui.actions.filter(a => canAction(grants, a.permission)),
   };
+}
+
+/**
+ * The screen model for one actor (F3-6): restrictUiModel with the actor's grants, and actions narrowed to the ones the
+ * actor may run (a permission set's action grant; without grants, the token's permission, as the server decides).
+ */
+export function uiForActor(ui: UiModel, actor: Actor, model: RuntimeModel): UiModel {
+  const narrowed = restrictUiModel(ui, actor.grants, model);
+  return actor.grants ? narrowed : { ...narrowed, actions: narrowed.actions.filter(a => actor.permissions.includes(a.permission)) };
 }
