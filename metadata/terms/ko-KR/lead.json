@@ -2,6 +2,7 @@
   "lead.field.address": "주소",
   "lead.field.business_no": "사업자번호",
   "lead.field.exclusion_reason": "컨택제외 사유",
+  "lead.field.hira_sync_exclude_yn": "심평원 동기화 제외",
   "lead.field.hospital_name": "병원명",
   "lead.field.keyman_class_year": "기수",
   "lead.field.keyman_email": "키맨 이메일",

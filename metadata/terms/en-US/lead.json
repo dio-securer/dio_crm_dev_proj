@@ -2,6 +2,7 @@
   "lead.field.address": "Address",
   "lead.field.business_no": "Business number",
   "lead.field.exclusion_reason": "Contact exclusion reason",
+  "lead.field.hira_sync_exclude_yn": "Excluded from HIRA sync",
   "lead.field.hospital_name": "Hospital name",
   "lead.field.keyman_class_year": "Class year",
   "lead.field.keyman_email": "Key person email",

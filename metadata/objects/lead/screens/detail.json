@@ -173,6 +173,15 @@
         "required": false,
         "sectionId": "system",
         "visible": true
+      },
+      {
+        "key": "hira_sync_exclude_yn",
+        "labelKey": "lead.field.hira_sync_exclude_yn",
+        "order": 2,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "system",
+        "visible": true
       }
     ]
   },

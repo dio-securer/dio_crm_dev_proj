@@ -37,7 +37,7 @@ test('required fields are needed on create, may be left out on update, and may n
 });
 
 test('system and read-only fields cannot be written', () => {
-  assert.deepEqual([...readOnlyFields(m, 'lead')], ['updated_at']);
+  assert.deepEqual([...readOnlyFields(m, 'lead')], ['updated_at', 'hira_sync_exclude_yn']);
   assert.deepEqual(codes({ ...base, updated_at: '2026-01-01T00:00:00Z' }), ['SYSTEM_FIELD:updated_at']);
   assert.deepEqual(codes({ sync_key: 'x' }, 'update'), ['SYSTEM_FIELD:sync_key']);
   const ro = model(files => editJson(files, 'metadata/objects/lead/screens/detail.json', d => { d.fields.fields.find(f => f.key === 'phone').readOnly = true; }));

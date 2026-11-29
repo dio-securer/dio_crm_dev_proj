@@ -152,6 +152,14 @@
       "required": false,
       "system": false,
       "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "hira_sync_exclude_yn",
+      "labelKey": "lead.field.hira_sync_exclude_yn",
+      "required": false,
+      "system": false,
+      "type": "boolean"
     }
   ]
 }
