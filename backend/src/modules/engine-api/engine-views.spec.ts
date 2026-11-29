@@ -45,8 +45,10 @@ describe('engine API: list views', () => {
 
 describe('engine API: rows that refer to a record (related lists)', () => {
   it('matches one reference field exactly, still inside row access, and refuses any other field', async () => {
-    const { api, publish, db } = await engineFixture();
-    await publish([...readMetadata(), ...visit]);
+    // F3-6: a reference must point at a lead the writer can see, so both leads are visible to everyone here.
+    const { api, db } = await engineFixture([...editJson(readMetadata(), ACCESS, d => { d.rules = [{ kind: 'all' }]; }), ...visit]);
+    await api.create(u1, 'lead', LEAD);
+    await api.create(u1, 'lead', LEAD);
     await api.create(u1, 'visit', { lead_ref: '1', memo: 'a' });
     await api.create(u1, 'visit', { lead_ref: '2', memo: 'b' });
     await api.create(u2, 'visit', { lead_ref: '1', memo: 'c' });

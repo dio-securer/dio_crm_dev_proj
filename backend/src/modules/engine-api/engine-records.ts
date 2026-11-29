@@ -2,13 +2,13 @@
 // Field checks and row access come from the engine; the store runs parameterised SQL inside the company and access condition.
 // Closed by default: no rules means no rows and no create; a row outside the actor's access is "not found".
 import type { OrgChart } from '@dio-crm/engine';
-import { trimAccessValues } from './access-values';
 import type { RecordChange } from '../../database/crm-record-changes';
 import { runEngineAction } from './engine-actions';
 import { readHistory } from './engine-history';
-import { accessPredicate, buildUiModel, canObject, fieldAccessOf, isUiLocale, matchesPredicate, readableValues, uiForActor, secureActor, validateWrite, viewReadable, withOwnerDefault } from '@dio-crm/engine';
+import { createRecord, updateRecord } from './engine-writes';
+import { accessPredicate, buildUiModel, canObject, fieldAccessOf, isUiLocale, matchesPredicate, readableValues, uiForActor, secureActor, viewReadable } from '@dio-crm/engine';
 import type { Actor, FieldAccessOf, ObjectAction, RecordError, RecordValue, RuntimeModel, AccessPredicate, UiModel } from '@dio-crm/engine';
-import { PublishedCheck, StaleVersionError } from '../../database/crm-meta-published';
+import { PublishedCheck } from '../../database/crm-meta-published';
 import { FilterError } from '../../database/crm-obj-filter';
 import type { ObjectShape } from '../../database/crm-obj-schema';
 import { MAX_ACCESS_VALUES, accessValueCount, type ListQuery, type Page, type RecordScope } from '../../database/crm-obj-sql';
@@ -39,8 +39,6 @@ export class EngineApiError extends Error {
   constructor(readonly status: number, readonly code: string, readonly errors: RecordError[] = []) { super(code); this.name = 'EngineApiError'; }
 }
 
-/** A write for a version that is no longer the published one wrote nothing: the caller asks again and gets the new version. */
-const stale = (error: unknown): never => { throw error instanceof StaleVersionError ? new EngineApiError(503, 'PUBLISHED_METADATA_CHANGED') : error; };
 
 const ID = /^[1-9][0-9]{0,14}$/;
 const COUNT = /^[0-9]{1,7}$/;
@@ -193,29 +191,11 @@ export class EngineRecords {
     return runEngineAction(this, caller, objectKey, idOf(rawId), actionKey, body);
   }
 
-  async create(caller: Caller, objectKey: string, body: unknown): Promise<StoredRecord> {
-    const { current, shape, rules, scope, predicate, access, caller: secure } = await this.open(caller, objectKey, 'create');
-    const checked = validateWrite(current.model, objectKey, body, 'create', access);
-    if (!checked.ok) throw new EngineApiError(400, 'INVALID_RECORD', checked.errors);
-    const values = withOwnerDefault(rules, secure.actor, trimAccessValues(rules, checked.values));
-    // The new row must be one the actor can see: nobody creates rows for others or outside their access.
-    if (!matchesPredicate(predicate, values)) throw new EngineApiError(403, 'ACCESS_DENIED');
-    return shaped(await this.store.insert(shape, scope, values, this.now(), current.check).catch(stale), access);
+  create(caller: Caller, objectKey: string, body: unknown): Promise<StoredRecord> {
+    return createRecord(this, caller, objectKey, body);
   }
 
   async update(caller: Caller, objectKey: string, rawId: string, body: unknown): Promise<StoredRecord> {
-    const id = idOf(rawId);
-    const { current, shape, rules, scope, predicate, access } = await this.open(caller, objectKey, 'edit');
-    const valid = validateWrite(current.model, objectKey, body, 'update', access);
-    if (!valid.ok) throw new EngineApiError(400, 'INVALID_RECORD', valid.errors);
-    const checked = { ...valid, values: trimAccessValues(rules, valid.values) };
-    const updated = await this.store.update(shape, scope, predicate, id, row => {
-      if (!matchesPredicate(predicate, row.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
-      // The changed row must stay inside the actor's access: a row cannot be handed out of it.
-      if (!matchesPredicate(predicate, { ...row.values, ...checked.values })) throw new EngineApiError(403, 'ACCESS_DENIED');
-      return checked.values;
-    }, this.now(), current.check).catch(stale);
-    if (!updated) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
-    return shaped(updated, access);
+    return updateRecord(this, caller, objectKey, idOf(rawId), body);
   }
 }

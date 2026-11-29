@@ -127,7 +127,9 @@ describe('engine API: second check of rows the database returns', () => {
     const foreign = { id: '99', values: { ...LEAD, owner_name: 'u1 ' } };
     const inner = (api as any).store;
     const leaky = { ...inner, list: async (...a: any[]) => [...await inner.list(...a), foreign], get: async () => foreign,
-      update: (o: any, s: any, p: any, id: number, decide: any, at: Date) => inner.update(o, s, { kind: 'all' }, id, decide, at) };
+      update: (o: any, s: any, p: any, id: number, decide: any, at: Date) => inner.update(o, s, { kind: 'all' }, id, decide, at),
+      // F3-6: writes run in one transaction; this leaky read ignores the access condition there too.
+      transact: (at: Date, work: any, check: any) => inner.transact(at, (tx: any) => work({ ...tx, getForUpdate: (o: any, s: any, _p: any, id: number) => tx.getForUpdate(o, s, { kind: 'all' }, id) }), check) };
     const guarded = new EngineRecords((api as any).published, leaky, () => NOW);
     expect((await guarded.list(u1, 'lead', {})).items.map(r => r.id)).toEqual(['1']);
     await rejects(guarded.get(u1, 'lead', '99'), 404, 'RECORD_NOT_FOUND');

@@ -12,7 +12,10 @@ describe('engine API: lead activities (F3-5)', () => {
     const b = await api.create(u1, 'lead', { ...LEAD, owner_name: 'u1' });
     await api.create(u1, 'activity', visit(a.id, 'first'));
     await api.create(u1, 'activity', visit(b.id, 'other lead'));
-    await api.create(u2, 'activity', { ...visit(a.id, 'not mine'), owner_name: 'u2' });
+    // F3-6: u2 cannot attach an activity to u1's lead; u2's activity on their own lead stays out of u1's list.
+    await expect(api.create(u2, 'activity', { ...visit(a.id, 'not mine'), owner_name: 'u2' })).rejects.toMatchObject({ status: 400 });
+    const c = await api.create(u2, 'lead', { ...LEAD, owner_name: 'u2' });
+    await api.create(u2, 'activity', { ...visit(c.id, 'not mine'), owner_name: 'u2' });
     const subjects = (await api.list(u1, 'activity', { 'ref.lead': a.id })).items.map(r => r.values.subject);
     expect(subjects).toEqual(['first']);
     const ui = await api.ui(u1, 'lead', 'en-US');
