@@ -29,3 +29,15 @@ describe('engine API: lead activities (F3-5)', () => {
     expect(readMetadata().some(f => f.path === 'metadata/objects/activity/access.json')).toBe(true);
   });
 });
+
+describe('engine API: owner values are stored trimmed (F3-4 review)', () => {
+  it('trims the owner on create and update, so counts and lists agree', async () => {
+    const { api } = await engineFixture();
+    const a = await api.create(u1, 'lead', { ...LEAD, owner_name: '  u1 ' });
+    expect(a.values.owner_name).toBe('u1');
+    const b = await api.update(u1, 'lead', String(a.id), { owner_name: 'u1   ' });
+    expect(b.values.owner_name).toBe('u1');
+    const counts = await api.counts(u1, 'lead', { field: 'status' });
+    expect(counts.total).toBe((await api.list(u1, 'lead', {})).items.length);
+  });
+});

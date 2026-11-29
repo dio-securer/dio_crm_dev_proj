@@ -36,7 +36,7 @@ test('lead in en-US: object, fields with options, screens and views in display o
   assert.deepEqual(create.fields.filter(f => f.sectionId === 'info').slice(0, 2).map(f => [f.key, f.label, f.required, f.order]), [['hospital_name', 'Hospital name', true, 0], ['status', 'Status', true, 1]]);
   assert.deepEqual(ui.listViews.map(v => [v.key, v.label, v.pageSize, v.sort]), [['hq_default', 'All leads', 25, [{ field: 'updated_at', direction: 'DESC' }]], ['excluded', 'Excluded leads', 25, [{ field: 'updated_at', direction: 'DESC' }]]]);
   assert.deepEqual(ui.listViews[1].columns, ['hospital_name', 'status', 'owner_name', 'exclusion_reason', 'updated_at']);
-  assert.deepEqual(ui.related, []);
+  assert.deepEqual(ui.related, [{ object: 'activity', field: 'lead', label: 'Activities', fieldLabel: 'Lead' }]);
 });
 
 test('lead in ko-KR takes every label and fixed text from the ko-KR terms', () => {
@@ -97,7 +97,7 @@ test('an enum field offers only the active codes, in their order; the others sta
 
 test('related lists come from reference fields of other objects that point here (deprecated ones left out)', () => {
   const model = load([...readMetadata(), ...visit]);
-  assert.deepEqual(buildUiModel(model, 'lead', 'en-US').related, [{ object: 'visit', field: 'lead_ref', label: 'Key person', fieldLabel: 'Lead' }]);
+  assert.deepEqual(buildUiModel(model, 'lead', 'en-US').related, [{ object: 'activity', field: 'lead', label: 'Activities', fieldLabel: 'Lead' }, { object: 'visit', field: 'lead_ref', label: 'Key person', fieldLabel: 'Lead' }]);
   assert.deepEqual(buildUiModel(model, 'visit', 'en-US').related, [{ object: 'visit', field: 'self_ref', label: 'Key person', fieldLabel: 'Leads' }]);
   assert.equal(buildUiModel(model, 'visit', 'en-US').fields[0].referenceObject, 'lead');
   assert.deepEqual(buildUiModel(model, 'visit', 'en-US').listViews, []);
