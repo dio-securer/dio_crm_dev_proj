@@ -2,6 +2,7 @@
 // Field checks and row access come from the engine; the store runs parameterised SQL inside the company and access condition.
 // Closed by default: no rules means no rows and no create; a row outside the actor's access is "not found".
 import type { OrgChart } from '@dio-crm/engine';
+import { trimAccessValues } from './access-values';
 import { accessPredicate, buildUiModel, canObject, fieldAccessOf, isUiLocale, matchesPredicate, readableValues, restrictUiModel, secureActor, validateWrite, viewReadable, withOwnerDefault } from '@dio-crm/engine';
 import type { Actor, FieldAccessOf, ObjectAction, RecordError, RecordValue, RuntimeModel, AccessPredicate, UiModel } from '@dio-crm/engine';
 import { PublishedCheck, StaleVersionError } from '../../database/crm-meta-published';
@@ -181,7 +182,7 @@ export class EngineRecords {
     const { current, shape, rules, scope, predicate, access, caller: secure } = await this.open(caller, objectKey, 'create');
     const checked = validateWrite(current.model, objectKey, body, 'create', access);
     if (!checked.ok) throw new EngineApiError(400, 'INVALID_RECORD', checked.errors);
-    const values = withOwnerDefault(rules, secure.actor, checked.values);
+    const values = withOwnerDefault(rules, secure.actor, trimAccessValues(rules, checked.values));
     // The new row must be one the actor can see: nobody creates rows for others or outside their access.
     if (!matchesPredicate(predicate, values)) throw new EngineApiError(403, 'ACCESS_DENIED');
     return shaped(await this.store.insert(shape, scope, values, this.now(), current.check).catch(stale), access);
@@ -189,9 +190,10 @@ export class EngineRecords {
 
   async update(caller: Caller, objectKey: string, rawId: string, body: unknown): Promise<StoredRecord> {
     const id = idOf(rawId);
-    const { current, shape, scope, predicate, access } = await this.open(caller, objectKey, 'edit');
-    const checked = validateWrite(current.model, objectKey, body, 'update', access);
-    if (!checked.ok) throw new EngineApiError(400, 'INVALID_RECORD', checked.errors);
+    const { current, shape, rules, scope, predicate, access } = await this.open(caller, objectKey, 'edit');
+    const valid = validateWrite(current.model, objectKey, body, 'update', access);
+    if (!valid.ok) throw new EngineApiError(400, 'INVALID_RECORD', valid.errors);
+    const checked = { ...valid, values: trimAccessValues(rules, valid.values) };
     const updated = await this.store.update(shape, scope, predicate, id, row => {
       if (!matchesPredicate(predicate, row.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
       // The changed row must stay inside the actor's access: a row cannot be handed out of it.
