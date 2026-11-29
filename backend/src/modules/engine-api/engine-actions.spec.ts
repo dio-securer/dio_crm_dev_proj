@@ -1,0 +1,74 @@
+// Engine actions (F3-6 step 3) on the SQLite fake: steps in one transaction, permission, condition, all-or-nothing.
+import { LEAD, caller, engineFixture, readMetadata } from '../../../test/support/engine-fixture';
+
+type File = { path: string; content: string };
+const CONVERT = {
+  key: 'convert', labelKey: 'lead.label', featureKey: 'lead_conversion', permission: 'lead.convert', confirmKey: 'lead.label', enabled: true,
+  condition: { op: 'not', arg: { field: 'status', op: 'eq', value: 'CONVERTED' } },
+  inputs: [{ key: 'existing_account', labelKey: 'lead.label', type: 'reference', referenceObject: 'account', required: false },
+    { key: 'opportunity_name', labelKey: 'lead.label', type: 'text', required: false, maxLength: 200 }],
+  steps: [
+    { kind: 'create', key: 'account', object: 'account', onlyIfEmpty: 'existing_account', values: { name: { from: 'self', field: 'hospital_name' }, phone: { from: 'self', field: 'phone' } } },
+    { kind: 'create', key: 'contact', object: 'contact', values: { account: { from: 'input', input: 'existing_account', otherwise: { from: 'step', step: 'account' } }, surname: { from: 'self', field: 'keyman_surname' } } },
+    { kind: 'create', key: 'opportunity', object: 'opportunity', values: { name: { from: 'input', input: 'opportunity_name', otherwise: { from: 'self', field: 'hospital_name' } },
+      account: { from: 'input', input: 'existing_account', otherwise: { from: 'step', step: 'account' } }, stage: { from: 'value', value: 'DISCOVERY' }, source_lead: { from: 'record' } } },
+    { kind: 'update-self', key: 'done', values: { status: { from: 'value', value: 'CONVERTED' }, converted_account: { from: 'input', input: 'existing_account', otherwise: { from: 'step', step: 'account' } },
+      converted_contact: { from: 'step', step: 'contact' }, converted_opportunity: { from: 'step', step: 'opportunity' } } },
+  ],
+};
+function files(action: any = CONVERT, base: File[] = readMetadata()): File[] {
+  const a = structuredClone(action);
+  return [...base, { path: 'metadata/features.json', content: JSON.stringify({ items: [{ key: 'lead_conversion', enabled: true }] }) },
+    { path: 'metadata/objects/lead/actions.json', content: JSON.stringify({ entity: 'lead', actions: [a] }) }];
+}
+const rep = caller('u1', 1, { permissions: ['lead.convert'] });
+const LEAD1 = { ...LEAD, owner_name: 'u1', phone: '02-1', keyman_surname: 'Kim' };
+
+describe('engine API: actions (F3-6 step 3)', () => {
+  it('converts a lead: account, contact and opportunity created, the lead updated, all in one go', async () => {
+    const { api } = await engineFixture(files());
+    const lead = await api.create(rep, 'lead', LEAD1);
+    const r = await api.action(rep, 'lead', lead.id, 'convert', { opportunity_name: 'PACS' });
+    expect(r.values).toMatchObject({ status: 'CONVERTED', converted_account: r.created.account, converted_contact: r.created.contact, converted_opportunity: r.created.opportunity });
+    expect((await api.get(rep, 'account', r.created.account!)).values).toMatchObject({ name: 'H1', phone: '02-1', owner_name: 'u1' });
+    expect((await api.get(rep, 'contact', r.created.contact!)).values).toMatchObject({ account: r.created.account, surname: 'Kim' });
+    expect((await api.get(rep, 'opportunity', r.created.opportunity!)).values).toMatchObject({ name: 'PACS', stage: 'DISCOVERY', source_lead: lead.id });
+    expect((await api.history(rep, 'lead', lead.id)).changes.filter(c => c.field === 'status').map(c => c.to)).toEqual(['NEW', 'CONVERTED']);
+    await expect(api.action(rep, 'lead', lead.id, 'convert', {})).rejects.toMatchObject({ status: 409, code: 'ACTION_CONDITION' });
+  });
+
+  it('uses an existing account instead of creating one', async () => {
+    const { api } = await engineFixture(files());
+    const acc = await api.create(rep, 'account', { name: 'Old' });
+    const lead = await api.create(rep, 'lead', LEAD1);
+    const r = await api.action(rep, 'lead', lead.id, 'convert', { existing_account: acc.id });
+    expect(r.created.account).toBeNull();
+    expect(r.values.converted_account).toBe(acc.id);
+    expect((await api.list(rep, 'account', {})).items).toHaveLength(1);
+  });
+
+  it('writes nothing when a later step fails', async () => {
+    const { api, db } = await engineFixture(files());
+    const lead = await api.create(rep, 'lead', { ...LEAD1, hospital_name: 'x'.repeat(250) });
+    await expect(api.action(rep, 'lead', lead.id, 'convert', {})).rejects.toMatchObject({ status: 400, code: 'INVALID_RECORD' });
+    for (const t of db.tables().filter(t => /^crm_obj_(account|contact|opportunity)$/.test(t))) expect(db.raw.prepare(`SELECT COUNT(*) AS n FROM [${t}]`).get()).toEqual({ n: 0 });
+    expect((await api.get(rep, 'lead', lead.id)).values.status).toBe('NEW');
+  });
+
+  it('is refused without the permission, on a lead the actor cannot see, for unknown actions and bad inputs', async () => {
+    const { api } = await engineFixture(files());
+    const lead = await api.create(rep, 'lead', LEAD1);
+    await expect(api.action(caller('u1'), 'lead', lead.id, 'convert', {})).rejects.toMatchObject({ status: 403, code: 'ACTION_DENIED' });
+    await expect(api.action(caller('u2', 1, { permissions: ['lead.convert'] }), 'lead', lead.id, 'convert', {})).rejects.toMatchObject({ status: 404 });
+    await expect(api.action(rep, 'lead', lead.id, 'explode', {})).rejects.toMatchObject({ status: 404, code: 'ACTION_NOT_FOUND' });
+    await expect(api.action(rep, 'lead', lead.id, 'convert', { nope: 1 })).rejects.toMatchObject({ status: 400, code: 'INVALID_ACTION_INPUT' });
+    await expect(api.action(rep, 'lead', lead.id, 'convert', { existing_account: '1; DROP' })).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('with security settings, a token permission alone opens nothing: only a permission set can grant the action', async () => {
+    const { api } = await engineFixture(files(CONVERT, readMetadata({ security: true })));
+    const manager = caller('u1', 1, { roles: ['BRANCH_MANAGER'], permissions: ['lead.convert'] });
+    const lead = await api.create(manager, 'lead', LEAD1);
+    await expect(api.action(manager, 'lead', lead.id, 'convert', {})).rejects.toMatchObject({ status: 403 });
+  });
+});

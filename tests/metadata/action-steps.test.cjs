@@ -36,6 +36,7 @@ test('A01 unknown input, A02 a later or unknown step, A03 a wrong reference, A04
   assert.deepEqual(issues(withAction(convert(a => { a.steps[1].values.account = { from: 'step', step: 'later' }; return a; }))), ['A02_ACTION_UNKNOWN_STEP steps[contact]/values/account/step']);
   assert.deepEqual(issues(withAction(convert(a => { a.steps[2].values.converted_account = { from: 'step', step: 'contact' }; return a; }))), ['A03_ACTION_VALUE_TYPE steps[done]/values/converted_account']);
   assert.deepEqual(issues(withAction(convert(a => { a.steps[2].values.phone = { from: 'step', step: 'account' }; return a; }))), ['A03_ACTION_VALUE_TYPE steps[done]/values/phone']);
+  assert.deepEqual(issues(withAction(convert(a => { a.steps[2].values.converted_opportunity = { from: 'record' }; return a; }))), ['A03_ACTION_VALUE_TYPE steps[done]/values/converted_opportunity']);
   assert.deepEqual(issues(withAction(convert(a => { a.steps[2].values.updated_at = { from: 'value', value: 'x' }; return a; }))), ['A04_ACTION_SYSTEM_FIELD steps[done]/values/updated_at']);
 });
 

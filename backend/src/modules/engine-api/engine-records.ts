@@ -4,14 +4,15 @@
 import type { OrgChart } from '@dio-crm/engine';
 import { trimAccessValues } from './access-values';
 import type { RecordChange } from '../../database/crm-record-changes';
+import { runEngineAction } from './engine-actions';
+import { readHistory } from './engine-history';
 import { accessPredicate, buildUiModel, canObject, fieldAccessOf, isUiLocale, matchesPredicate, readableValues, restrictUiModel, secureActor, validateWrite, viewReadable, withOwnerDefault } from '@dio-crm/engine';
 import type { Actor, FieldAccessOf, ObjectAction, RecordError, RecordValue, RuntimeModel, AccessPredicate, UiModel } from '@dio-crm/engine';
 import { PublishedCheck, StaleVersionError } from '../../database/crm-meta-published';
 import { FilterError } from '../../database/crm-obj-filter';
 import type { ObjectShape } from '../../database/crm-obj-schema';
-import { MAX_ACCESS_VALUES, accessValueCount } from '../../database/crm-obj-sql';
-import type { ListQuery, Page, RecordScope } from '../../database/crm-obj-sql';
-import type { StoredRecord } from '../../database/crm-obj-store';
+import { MAX_ACCESS_VALUES, accessValueCount, type ListQuery, type Page, type RecordScope } from '../../database/crm-obj-sql';
+import type { RecordTx, StoredRecord } from '../../database/crm-obj-store';
 
 export interface Caller { actor: Actor; companyId: number }
 export interface Published {
@@ -30,6 +31,7 @@ export interface RecordStore {
   insert(object: ObjectShape, scope: RecordScope, values: Record<string, RecordValue>, at: Date, check?: PublishedCheck): Promise<StoredRecord>;
   update(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, id: number,
     decide: (current: StoredRecord) => Record<string, RecordValue>, at: Date, check?: PublishedCheck): Promise<StoredRecord | undefined>;
+  transact?<T>(at: Date, work: (tx: RecordTx) => Promise<T>, check?: PublishedCheck): Promise<T>;
   history?(object: ObjectShape, scope: RecordScope, id: number, fields: readonly string[]): Promise<RecordChange[]>;
 }
 
@@ -65,7 +67,7 @@ export function pageOf(query: { limit?: unknown; offset?: unknown }, defaultLimi
   return { limit, offset };
 }
 
-/** Object permission (F2-7): closed by default once the actor carries grants; an actor without grants is narrowed by row access only. */
+/** Object permission (F2-7): closed by default once the actor carries grants; without grants only row access narrows. */
 function needObject(actor: Actor, objectKey: string, action: ObjectAction): void {
   if (actor.grants && !canObject(actor.grants, objectKey, action)) throw new EngineApiError(403, 'OBJECT_ACCESS_DENIED');
 }
@@ -77,9 +79,10 @@ const secured = (caller: Caller, model: RuntimeModel, chart?: OrgChart): Caller 
 export interface OrgChartSource { approved(companyId: number): Promise<OrgChart | undefined> }
 
 export class EngineRecords {
-  constructor(private readonly published: PublishedSource, private readonly store: RecordStore, private readonly now: () => Date = () => new Date(), private readonly charts?: OrgChartSource) {}
+  constructor(private readonly published: PublishedSource, readonly store: RecordStore, readonly now: () => Date = () => new Date(), private readonly charts?: OrgChartSource) {}
 
-  private async open(given: Caller, objectKey: string, action: ObjectAction = 'read') {
+  /** Internal (engine-actions.ts, engine-history.ts): model, secured caller, shape and access of one object. */
+  async open(given: Caller, objectKey: string, action: ObjectAction = 'read') {
     const current = await this.published.current();
     if (!current) throw new EngineApiError(503, 'NO_PUBLISHED_METADATA');
     const caller = secured(given, current.model, await this.charts?.approved(given.companyId));
@@ -182,12 +185,12 @@ export class EngineRecords {
 
   /** Field changes of a record the caller can read (F3-5), only of fields the caller may read; oldest first. */
   async history(caller: Caller, objectKey: string, rawId: string): Promise<{ id: string; changes: RecordChange[] }> {
-    const id = idOf(rawId);
-    const { current, shape, scope, predicate, access } = await this.open(caller, objectKey);
-    const found = await this.store.get(shape, scope, predicate, id);
-    if (!found || !matchesPredicate(predicate, found.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
-    const fields = (current.model.object(objectKey)?.object.fields ?? []).filter(f => !access || access(f.key).read).map(f => f.key);
-    return { id: found.id, changes: this.store.history ? await this.store.history(shape, scope, id, fields) : [] };
+    return readHistory(this, caller, objectKey, idOf(rawId));
+  }
+
+  /** Runs an engine action on a record (F3-6): every step in one transaction, or nothing. */
+  async action(caller: Caller, objectKey: string, rawId: string, actionKey: string, body: unknown) {
+    return runEngineAction(this, caller, objectKey, idOf(rawId), actionKey, body);
   }
 
   async create(caller: Caller, objectKey: string, body: unknown): Promise<StoredRecord> {

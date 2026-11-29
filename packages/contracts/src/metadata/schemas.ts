@@ -88,12 +88,15 @@ export type ScreenEntry = z.infer<typeof screenEntrySchema>;
  */
 export const actionValueSourceSchema: z.ZodType<ActionValueSource> = z.lazy(() => z.union([
   z.object({ from: z.literal('self'), field: lowerSnake }).strict(),
+  z.object({ from: z.literal('record') }).strict(),
   z.object({ from: z.literal('step'), step: lowerSnake }).strict(),
   z.object({ from: z.literal('input'), input: lowerSnake, otherwise: actionValueSourceSchema.optional() }).strict(),
   z.object({ from: z.literal('value'), value: z.union([z.string().max(4000), z.number(), z.boolean()]) }).strict(),
 ]));
 export type ActionValueSource =
   | { from: 'self'; field: string }
+  /** The id of the record the action runs on (e.g. an opportunity's source lead). */
+  | { from: 'record' }
   | { from: 'step'; step: string }
   | { from: 'input'; input: string; otherwise?: ActionValueSource }
   | { from: 'value'; value: string | number | boolean };

@@ -1,0 +1,90 @@
+// Engine actions (F3-6, docs/framework/design/F3-conversion.md): the pure part. Finds an action with steps, checks the
+// user's inputs, decides whether the action may run on a record, and turns a step's value sources into values.
+// The data layer runs the steps in one transaction (backend); nothing here does IO.
+import type { ActionValueSource, EngineAction, FieldDef } from '@dio-crm/contracts/metadata';
+import type { RuntimeModel } from '../model';
+import type { FieldAccessOf } from '../security/permissions';
+import { checkValue } from './values';
+import { RecordError, RecordValue } from './types';
+
+export type ActionInputs = Record<string, RecordValue>;
+export interface ActionError { code: 'UNKNOWN_INPUT' | 'REQUIRED' | 'TYPE' | 'TOO_LONG' | 'NOT_OBJECT'; input?: string }
+
+/** The action with steps, or undefined (an admin action without steps is not an engine action). */
+export function engineAction(model: RuntimeModel, objectKey: string, actionKey: string): EngineAction | undefined {
+  const a = model.object(objectKey)?.actions?.actions.find(x => x.key === actionKey);
+  return a && a.enabled && a.steps?.length ? a : undefined;
+}
+
+const ID = /^[1-9][0-9]{0,17}$/;
+const isPlain = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
+
+/** The user's inputs: known keys only, reference inputs as record ids, text within its length. Every error is reported. */
+export function checkActionInputs(action: EngineAction, body: unknown): { ok: true; inputs: ActionInputs } | { ok: false; errors: ActionError[] } {
+  if (body !== undefined && body !== null && !isPlain(body)) return { ok: false, errors: [{ code: 'NOT_OBJECT' }] };
+  const given = (body ?? {}) as Record<string, unknown>, errors: ActionError[] = [], inputs: ActionInputs = {};
+  const defs = action.inputs ?? [];
+  for (const k of Object.keys(given)) if (!defs.some(d => d.key === k)) errors.push({ code: 'UNKNOWN_INPUT', input: k });
+  for (const d of defs) {
+    const raw = given[d.key];
+    if (raw === undefined || raw === null || raw === '') { if (d.required) errors.push({ code: 'REQUIRED', input: d.key }); inputs[d.key] = null; continue; }
+    if (typeof raw !== 'string' && typeof raw !== 'number') { errors.push({ code: 'TYPE', input: d.key }); continue; }
+    const text = String(raw).trim();
+    if (d.type === 'reference' && !ID.test(text)) { errors.push({ code: 'TYPE', input: d.key }); continue; }
+    if (d.type === 'text' && text.length > (d.maxLength ?? 4000)) { errors.push({ code: 'TOO_LONG', input: d.key }); continue; }
+    inputs[d.key] = text;
+  }
+  return errors.length ? { ok: false, errors } : { ok: true, inputs };
+}
+
+/** The action's condition on the record. Unknown operators and type mismatches fail closed (false). */
+export function conditionHolds(node: unknown, values: Readonly<Record<string, unknown>>): boolean {
+  if (!isPlain(node)) return false;
+  const n = node as any;
+  if (n.op === 'all') return Array.isArray(n.args) && n.args.every((a: unknown) => conditionHolds(a, values));
+  if (n.op === 'any') return Array.isArray(n.args) && n.args.some((a: unknown) => conditionHolds(a, values));
+  if (n.op === 'not') return !conditionHolds(n.arg, values);
+  const actual = values[n.field];
+  const blank = actual === undefined || actual === null || actual === '';
+  if (n.op === 'isEmpty') return blank;
+  if (n.op === 'eq') return !blank && actual === n.value;
+  if (n.op === 'ne') return blank || actual !== n.value;
+  if (n.op === 'in') return !blank && Array.isArray(n.value) && n.value.includes(actual);
+  return false;
+}
+
+export interface SourceContext { self: Readonly<Record<string, RecordValue>>; selfId: string; steps: ReadonlyMap<string, string | null>; inputs: ActionInputs }
+export function sourceValue(src: ActionValueSource, ctx: SourceContext): RecordValue {
+  if (src.from === 'self') return ctx.self[src.field] ?? null;
+  if (src.from === 'step') return ctx.steps.get(src.step) ?? null;
+  if (src.from === 'record') return ctx.selfId;
+  if (src.from === 'value') return src.value;
+  const v = ctx.inputs[src.input];
+  return v === null || v === undefined ? (src.otherwise ? sourceValue(src.otherwise, ctx) : null) : v;
+}
+
+/**
+ * The values of one step, checked like a write but allowed on fields a screen shows read-only (only actions fill those,
+ * e.g. converted_*). System fields and fields the actor may not edit are refused; on create every required field must
+ * have a value. Empty values are left out, so an optional field stays empty.
+ */
+export function stepValues(model: RuntimeModel, objectKey: string, sources: Record<string, ActionValueSource>, ctx: SourceContext,
+  mode: 'create' | 'update', access?: FieldAccessOf): { ok: true; values: Record<string, RecordValue> } | { ok: false; errors: RecordError[] } {
+  const object = model.object(objectKey);
+  if (!object) return { ok: false, errors: [{ code: 'NOT_OBJECT' }] };
+  const errors: RecordError[] = [], values: Record<string, RecordValue> = {};
+  for (const [name, src] of Object.entries(sources)) {
+    const field: FieldDef | undefined = model.field(objectKey, name);
+    if (!field) { errors.push({ code: 'UNKNOWN_FIELD', field: name }); continue; }
+    if (field.system) { errors.push({ code: 'SYSTEM_FIELD', field: field.key }); continue; }
+    const allowed = access?.(field.key);
+    if (allowed && !allowed.edit) { errors.push({ code: 'NOT_PERMITTED', field: field.key }); continue; }
+    const raw = sourceValue(src, ctx);
+    if (raw === null || raw === '') continue;
+    const codes = field.enumCodeGroup ? model.codeValues(field.enumCodeGroup).filter(c => c.active).map(c => c.code) : [];
+    const checked = checkValue(field, raw, codes);
+    if ('error' in checked) errors.push({ code: checked.error, field: field.key }); else values[field.key] = checked.value;
+  }
+  if (mode === 'create') for (const f of object.object.fields) if (f.required && !f.system && values[f.key] === undefined) errors.push({ code: 'REQUIRED', field: f.key });
+  return errors.length ? { ok: false, errors } : { ok: true, values };
+}

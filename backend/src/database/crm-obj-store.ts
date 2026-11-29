@@ -29,7 +29,45 @@ export function recordOf(object: ObjectShape, row: Record<string, unknown>): Sto
   return { id: String(row.id), values };
 }
 
+/** Record work inside one transaction (F3-6 engine actions): read with an update lock, insert, update; each write logs its changes. */
+export interface RecordTx {
+  getForUpdate(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, id: number): Promise<StoredRecord | undefined>;
+  insert(object: ObjectShape, scope: RecordScope, values: Record<string, RecordValue>): Promise<StoredRecord>;
+  update(object: ObjectShape, scope: RecordScope, before: StoredRecord, values: Record<string, RecordValue>): Promise<StoredRecord>;
+}
+function recordTx(query: MetaQuery, at: Date): RecordTx {
+  const reread = async (object: ObjectShape, scope: RecordScope, id: number) => recordOf(object, (await run(query, getStatement(object, scope, { kind: 'all' }, id, false))).recordset[0]);
+  return {
+    async getForUpdate(object, scope, predicate, id) {
+      if (predicate.kind === 'none') return undefined;
+      const [row] = (await run(query, getStatement(object, scope, predicate, id, true))).recordset;
+      return row ? recordOf(object, row) : undefined;
+    },
+    async insert(object, scope, values) {
+      const id = Number((await run(query, insertStatement(object, scope, values, at))).recordset[0].id);
+      const created = await reread(object, scope, id);
+      await writeChanges(query, object, scope, id, undefined, created.values, at);
+      return created;
+    },
+    async update(object, scope, before, values) {
+      const id = Number(before.id);
+      await run(query, updateStatement(object, scope, id, values, at));
+      const updated = await reread(object, scope, id);
+      await writeChanges(query, object, scope, id, before.values, updated.values, at);
+      return updated;
+    },
+  };
+}
+
 export class SqlObjectRecords {
+  /** Runs `work` in one transaction; any throw rolls every write back. `check` as in insert. */
+  transact<T>(at: Date, work: (tx: RecordTx) => Promise<T>, check?: PublishedCheck): Promise<T> {
+    return this.db.transaction(async query => {
+      if (check) await assertStillPublished(query, check, 'shared');
+      return work(recordTx(query, at));
+    });
+  }
+
   constructor(private readonly db: MetaTransactional) {}
 
   list(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, page: Page, more: ListQuery = {}): Promise<StoredRecord[]> {

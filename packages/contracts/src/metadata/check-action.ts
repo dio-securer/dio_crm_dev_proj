@@ -6,6 +6,7 @@ import { Context, at, checkLabel, useField } from './context';
 /** The record id a source gives (self, a step, an input), as `object` or undefined when it is not a record id. */
 function sourceObject(ctx: Context, entity: string, action: EngineAction, steps: Map<string, string>, src: ActionValueSource): string | undefined {
   if (src.from === 'step') return steps.get(src.step);
+  if (src.from === 'record') return entity;
   if (src.from === 'input') return action.inputs?.find(i => i.key === src.input)?.referenceObject ?? (src.otherwise ? sourceObject(ctx, entity, action, steps, src.otherwise) : undefined);
   if (src.from === 'self') return ctx.objects.get(entity)?.object.fields.find(f => f.key === src.field)?.referenceObject;
   return undefined;
@@ -30,7 +31,7 @@ function checkValues(ctx: Context, entity: string, target: string, action: Engin
     if (def?.system) { ctx.add('A04_ACTION_SYSTEM_FIELD', p, { field }); continue; }
     checkSource(ctx, entity, action, done, src, p);
     const given = sourceObject(ctx, entity, action, done, src);
-    const fromStep = src.from === 'step' || (src.from === 'input' && src.otherwise?.from === 'step');
+    const fromStep = src.from === 'step' || src.from === 'record' || (src.from === 'input' && src.otherwise?.from === 'step');
     if (def?.type === 'reference' && given !== undefined && given !== def.referenceObject) ctx.add('A03_ACTION_VALUE_TYPE', p, { field, expected: def.referenceObject ?? '-', given });
     else if (def && def.type !== 'reference' && fromStep) ctx.add('A03_ACTION_VALUE_TYPE', p, { field, expected: def.type, given: given ?? 'id' });
   }
