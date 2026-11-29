@@ -12,6 +12,7 @@ import { engineApi, enginePath, parseEngineRoute } from './engine-route';
 const client: EngineClient = {
   model: (object, locale) => apiGet(engineApi.model(object, locale)),
   list: (object, query) => apiGet(engineApi.records(object, query)),
+  counts: (object, field, query) => apiGet(engineApi.counts(object, field, query)),
   get: (object, id) => apiGet(engineApi.record(object, id)),
   create: (object, values) => apiPost(engineApi.records(object), values),
   update: (object, id, values) => apiPatch(engineApi.record(object, id), values),

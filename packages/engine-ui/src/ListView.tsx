@@ -1,5 +1,5 @@
 // The generic list (F2-5): one list view of the object as a table. Columns, labels and code labels come from the model.
-import type { EngineUiModel, ListPage, Navigate, RecordData, UiField } from './types';
+import type { CountsPage, EngineUiModel, ListPage, Navigate, RecordData, UiField } from './types';
 import { columnsOf, viewOf } from './layout';
 import { DisplayOptions, TEXT, displayValue, textOf } from './text';
 
@@ -29,12 +29,27 @@ export function RecordTable({ model, columns, rows, onOpen, emptyText, caption, 
   );
 }
 
-export interface ListViewProps { model: EngineUiModel; viewKey?: string; page: ListPage; navigate: Navigate; display?: DisplayOptions }
-export function ListView({ model, viewKey, page, navigate, display }: ListViewProps) {
+export interface ListViewProps { model: EngineUiModel; viewKey?: string; page: ListPage; navigate: Navigate; display?: DisplayOptions; search?: string; counts?: { field: UiField; page: CountsPage } }
+/** Rows per code of one enum field (F3-4), labelled from the model. */
+function Counts({ model, field, page, display }: { model: EngineUiModel; field: UiField; page: CountsPage; display?: DisplayOptions }) {
+  return (
+    <ul className="engine-counts" data-field={field.key}>
+      <li data-count="total">{textOf(model, TEXT.total)} {page.total}</li>
+      {page.counts.map(c => <li key={String(c.value)} data-count={String(c.value)}>{displayValue(model, field, c.value, display) || '-'} {c.count}</li>)}
+    </ul>
+  );
+}
+/** The list with the typed search text (F3-4); an empty text clears the search. Uncontrolled: the screen needs no state. */
+export function searchFrom(form: { elements: { namedItem(name: string): unknown } }, view: string | undefined, navigate: Navigate) {
+  const input = form.elements.namedItem('search') as { value?: unknown } | null;
+  const text = typeof input?.value === 'string' ? input.value.trim().slice(0, 100) : '';
+  navigate({ mode: 'list', ...(view ? { view } : {}), ...(text ? { search: text } : {}) });
+}
+export function ListView({ model, viewKey, page, navigate, display, search, counts }: ListViewProps) {
   const view = viewOf(model, viewKey);
   const columns = columnsOf(model, view);
   const pageNumber = Math.floor(page.offset / Math.max(1, page.limit)) + 1;
-  const go = (offset: number) => navigate({ mode: 'list', view: view?.key, offset });
+  const go = (offset: number) => navigate({ mode: 'list', view: view?.key, offset, ...(search ? { search } : {}) });
   return (
     <section className="engine-page" data-engine="list" data-object={model.object.key}>
       <header className="engine-header">
@@ -48,9 +63,14 @@ export function ListView({ model, viewKey, page, navigate, display }: ListViewPr
               </select>
             </label>
           )}
+          <form className="engine-inline" role="search" onSubmit={e => { e.preventDefault(); searchFrom(e.currentTarget, view?.key, navigate); }}>
+            <input type="search" name="search" aria-label={textOf(model, TEXT.search)} placeholder={textOf(model, TEXT.search)} defaultValue={search ?? ''} maxLength={100} />
+            <button type="submit" className="engine-button">{textOf(model, TEXT.searchGo)}</button>
+          </form>
           {model.access.create && <button type="button" className="engine-button engine-primary" onClick={() => navigate({ mode: 'create' })}>{textOf(model, TEXT.create)}</button>}
         </div>
       </header>
+      {counts && <Counts model={model} field={counts.field} page={counts.page} display={display} />}
       <RecordTable model={model} columns={columns} rows={page.items} onOpen={id => navigate({ mode: 'detail', id })}
         emptyText={textOf(model, TEXT.empty)} caption={view?.label ?? model.object.pluralLabel} display={display} />
       <footer className="engine-pager">

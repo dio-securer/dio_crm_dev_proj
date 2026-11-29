@@ -71,3 +71,31 @@ describe('generic list: behaviour', () => {
     expect(html(<ListView model={contact} page={page([CONTACT], 2, 4)} navigate={noop} />)).toContain('<span>Page 3</span>');
   });
 });
+
+describe('generic list: search and counts (F3-4)', () => {
+  it('shows the search box with the current text, and counts with code labels', () => {
+    const counts = { field: lead.fields.find(f => f.key === 'status')!, page: { counts: [{ value: 'NEW', count: 2 }, { value: 'CONTACT_EXCLUDED', count: 1 }], total: 3 } };
+    const markup = html(<ListView model={lead} page={page()} navigate={noop} search="Seoul" counts={counts} />);
+    expect(markup.match(/<input[^>]*>/)?.[0]).toMatch(/value="Seoul"/);
+    expect(markup).toContain('<li data-count="total">');
+    expect(markup).toMatch(/<li data-count="NEW">New 2<\/li>/);
+    expect(markup).toMatch(/<li data-count="CONTACT_EXCLUDED">Contact excluded 1<\/li>/);
+  });
+  it('searches with the typed text, keeps the view, and clears on an empty text', async () => {
+    const { searchFrom } = await import('./ListView');
+    const seen: EngineRoute[] = [];
+    const form = (value: unknown) => ({ elements: { namedItem: () => ({ value }) } });
+    searchFrom(form('  Seoul '), 'hq_default', r => { seen.push(r); });
+    searchFrom(form('   '), undefined, r => { seen.push(r); });
+    searchFrom(form('x'.repeat(150)), undefined, r => { seen.push(r); });
+    expect(seen[0]).toEqual({ mode: 'list', view: 'hq_default', search: 'Seoul' });
+    expect(seen[1]).toEqual({ mode: 'list' });
+    expect((seen[2] as { search: string }).search.length).toBe(100);
+  });
+  it('keeps the search when paging', () => {
+    const seen: EngineRoute[] = [];
+    const next = hostElements(<ListView model={lead} page={page(LEADS, 2, 0)} navigate={r => { seen.push(r); }} search="Seoul" />).filter(e => e.type === 'button').pop()!;
+    (next.props.onClick as () => void)();
+    expect(seen[0]).toMatchObject({ mode: 'list', offset: 2, search: 'Seoul' });
+  });
+});

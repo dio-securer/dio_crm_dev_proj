@@ -5,7 +5,7 @@ import type { FieldDef } from '@dio-crm/contracts/metadata';
 import { MetaQuery, MetaTransactional } from './crm-meta-version-store';
 import { PublishedCheck, assertStillPublished } from './crm-meta-published';
 import { ObjectShape, columnFor } from './crm-obj-names';
-import { ListQuery, Page, RecordScope, Statement, getStatement, insertStatement, listStatement, updateStatement } from './crm-obj-sql';
+import { ListQuery, Page, RecordScope, Statement, countStatement, getStatement, insertStatement, listStatement, updateStatement } from './crm-obj-sql';
 
 export interface StoredRecord { id: string; values: Record<string, RecordValue> }
 const run = (query: MetaQuery, s: Statement) => query(s.text, s.params);
@@ -34,6 +34,12 @@ export class SqlObjectRecords {
   list(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, page: Page, more: ListQuery = {}): Promise<StoredRecord[]> {
     if (predicate.kind === 'none') return Promise.resolve([]);
     return this.db.transaction(async query => (await run(query, listStatement(object, scope, predicate, page, more))).recordset.map(r => recordOf(object, r)));
+  }
+
+  /** Rows per value of `field` (F3-4); the engine API only asks for an enum field the actor can read. */
+  count(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, field: string, more: ListQuery = {}): Promise<{ value: unknown; count: number }[]> {
+    if (predicate.kind === 'none') return Promise.resolve([]);
+    return this.db.transaction(async query => (await run(query, countStatement(object, scope, predicate, field, more))).recordset.map(r => ({ value: r.value ?? null, count: Number(r.n) })));
   }
 
   get(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, id: number): Promise<StoredRecord | undefined> {

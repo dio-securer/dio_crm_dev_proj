@@ -24,6 +24,7 @@ export interface PublishedSource { current(): Promise<Published | undefined> }
 export interface RecordStore {
   list(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, page: Page, query?: ListQuery): Promise<StoredRecord[]>;
   get(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, id: number): Promise<StoredRecord | undefined>;
+  count(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, field: string, query?: ListQuery): Promise<{ value: unknown; count: number }[]>;
   insert(object: ObjectShape, scope: RecordScope, values: Record<string, RecordValue>, at: Date, check?: PublishedCheck): Promise<StoredRecord>;
   update(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, id: number,
     decide: (current: StoredRecord) => Record<string, RecordValue>, at: Date, check?: PublishedCheck): Promise<StoredRecord | undefined>;
@@ -112,7 +113,30 @@ export class EngineRecords {
       if (!field || (access && !access(field.key).read) || field.type !== 'reference' || typeof value !== 'string' || value === '' || value.length > 100) throw new EngineApiError(400, 'BAD_FILTER');
       more.equals = { field: field.key, value };
     }
+    // F3-4: free text, matched in the text fields the actor can read (a hidden field is never searched: it would leak).
+    if (query.search !== undefined) {
+      const text = typeof query.search === 'string' ? query.search.trim() : '';
+      if (!text || text.length > 100) throw new EngineApiError(400, 'BAD_SEARCH');
+      const fields = (model.object(objectKey)?.object.fields ?? []).filter(f => f.type === 'text' && !f.deprecated && (!access || access(f.key).read)).map(f => f.key);
+      more.search = { fields, text };
+    }
     return { more, pageSize };
+  }
+
+  /** F3-4: rows per value of one enum field the actor can read, under the same access, view and search as the list. */
+  async counts(caller: Caller, objectKey: string, query: Record<string, unknown>) {
+    const { current, shape, scope, predicate, access } = await this.open(caller, objectKey);
+    const field = typeof query.field === 'string' ? current.model.field(objectKey, query.field) : undefined;
+    if (!field || field.type !== 'enum' || (access && !access(field.key).read)) throw new EngineApiError(400, 'BAD_COUNT_FIELD');
+    const { field: _f, ...rest } = query;
+    const { more } = this.listQuery(current.model, objectKey, rest, access);
+    try {
+      const counts = await this.store.count(shape, scope, predicate, field.key, more);
+      return { object: shape.key, versionId: current.versionId, field: field.key, counts, total: counts.reduce((n, c) => n + c.count, 0) };
+    } catch (error) {
+      if (error instanceof FilterError) throw new EngineApiError(400, 'BAD_VIEW');
+      throw error;
+    }
   }
 
   async list(caller: Caller, objectKey: string, query: Record<string, unknown>) {

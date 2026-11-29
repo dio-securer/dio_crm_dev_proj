@@ -10,8 +10,9 @@ const VIEW = /^[\w.-]{1,100}$/;
 export function parseEngineRoute(rest: string, search: URLSearchParams): EngineRoute | undefined {
   const parts = rest.split('/').filter(Boolean);
   if (parts.length === 0) {
-    const view = search.get('view'), offset = Number(search.get('offset') ?? 0);
-    return { mode: 'list', ...(view && VIEW.test(view) ? { view } : {}), ...(Number.isSafeInteger(offset) && offset > 0 ? { offset } : {}) };
+    const view = search.get('view'), offset = Number(search.get('offset') ?? 0), text = (search.get('search') ?? '').trim();
+    return { mode: 'list', ...(view && VIEW.test(view) ? { view } : {}), ...(Number.isSafeInteger(offset) && offset > 0 ? { offset } : {}),
+      ...(text && text.length <= 100 ? { search: text } : {}) };
   }
   if (parts.length === 1 && parts[0] === 'new') return { mode: 'create' };
   if (parts.length === 1 && ID.test(parts[0])) return { mode: 'detail', id: parts[0] };
@@ -27,6 +28,7 @@ export function enginePath(object: string, route: EngineRoute): string {
   const query = new URLSearchParams();
   if (route.view) query.set('view', route.view);
   if (route.offset) query.set('offset', String(route.offset));
+  if (route.search) query.set('search', route.search);
   const text = query.toString();
   return text ? `${base}?${text}` : base;
 }
@@ -35,13 +37,20 @@ export function enginePath(object: string, route: EngineRoute): string {
 export const engineApi = {
   model: (object: string, locale: string) => `/api/engine/objects/${encodeURIComponent(object)}/ui?${new URLSearchParams({ locale })}`,
   record: (object: string, id: string) => `/api/engine/objects/${encodeURIComponent(object)}/records/${encodeURIComponent(id)}`,
-  records(object: string, query: { view?: string; limit?: number; offset?: number; ref?: { field: string; value: string } } = {}) {
+  records(object: string, query: { view?: string; limit?: number; offset?: number; ref?: { field: string; value: string }; search?: string } = {}) {
     const q = new URLSearchParams();
+    if (query.search) q.set('search', query.search);
     if (query.view) q.set('view', query.view);
     if (query.limit !== undefined) q.set('limit', String(query.limit));
     if (query.offset) q.set('offset', String(query.offset));
     if (query.ref) q.set(`ref.${query.ref.field}`, query.ref.value);
     const text = q.toString();
     return `/api/engine/objects/${encodeURIComponent(object)}/records${text ? `?${text}` : ''}`;
+  },
+  counts(object: string, field: string, query: { view?: string; search?: string } = {}) {
+    const q = new URLSearchParams({ field });
+    if (query.view) q.set('view', query.view);
+    if (query.search) q.set('search', query.search);
+    return `/api/engine/objects/${encodeURIComponent(object)}/counts?${q}`;
   },
 };

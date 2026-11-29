@@ -9,7 +9,9 @@ export interface Statement { text: string; params: Record<string, unknown> }
 export interface RecordScope { companyId: number; actor: string }
 export interface Page { limit: number; offset: number }
 /** What a list adds to the company and access conditions: a view's filter and sort, and one reference field equal to a value. */
-export interface ListQuery { filter?: Condition; sort?: readonly SortKey[]; equals?: { field: string; value: string } }
+export interface ListQuery { filter?: Condition; sort?: readonly SortKey[]; equals?: { field: string; value: string }; search?: { fields: readonly string[]; text: string } }
+/** LIKE pattern for a free-text search (F3-4): the text is matched literally (%, _ and [ escaped), anywhere in the value. */
+export const likeOf = (text: string) => `%${text.replace(/[\\%_[]/g, c => `\\${c}`)}%`;
 /** SQL Server takes at most 2100 parameters; an actor whose rules expand past this many values is refused. */
 export const MAX_ACCESS_VALUES = 1000;
 export class AccessTooWideError extends Error {
@@ -60,12 +62,30 @@ function toParam(object: ObjectShape, key: string, value: RecordValue): unknown 
   return value;
 }
 
-export function listStatement(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, page: Page, query: ListQuery = {}): Statement {
-  const params = new Params({ company: scope.companyId, offset: page.offset, limit: page.limit });
-  // The company and access conditions always come first and are ANDed with everything else: a filter can only narrow.
+/** The company and access conditions always come first and are ANDed with everything else: a filter can only narrow. */
+function whereOf(object: ObjectShape, predicate: AccessPredicate, query: ListQuery, params: Params): string[] {
   const where = [accessCondition(predicate, object, params)];
   if (query.equals) where.push(`${quote(columnFor(object, fieldOf(object, query.equals.field)))} COLLATE ${EXACT} = ${params.add(String(query.equals.value))}`);
   if (query.filter) where.push(conditionSql(query.filter, object, params));
+  if (query.search) {
+    const like = params.add(likeOf(query.search.text));
+    const cols = query.search.fields.map(f => `${quote(columnFor(object, fieldOf(object, f)))} LIKE ${like} ESCAPE '\\'`);
+    where.push(cols.length ? `(${cols.join(' OR ')})` : '1 = 0');
+  }
+  return where;
+}
+
+/** Rows per value of one field (F3-4 status counts), under the same company, access, view and search conditions as a list. */
+export function countStatement(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, field: string, query: ListQuery = {}): Statement {
+  const params = new Params({ company: scope.companyId });
+  const col = quote(columnFor(object, fieldOf(object, field)));
+  const where = whereOf(object, predicate, { ...query, sort: undefined }, params);
+  return { text: `SELECT ${col} AS [value], COUNT(*) AS [n] FROM dbo.${quote(tableOf(object))} WHERE [company_id] = @company AND ${where.join(' AND ')} GROUP BY ${col}`, params: params.values };
+}
+
+export function listStatement(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, page: Page, query: ListQuery = {}): Statement {
+  const params = new Params({ company: scope.companyId, offset: page.offset, limit: page.limit });
+  const where = whereOf(object, predicate, query, params);
   const text = `SELECT ${selectList(object)} FROM dbo.${quote(tableOf(object))} WHERE [company_id] = @company AND ${where.join(' AND ')}
 ORDER BY ${orderBySql(query.sort ?? [], object)} OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`;
   return { text, params: params.values };
