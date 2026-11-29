@@ -1,54 +1,5 @@
 {
   "schemaVersion": 1,
   "note": "예외 선언. 기준선을 올리거나, legacy 목록에 파일을 넣거나, 테스트를 지우거나 줄이는 변경은 여기에 정확히 선언해야 보호 검사(--protect)를 통과한다. 선언은 PR 요약 맨 위에 나오고 사람이 확인한다. 병합된 뒤에는 지운다. 쓰는 법: docs/framework/ci-gates.md",
-  "raises": [
-    {
-      "rule": "P6",
-      "file": "metadata/security/profiles.json",
-      "from": null,
-      "to": {
-        "kind": "grant-widened",
-        "role": "BRANCH_MANAGER",
-        "gained": "account.address:edit, account.address:read, account.business_no:edit, account.business_no:read, account.name:edit, account.name:read, account.owner_name:edit, account.owner_name:read, account.phone:edit, account.phone:read, account.sido:edit, account.sido:read, account.sigungu:edit, account.sigungu:read, account:create, account:delete, account:edit, account:read, activity.activity_date:edit, activity.activity_date:read, activity.activity_type:edit, activity.activity_type:read, activity.content:edit, activity.content:read, activity.lead:edit, activity.lead:read, activity.owner_name:edit, activity.owner_name:read, activity.subject:edit, activity.subject:read, activity:create, activity:delete, activity:edit, activity:read, contact.account:edit, contact.account:read, contact.contact_type:edit, contact.contact_type:read, contact.email:edit, contact.email:read, contact.given_name:edit, contact.given_name:read, contact.mobile:edit, contact.mobile:read, contact.owner_name:edit, contact.owner_name:read, contact.surname:edit, contact.surname:read, contact:create, contact:delete, contact:edit, contact:read, lead.convert:run, opportunity.account:edit, opportunity.account:read, opportunity.amount:edit, opportunity.amount:read, opportunity.close_date:edit, opportunity.close_date:read, opportunity.name:edit, opportunity.name:read, opportunity.owner_name:edit, opportunity.owner_name:read, opportunity.source_lead:edit, opportunity.source_lead:read, opportunity.stage:edit, opportunity.stage:read, opportunity:create, opportunity:delete, opportunity:edit, opportunity:read"
-      },
-      "reason": "dio 승인 두 건을 합친 선언(역할마다 하나로만 선언할 수 있음): (1) 2026-11-29T04:49Z 활동 권한 카드 \"이대로 열기\"(F3-5) — 활동(activity); (2) 2026-11-29T05:38Z 전환 설계 카드 \"설계대로 승인\"과 06:36Z \"둘 다 승인\"(F3-6) — 거래처·고객 담당자·영업기회(account·contact·opportunity)와 리드 전환 동작 lead.convert. BRANCH_MANAGER·CRM_ADMIN·HQ_MANAGER 는 읽기·만들기·고치기·지우기, SALES_REP 는 읽기·만들기·고치기. 네 역할 모두 lead.convert 실행.",
-      "changeId": "F3-6"
-    },
-    {
-      "rule": "P6",
-      "file": "metadata/security/profiles.json",
-      "from": null,
-      "to": {
-        "kind": "grant-widened",
-        "role": "CRM_ADMIN",
-        "gained": "account.address:edit, account.address:read, account.business_no:edit, account.business_no:read, account.name:edit, account.name:read, account.owner_name:edit, account.owner_name:read, account.phone:edit, account.phone:read, account.sido:edit, account.sido:read, account.sigungu:edit, account.sigungu:read, account:create, account:delete, account:edit, account:read, activity.activity_date:edit, activity.activity_date:read, activity.activity_type:edit, activity.activity_type:read, activity.content:edit, activity.content:read, activity.lead:edit, activity.lead:read, activity.owner_name:edit, activity.owner_name:read, activity.subject:edit, activity.subject:read, activity:create, activity:delete, activity:edit, activity:read, contact.account:edit, contact.account:read, contact.contact_type:edit, contact.contact_type:read, contact.email:edit, contact.email:read, contact.given_name:edit, contact.given_name:read, contact.mobile:edit, contact.mobile:read, contact.owner_name:edit, contact.owner_name:read, contact.surname:edit, contact.surname:read, contact:create, contact:delete, contact:edit, contact:read, lead.convert:run, opportunity.account:edit, opportunity.account:read, opportunity.amount:edit, opportunity.amount:read, opportunity.close_date:edit, opportunity.close_date:read, opportunity.name:edit, opportunity.name:read, opportunity.owner_name:edit, opportunity.owner_name:read, opportunity.source_lead:edit, opportunity.source_lead:read, opportunity.stage:edit, opportunity.stage:read, opportunity:create, opportunity:delete, opportunity:edit, opportunity:read"
-      },
-      "reason": "dio 승인 두 건을 합친 선언(역할마다 하나로만 선언할 수 있음): (1) 2026-11-29T04:49Z 활동 권한 카드 \"이대로 열기\"(F3-5) — 활동(activity); (2) 2026-11-29T05:38Z 전환 설계 카드 \"설계대로 승인\"과 06:36Z \"둘 다 승인\"(F3-6) — 거래처·고객 담당자·영업기회(account·contact·opportunity)와 리드 전환 동작 lead.convert. BRANCH_MANAGER·CRM_ADMIN·HQ_MANAGER 는 읽기·만들기·고치기·지우기, SALES_REP 는 읽기·만들기·고치기. 네 역할 모두 lead.convert 실행.",
-      "changeId": "F3-6"
-    },
-    {
-      "rule": "P6",
-      "file": "metadata/security/profiles.json",
-      "from": null,
-      "to": {
-        "kind": "grant-widened",
-        "role": "HQ_MANAGER",
-        "gained": "account.address:edit, account.address:read, account.business_no:edit, account.business_no:read, account.name:edit, account.name:read, account.owner_name:edit, account.owner_name:read, account.phone:edit, account.phone:read, account.sido:edit, account.sido:read, account.sigungu:edit, account.sigungu:read, account:create, account:delete, account:edit, account:read, activity.activity_date:edit, activity.activity_date:read, activity.activity_type:edit, activity.activity_type:read, activity.content:edit, activity.content:read, activity.lead:edit, activity.lead:read, activity.owner_name:edit, activity.owner_name:read, activity.subject:edit, activity.subject:read, activity:create, activity:delete, activity:edit, activity:read, contact.account:edit, contact.account:read, contact.contact_type:edit, contact.contact_type:read, contact.email:edit, contact.email:read, contact.given_name:edit, contact.given_name:read, contact.mobile:edit, contact.mobile:read, contact.owner_name:edit, contact.owner_name:read, contact.surname:edit, contact.surname:read, contact:create, contact:delete, contact:edit, contact:read, lead.convert:run, opportunity.account:edit, opportunity.account:read, opportunity.amount:edit, opportunity.amount:read, opportunity.close_date:edit, opportunity.close_date:read, opportunity.name:edit, opportunity.name:read, opportunity.owner_name:edit, opportunity.owner_name:read, opportunity.source_lead:edit, opportunity.source_lead:read, opportunity.stage:edit, opportunity.stage:read, opportunity:create, opportunity:delete, opportunity:edit, opportunity:read"
-      },
-      "reason": "dio 승인 두 건을 합친 선언(역할마다 하나로만 선언할 수 있음): (1) 2026-11-29T04:49Z 활동 권한 카드 \"이대로 열기\"(F3-5) — 활동(activity); (2) 2026-11-29T05:38Z 전환 설계 카드 \"설계대로 승인\"과 06:36Z \"둘 다 승인\"(F3-6) — 거래처·고객 담당자·영업기회(account·contact·opportunity)와 리드 전환 동작 lead.convert. BRANCH_MANAGER·CRM_ADMIN·HQ_MANAGER 는 읽기·만들기·고치기·지우기, SALES_REP 는 읽기·만들기·고치기. 네 역할 모두 lead.convert 실행.",
-      "changeId": "F3-6"
-    },
-    {
-      "rule": "P6",
-      "file": "metadata/security/profiles.json",
-      "from": null,
-      "to": {
-        "kind": "grant-widened",
-        "role": "SALES_REP",
-        "gained": "account.address:edit, account.address:read, account.business_no:edit, account.business_no:read, account.name:edit, account.name:read, account.owner_name:edit, account.owner_name:read, account.phone:edit, account.phone:read, account.sido:edit, account.sido:read, account.sigungu:edit, account.sigungu:read, account:create, account:edit, account:read, activity.activity_date:edit, activity.activity_date:read, activity.activity_type:edit, activity.activity_type:read, activity.content:edit, activity.content:read, activity.lead:edit, activity.lead:read, activity.owner_name:edit, activity.owner_name:read, activity.subject:edit, activity.subject:read, activity:create, activity:edit, activity:read, contact.account:edit, contact.account:read, contact.contact_type:edit, contact.contact_type:read, contact.email:edit, contact.email:read, contact.given_name:edit, contact.given_name:read, contact.mobile:edit, contact.mobile:read, contact.owner_name:edit, contact.owner_name:read, contact.surname:edit, contact.surname:read, contact:create, contact:edit, contact:read, lead.convert:run, opportunity.account:edit, opportunity.account:read, opportunity.amount:edit, opportunity.amount:read, opportunity.close_date:edit, opportunity.close_date:read, opportunity.name:edit, opportunity.name:read, opportunity.owner_name:edit, opportunity.owner_name:read, opportunity.source_lead:edit, opportunity.source_lead:read, opportunity.stage:edit, opportunity.stage:read, opportunity:create, opportunity:edit, opportunity:read"
-      },
-      "reason": "dio 승인 두 건을 합친 선언(역할마다 하나로만 선언할 수 있음): (1) 2026-11-29T04:49Z 활동 권한 카드 \"이대로 열기\"(F3-5) — 활동(activity); (2) 2026-11-29T05:38Z 전환 설계 카드 \"설계대로 승인\"과 06:36Z \"둘 다 승인\"(F3-6) — 거래처·고객 담당자·영업기회(account·contact·opportunity)와 리드 전환 동작 lead.convert. BRANCH_MANAGER·CRM_ADMIN·HQ_MANAGER 는 읽기·만들기·고치기·지우기, SALES_REP 는 읽기·만들기·고치기. 네 역할 모두 lead.convert 실행.",
-      "changeId": "F3-6"
-    }
-  ]
+  "raises": []
 }
