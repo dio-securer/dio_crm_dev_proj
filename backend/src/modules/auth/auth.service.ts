@@ -71,12 +71,15 @@ export class AuthService {
     return { success: true };
   }
 
+  // login_id is unique only per company and the login carries no company: the same id in a real company (id >= 0)
+  // always wins over a synthetic one (negative ids, e.g. the virtual ERP organisation), and ties go to the oldest user.
   private async findUserByLogin(loginId: string): Promise<LoginRow | undefined> {
     const result = await this.db.query<LoginRow>(`
       SELECT TOP 1 user_id, CONVERT(varchar(36), public_id) public_id, login_id,
              user_name, company_id, organization_id, password_hash
       FROM crm_user
       WHERE login_id=@loginId AND is_active=1 AND deleted_yn=0
+      ORDER BY CASE WHEN company_id < 0 THEN 1 ELSE 0 END, user_id
     `, { loginId });
     return result.recordset[0];
   }

@@ -53,7 +53,13 @@ export function readChart(key = 'virtual_domestic_sales') {
 const COMPANY_SQL = `IF NOT EXISTS (SELECT 1 FROM dbo.crm_company WHERE company_id = @company)
 BEGIN
   SET IDENTITY_INSERT dbo.crm_company ON;
-  INSERT INTO dbo.crm_company (company_id, company_code, company_name) VALUES (@company, @code, @name);
+  BEGIN TRY
+    INSERT INTO dbo.crm_company (company_id, company_code, company_name) VALUES (@company, @code, @name);
+  END TRY
+  BEGIN CATCH
+    SET IDENTITY_INSERT dbo.crm_company OFF;
+    THROW;
+  END CATCH
   SET IDENTITY_INSERT dbo.crm_company OFF;
 END`;
 

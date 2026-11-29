@@ -111,7 +111,7 @@ SELECT @@ROWCOUNT AS n;`;
 const HEADS_CLEAR = 'DELETE FROM dbo.crm_org_head WHERE company_id = @company;';
 const HEAD_INSERT = `INSERT INTO dbo.crm_org_head (organization_id, company_id, head_user_id)
 SELECT o.organization_id, @company, u.user_id FROM dbo.crm_organization o
-JOIN dbo.crm_user u ON u.company_id = @company AND u.erp_user_code = @head
+JOIN dbo.crm_user u ON u.company_id = @company AND u.erp_user_code = @head AND u.is_active = 1 AND u.deleted_yn = 0
 WHERE o.company_id = @company AND o.organization_code = @code;`;
 
 const count = (r: { recordset: Record<string, unknown>[] }) => Number(r.recordset?.[0]?.n ?? 0);

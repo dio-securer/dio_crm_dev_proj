@@ -74,6 +74,7 @@ describe('ERP organisation import (F3-1)', () => {
     expect(last('MERGE')).toBeLessThan(first('UPDATE'));
     expect(first('DELETE')).toBeGreaterThan(last('UPDATE'));
     expect(r.log.filter(l => l.text.startsWith('INSERT INTO dbo.crm_org_head')).map(l => [l.params.code, l.params.head])).toEqual([['br_a', 'h-a'], ['dom', 'h-d']]);
+    for (const l of r.log.filter(x => x.text.startsWith('INSERT INTO dbo.crm_org_head'))) expect(l.text).toMatch(/u\.is_active = 1 AND u\.deleted_yn = 0/);
     for (const l of r.log.slice(1)) if (!l.text.startsWith('IF OBJECT_ID')) expect(l.params.company).toBe(-1);
     const narrow = r.log.filter(l => l.text.startsWith('UPDATE'));
     expect(narrow.map(l => JSON.parse(String(l.params.codes)))).toEqual([['br_a', 'dom', 'div'], ['h-d', 'h-a', 's-1']]);
