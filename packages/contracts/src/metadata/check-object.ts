@@ -1,7 +1,7 @@
 // Cross-reference checks inside one object bundle: data fields, screens, list views, actions, rules, workflow.
 import { checkActionSteps } from './check-action';
 import { Context, at, checkCondition, checkFeatureAndPermission, checkLabel, checkUnique, fieldIndex, useField } from './context';
-import { DECIMAL_DEFAULT, ObjectBundle, TEXT_TYPES } from './schemas';
+import { DECIMAL_DEFAULT, EngineAction, ObjectBundle, TEXT_TYPES } from './schemas';
 import { checkAccess } from './check-access';
 import { KIND_LABELS } from './messages';
 
@@ -148,7 +148,50 @@ function checkRulesWorkflow(ctx: Context, ob: ObjectBundle, base: string) {
       if (!actionKeys.has(t.actionKey)) ctx.add('R07_UNKNOWN_ACTION', `${p}/actionKey`, { action: t.actionKey, entity });
       checkCondition(ctx, entity, t.guard, `${p}/guard`);
     });
+    checkWorkflowFlow(ctx, ob, base);
   }
+}
+
+/** The state field of a workflow is the field named `status` (F4 decision 1). */
+const WORKFLOW_STATE_FIELD = 'status';
+
+/** The fixed value the action's last update-self step gives the state field, or undefined when it does not set one. */
+function actionTargetState(action: { steps?: EngineAction['steps'] }): { set: boolean; value?: unknown } {
+  let out: { set: boolean; value?: unknown } = { set: false };
+  for (const step of action.steps ?? []) {
+    const src = step.kind === 'update-self' ? step.values[WORKFLOW_STATE_FIELD] : undefined;
+    if (src) out = { set: true, value: src.from === 'value' ? src.value : undefined };
+  }
+  return out;
+}
+
+// F4-1 (docs/framework/design/F4-flow.md): each transition's action moves the state to the transition's `to`, the states
+// are the codes of the state field, an action that changes the state belongs to a transition, unreachable states warn.
+function checkWorkflowFlow(ctx: Context, ob: ObjectBundle, base: string) {
+  const wf = ob.workflow!, entity = ob.object.key, p = `${base}/workflow`;
+  const actions = new Map((ob.actions?.actions ?? []).map(a => [a.key, a] as const));
+  wf.transitions.forEach((t, i) => {
+    const a = actions.get(t.actionKey);
+    if (a && actionTargetState(a).value !== t.to) ctx.add('W01_WORKFLOW_ACTION_STATE', `${p}/transitions[#${i}]/actionKey`, { from: t.from, to: t.to, action: t.actionKey });
+  });
+  const used = new Set(wf.transitions.map(t => t.actionKey));
+  (ob.actions?.actions ?? []).forEach((a, i) => {
+    if (!used.has(a.key) && actionTargetState(a).set) ctx.add('W05_WORKFLOW_ACTION_OUTSIDE', `${base}/actions/actions${at(a.key, i)}`, { action: a.key });
+  });
+  const field = ob.object.fields.find(f => f.key === WORKFLOW_STATE_FIELD);
+  if (!field || field.type !== 'enum' || !field.enumCodeGroup) ctx.add('W02_WORKFLOW_NO_STATE_FIELD', `${p}/states`, { entity });
+  else {
+    const group = (ctx.bundle.codes?.groups ?? []).find(g => g.key === field.enumCodeGroup);
+    const codes = new Set((group?.values ?? []).map(v => v.code)), states = new Set(wf.states);
+    const onlyFlow = wf.states.filter(s => !codes.has(s)), onlyCodes = [...codes].filter(c => !states.has(c));
+    if (group && (onlyFlow.length || onlyCodes.length)) ctx.add('W03_WORKFLOW_STATES_CODES', `${p}/states`, { group: group.key, onlyFlow: onlyFlow.join(', ') || '-', onlyCodes: onlyCodes.join(', ') || '-' });
+  }
+  const reached = new Set([wf.startState]);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const t of wf.transitions) if (reached.has(t.from) && !reached.has(t.to)) { reached.add(t.to); grew = true; }
+  }
+  wf.states.forEach((s, i) => { if (!reached.has(s)) ctx.add('W04_WORKFLOW_UNREACHABLE', `${p}/states[#${i}]`, { state: s }); });
 }
 
 export function checkObject(ctx: Context, ob: ObjectBundle, index: number): void {

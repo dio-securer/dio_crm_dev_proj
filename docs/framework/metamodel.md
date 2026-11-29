@@ -56,6 +56,15 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 - 동작의 `permission` 은 admin 권한 목록에서 고른다. 전환은 `lead.convert` 다.
 - 역할에 동작을 주는 것은 권한 세트의 `actions`(`{ "lead.convert": true }`)다. 목록에 없는 권한은 R07, 새로 주는 것은 `diffBundles` 의 D08(`lead.convert:run`)이다. 제한(restrictions)이 이긴다.
 
+## 업무 흐름 (F4)
+
+`objects/<개체>/workflow.json` 은 admin WORKFLOW 항목 그대로다(`enabled`, `entity`, `startState`, `states`, `transitions`). 설계는 [F4-flow](design/F4-flow.md) 에 있다.
+
+- 상태 필드는 이름이 `status` 인 선택형 필드다(결정 1). 상태 목록은 그 필드의 코드 그룹의 코드와 같아야 한다.
+- 전이마다 동작 하나(`actionKey`)가 붙는다. 그 동작의 마지막 `update-self` 단계가 `status` 를 고정값 `to` 로 바꿔야 한다. 한 동작을 도착 상태가 같은 여러 전이에 붙일 수 있다.
+- 흐름이 있으면 `status` 를 바꾸는 동작은 반드시 어느 전이에 붙어 있어야 한다.
+- 검사: 도착 상태로 바꾸지 않는 전이 동작(W01), 상태 필드 없음(W02), 상태 목록과 코드가 다름(W03), 시작 상태에서 갈 수 없는 상태(W04, 경고), 전이 밖에서 상태를 바꾸는 동작(W05). 이 검사는 `enabled` 와 상관없이 파일이 있으면 돈다.
+
 ## 필드 종류
 
 `text`, `decimal`, `date`, `boolean`, `enum` 은 admin 확장 필드와 같다. `integer`, `datetime`, `reference` 셋을 더했다.
@@ -143,6 +152,11 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 | `S09_ORG_CYCLE` | error | `validateBundle` | 조직도 "{chart}" 의 조직 "{unit}" 이(가) 자기 아래 조직을 상위로 가리킵니다(순환). |
 | `S10_UNKNOWN_UNIT` | error | `validateBundle` | 조직도 "{chart}" 의 사용자 "{user}" 이(가) 없는 조직 "{unit}" 에 배정되었습니다. |
 | `S11_DUPLICATE_MEMBER` | error | `validateBundle` | 조직도 "{chart}" 에 사용자 "{user}" 이(가) 두 조직 이상에 배정되었습니다. 사용자는 한 조직에만 둡니다. |
+| `W01_WORKFLOW_ACTION_STATE` | error | `validateBundle` | 업무 흐름 전이 {from} → {to} 의 동작 "{action}" 이(가) 상태(status)를 "{to}" 로 바꾸지 않습니다. 동작의 마지막 update-self 단계에 status 고정값 "{to}" 를 적으세요. |
+| `W02_WORKFLOW_NO_STATE_FIELD` | error | `validateBundle` | 업무 흐름이 있는 개체 "{entity}" 에 상태 필드 status(선택형, 코드 그룹 있음)가 없습니다. |
+| `W03_WORKFLOW_STATES_CODES` | error | `validateBundle` | 업무 흐름의 상태 목록이 상태 필드의 코드 그룹 "{group}" 과 다릅니다(흐름에만: {onlyFlow}, 코드에만: {onlyCodes}). |
+| `W04_WORKFLOW_UNREACHABLE` | warning | `validateBundle` | 상태 "{state}" 은(는) 시작 상태에서 어떤 전이로도 갈 수 없습니다. |
+| `W05_WORKFLOW_ACTION_OUTSIDE` | error | `validateBundle` | 동작 "{action}" 이(가) 상태(status)를 바꾸지만 업무 흐름의 어느 전이에도 붙어 있지 않습니다. 상태는 전이에 붙은 동작으로만 바꿉니다. |
 <!-- issue-codes:end -->
 
 ## 하위 호환의 허용 표
