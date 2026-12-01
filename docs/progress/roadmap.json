@@ -41,8 +41,8 @@
     },
     {
       "id": "F5",
-      "title": "(이름 미정)",
-      "goal": "저장소 문서에 F5 의 정의가 아직 없다.",
+      "title": "결재와 알림",
+      "goal": "흐름의 전이에 결재선을 붙이고(승인되면 전이), 결재와 상태 변화를 앱 안 알림으로 알린다. 정의: docs/framework/design/F5-definition.md",
       "report": "docs/framework/stage-reports/F5.md"
     },
     {
