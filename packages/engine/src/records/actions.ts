@@ -50,7 +50,8 @@ export function checkActionInputs(action: EngineAction, body: unknown): { ok: tr
   const defs = action.inputs ?? [];
   for (const k of Object.keys(given)) if (!defs.some(d => d.key === k)) errors.push({ code: 'UNKNOWN_INPUT', input: k });
   for (const d of defs) {
-    const raw = given[d.key];
+    const raw = typeof given[d.key] === 'string' ? (given[d.key] as string).trim() : given[d.key];
+    // Blank after trimming counts as empty, so a required reason of only spaces is refused (as the old lead rules do).
     if (raw === undefined || raw === null || raw === '') { if (d.required) errors.push({ code: 'REQUIRED', input: d.key }); inputs[d.key] = null; continue; }
     if (typeof raw !== 'string' && typeof raw !== 'number') { errors.push({ code: 'TYPE', input: d.key }); continue; }
     const text = String(raw).trim();

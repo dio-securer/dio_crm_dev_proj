@@ -12,6 +12,9 @@ test('inputs: known keys only, record ids for references, text within its length
   assert.deepEqual(bad.errors.map(e => `${e.code}:${e.input}`).sort(), ['TOO_LONG:name', 'TYPE:acc', 'UNKNOWN_INPUT:extra']);
   assert.deepEqual(checkActionInputs(action, {}).errors, [{ code: 'REQUIRED', input: 'name' }]);
   assert.equal(checkActionInputs(action, [1]).ok, false);
+  // Only spaces is empty: a required input is refused, an optional one is left empty.
+  assert.deepEqual(checkActionInputs(action, { name: '   ' }).errors, [{ code: 'REQUIRED', input: 'name' }]);
+  assert.deepEqual(checkActionInputs(action, { acc: ' \t', name: 'x' }), { ok: true, inputs: { acc: null, name: 'x' } });
 });
 
 test('condition: all/any/not/eq/ne/in/isEmpty; anything else fails closed', () => {

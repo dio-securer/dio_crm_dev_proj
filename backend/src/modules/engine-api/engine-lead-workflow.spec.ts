@@ -69,8 +69,12 @@ describe('lead workflow through the engine with the repository security settings
     expect((await api.action(sales, 'lead', lead.id, 'to_first_visit', {})).values.status).toBe('FIRST_VISIT');
     await expect(api.action(sales, 'lead', lead.id, 'revert_to_new', { reason: 'mistake' })).rejects.toMatchObject({ status: 403, code: 'ACTION_DENIED' });
     await expect(api.action(manager, 'lead', lead.id, 'revert_to_new', {})).rejects.toMatchObject({ status: 400, code: 'INVALID_ACTION_INPUT' });
+    await expect(api.action(manager, 'lead', lead.id, 'revert_to_new', { reason: '   ' })).rejects.toMatchObject({ status: 400, code: 'INVALID_ACTION_INPUT', errors: [{ code: 'REQUIRED', field: 'reason' }] });
+    expect((await api.get(manager, 'lead', lead.id)).values.status).toBe('FIRST_VISIT');
     expect((await api.action(manager, 'lead', lead.id, 'revert_to_new', { reason: 'mistake' })).values).toMatchObject({ status: 'NEW', status_change_reason: 'mistake' });
     await expect(api.action(sales, 'lead', lead.id, 'exclude', {})).rejects.toMatchObject({ status: 400, code: 'INVALID_ACTION_INPUT' });
+    await expect(api.action(sales, 'lead', lead.id, 'exclude', { reason: ' \t ' })).rejects.toMatchObject({ status: 400, code: 'INVALID_ACTION_INPUT', errors: [{ code: 'REQUIRED', field: 'reason' }] });
+    expect((await api.get(sales, 'lead', lead.id)).values.status).toBe('NEW');
     expect((await api.action(sales, 'lead', lead.id, 'exclude', { reason: 'closed' })).values).toMatchObject({ status: 'CONTACT_EXCLUDED', exclusion_reason: 'closed' });
     expect((await api.action(manager, 'lead', lead.id, 'revert_to_keyman_meeting', { reason: 'reopened' })).values.status).toBe('KEYMAN_MEETING');
   });

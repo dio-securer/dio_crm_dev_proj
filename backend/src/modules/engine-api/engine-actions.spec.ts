@@ -139,7 +139,7 @@ describe('engine API: what an action may read and point at (F3-6 review)', () =>
     const meta = leadWorkflowOff(readMetadata()).map(f => (f.path === 'metadata/features.json' ? { ...f, content: JSON.stringify({ items: [{ key: 'lead_conversion', enabled: false }, { key: 'lead_workflow', enabled: true }] }) } : f));
     const { api } = await engineFixture(meta);
     const lead = await api.create(rep, 'lead', LEAD1);
-    expect((await api.ui(rep, 'lead', 'en-US')).actions.map(a => a.key)).not.toContain('convert');
+    expect((await api.ui(rep, 'lead', 'en-US')).actions).toEqual([]);
     await expect(run(api, rep, lead.id, {})).rejects.toMatchObject({ status: 403, code: 'ACTION_DISABLED' });
   });
 });
