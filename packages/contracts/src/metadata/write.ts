@@ -51,6 +51,7 @@ export function filesFromBundle(input: MetadataBundle | MetadataBundleInput): Me
   const put = (path: string, value: unknown) => files.push({ path: ROOT + path, content: canonicalJson(value) });
   if (bundle.menu) put('menu.json', bundle.menu);
   if (bundle.features) put('features.json', bundle.features);
+  if (bundle.notifications) put('notifications.json', bundle.notifications);
   if (bundle.deprecations.length) put('deprecations.json', { items: bundle.deprecations });
   for (const g of bundle.codes?.groups ?? []) put(`codes/${name(g.key)}.json`, g);
   if (bundle.terms?.terms.length) put('terms/semantic.json', { terms: bundle.terms.terms });

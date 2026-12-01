@@ -5,6 +5,14 @@ export const ISSUE_MESSAGES = {
   A02_ACTION_UNKNOWN_STEP: '동작 단계 "{step}" 이(가) 없거나 이 단계보다 뒤에 있습니다. 앞 단계에서 만든 기록만 가리킬 수 있습니다.',
   A03_ACTION_VALUE_TYPE: '동작이 필드 "{field}" 에 넣는 값의 종류가 맞지 않습니다(필요: {expected}, 주는 것: {given}).',
   A04_ACTION_SYSTEM_FIELD: '동작은 시스템 필드 "{field}" 을(를) 채울 수 없습니다.',
+  B01_APPROVAL_NOT_TRANSITION: '결재가 붙은 동작 "{action}" 이(가) 켜진 업무 흐름의 어느 전이에도 붙어 있지 않습니다. 결재는 전이 동작에만 붙입니다.',
+  B02_APPROVAL_UNKNOWN_ROUTE: '결재 정책 "{policy}" 의 결재선 "{route}" 이(가) routes 에 없습니다.',
+  B03_APPROVAL_UNSUPPORTED: '결재 설정의 "{field}" 값 "{value}" 은(는) 아직 쓸 수 없습니다. 단계는 SEQUENTIAL, 결재자는 ORG_HEAD 하나(requester 또는 next), 기한 0, 대결재자 없음만 됩니다.',
+  B04_APPROVAL_PRIORITY_TIE: '동작 "{action}" 에 붙은 결재 정책 "{policy}" 와 "{other}" 의 우선순위가 같습니다. 어느 것이 이길지 정해지도록 priority 를 다르게 적으세요.',
+  B05_APPROVAL_FIRST_STEP: '결재선 "{route}" 의 첫 단계 결재자는 requester(기안자 조직의 조직장)여야 합니다.',
+  N01_NOTIFICATION_UNKNOWN_EVENT: '알림 사건 "{event}" 이(가) 없습니다. 쓸 수 있는 사건: {known}.',
+  N02_NOTIFICATION_RECIPIENT: '알림 사건 "{event}" 의 받는 사람은 "{expected}" 이어야 합니다(지금: "{recipient}").',
+  N03_NOTIFICATION_UNSUPPORTED: '알림 설정을 쓸 수 없습니다: {detail}',
   W01_WORKFLOW_ACTION_STATE: '업무 흐름 전이 {from} → {to} 의 동작 "{action}" 이(가) 상태(status)를 "{to}" 로 바꾸지 않습니다. 동작의 마지막 update-self 단계에 status 고정값 "{to}" 를 적으세요.',
   W02_WORKFLOW_NO_STATE_FIELD: '업무 흐름이 있는 개체 "{entity}" 에 상태 필드 status(선택형, 코드 그룹 있음)가 없습니다.',
   W03_WORKFLOW_STATES_CODES: '업무 흐름의 상태 목록이 상태 필드의 코드 그룹 "{group}" 과 다릅니다(흐름에만: {onlyFlow}, 코드에만: {onlyCodes}).',
@@ -63,6 +71,7 @@ export const ISSUE_MESSAGES = {
   D06_ALIAS_MERGES_FIELDS: '필드 "{key}" 의 이름과 옛 이름(alias)이 전에 있던 서로 다른 필드 둘 이상을 가리킵니다. 한 필드는 전의 필드 하나만 이어받을 수 있습니다.',
   D07_ORG_WIDENED: '조직도에서 사용자 "{user}" 이(가) 전에는 못 보던 사람({gained})의 기록을 보게 됩니다. 권한을 넓히는 변경은 따로 승인받아야 합니다.',
   D08_GRANT_WIDENED: '역할 "{role}" 이(가) 전에는 못 하던 일({gained})을 할 수 있게 됩니다. 권한을 넓히는 변경은 따로 승인받아야 합니다.',
+  D09_APPROVAL_REMOVED: '개체 "{entity}" 의 동작 "{action}" 에 붙어 있던 결재 정책 "{policy}" 이(가) 빠지거나 조건이 바뀌었습니다. 결재 없이 할 수 있게 되므로 따로 승인받아야 합니다.',
 } as const;
 
 /** Names of the kinds of things a message can talk about (the {kind} parameter). */
@@ -70,6 +79,7 @@ export const KIND_LABELS = {
   field: '필드', screen: '화면', tab: '탭', section: '구역', screenField: '화면 필드', listView: '목록 보기', action: '동작',
   rule: '규칙', state: '상태', object: '개체', menu: '메뉴', codeGroup: '코드 그룹', codeValue: '코드 값', feature: '기능',
   semanticKey: '의미 키', translation: '번역', deprecation: '폐기 예정 기록',
+  approvalPolicy: '결재 정책', approvalRoute: '결재선', approvalStep: '결재 단계', approvalStepOrder: '결재 단계 순서', notificationEvent: '알림 사건',
 } as const;
 
 /** Fixed texts used as the {detail} parameter. */
@@ -88,6 +98,9 @@ export const DETAILS = {
   namespaceMismatch: '문구 키가 파일 이름(namespace)으로 시작하지 않습니다',
   unknownScope: '알 수 없는 범위 폴더입니다',
   overlayName: '덮어쓰기 파일 이름은 <DOMAIN>[.<개체>[.<화면>]].json 입니다',
+  emailChannel: 'EMAIL 채널은 아직 없습니다. IN_APP 만 씁니다',
+  noChannel: '채널이 비어 있습니다. IN_APP 을 적으세요',
+  templatesNotEmpty: 'templates 는 비워 둡니다. 문구는 templateKey 의 용어(metadata/terms)에 둡니다',
 } as const;
 
 /** Header row of the issue code table in docs/framework/metamodel.md. */

@@ -19,11 +19,13 @@
 | `RULE` | `metadata/objects/<개체>/rules.json` | R01, R02, R04, R07, R08, R10 |
 | `WORKFLOW` | `metadata/objects/<개체>/workflow.json` | R01, R02, R07 |
 | (새것) 행 권한 `ObjectAccess` | `metadata/objects/<개체>/access.json` | R01, R02, R07, R09, R11 |
+| `APPROVAL` 을 넓힌 `ObjectApproval` (F5) | `metadata/objects/<개체>/approval.json` | R01, R02, R07, R08, R10, B01–B05 |
 | (새것) 권한 세트·프로필·조직도 (F2-7) | `metadata/security/permission-sets.json`, `profiles.json`, `org/<키>.json` | S01–S11 |
 | `MENU` | `metadata/menu.json` | R04, R07, R08 |
 | `CODE` | `metadata/codes/<그룹>.json` | R04, R08 |
 | `TERM` | `metadata/terms/<언어>/<앞부분>.json`, `metadata/terms/semantic.json` | R04, R08 |
 | `FEATURE` | `metadata/features.json` | R07, R08 |
+| `NOTIFICATION` (F5) | `metadata/notifications.json` | R04, R08, N01–N03 |
 | (새것) 폐기 예정 기록 | `metadata/deprecations.json` | R09 |
 | 덮어쓰기(SET, REMOVE_ITEM) | `metadata/overlays/<범위>/<범위 키>/<도메인>[.<개체>[.<화면>]].json` | M02, M03, 그리고 적용 뒤의 R 코드 |
 
@@ -69,6 +71,24 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 - 흐름이 있으면 `status` 를 바꾸는 동작은 반드시 어느 전이에 붙어 있어야 한다.
 - 검사: 도착 상태로 바꾸지 않는 전이 동작(W01), 상태 필드 없음(W02), 상태 목록과 코드가 다름(W03), 시작 상태에서 갈 수 없는 상태(W04, 경고), 전이 밖에서 상태를 바꾸는 동작(W05), 흐름이 켜진 개체에 시작 상태가 아닌 상태로 기록을 만드는 `create` 단계(W06). 상태 필드는 옛 이름(alias)으로 적어도 같은 필드로 본다. 이 검사는 `enabled` 와 상관없이 파일이 있으면 돈다.
 
+## 결재 (F5)
+
+`objects/<개체>/approval.json` 은 admin APPROVAL 을 `.extend` 로 넓힌 `ObjectApproval` 이다. 더한 것은 셋뿐이다: `entity`, 정책의 `actionKeys`(붙는 전이 동작), 결재자 종류 `ORG_HEAD`. 설계는 [F5-approval](design/F5-approval.md) 에 있다.
+
+- 정책은 `actionKeys` 의 동작을 실행할 때 조건(`condition`)이 맞으면 고른다. 둘 이상 맞으면 `priority` 가 큰 것이 이긴다. 맞는 정책이 없으면 결재 없이 바로 실행한다. "언제나"는 `not isEmpty status` 처럼 적는다.
+- F5 가 받는 값: 단계는 `SEQUENTIAL`, 단계마다 결재자 하나, 종류 `ORG_HEAD`, 키 `requester`(기안자 조직의 조직장) 또는 `next`(앞 단계 결재자 조직의 위 조직장), `dueBusinessDays` 0, `alternateMembershipId` 없음. 그 밖은 B03 이다(`ROLE`·`MEMBERSHIP` 포함).
+- 검사: 켜진 흐름의 전이에 붙지 않은 동작(B01), 없는 결재선(B02), 받지 않는 값(B03), 한 동작에 붙은 두 정책의 같은 우선순위(B04), 첫 단계(가장 작은 `order`) 결재자가 `requester` 가 아님(B05). 없는 동작은 R07, 조건의 필드·비교는 R02·R10, 겹치는 정책 id·결재선 key·단계 id·order 는 R08 이다.
+- 결재가 붙어 있던 (개체, 동작)에서 정책이 빠지거나 그 정책의 조건이 바뀌면 `diffBundles` 의 D09_APPROVAL_REMOVED 오류다(넓히기). `wideningOf` 는 `{ file: "metadata/objects/<개체>/approval.json", to: { kind: "approval-removed", action, policy } }` 를 내준다. 결재를 새로 붙이는 것은 좁히기라 통과한다. 가드 P6 는 아직 D09 선언을 만들지 않는다(`scripts/guard` 변경이 필요하다).
+- 덮어쓰기 대상이 아니다. 파일이 없으면 아무것도 바뀌지 않는다.
+
+## 알림 (F5)
+
+`notifications.json` 은 admin NOTIFICATION 그대로다. 사건과 받는 사람은 정해져 있다(`NOTIFICATION_EVENTS`): `APPROVAL_REQUESTED`·`APPROVAL_CANCELLED` 는 `APPROVER`, `APPROVAL_APPROVED`·`APPROVAL_REJECTED` 는 `REQUESTER`, `RECORD_STATE_CHANGED` 는 `RECORD_OWNER`.
+
+- `templateKey` 는 용어 키다. 두 언어 번역이 있어야 한다(R04). 그래서 `templates` 는 비워 둔다.
+- 검사: 모르는 사건(N01), 사건에 맞지 않는 받는 사람(N02), `EMAIL`·빈 채널·비어 있지 않은 `templates`(N03), 같은 사건 두 번(R08).
+- 파일이 없으면 알림이 없다(닫힌 기본값).
+
 ## 필드 종류
 
 `text`, `decimal`, `date`, `boolean`, `enum` 은 admin 확장 필드와 같다. `integer`, `datetime`, `reference` 셋을 더했다.
@@ -90,7 +110,7 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 
 - 닫힘(없는 이름이면 오류): 개체, 필드(별칭·`x_` 확장 필드 포함), 화면의 구역·탭, 문구 키(필요한 모든 언어), 코드 그룹, 참조 개체,
   동작, 기능(`features.json`), 권한(admin `permissionCatalog`, 행 권한 규칙의 `permission` 포함), 업무 상태, 상위 메뉴.
-- 열림(아직 검사하지 않음): 메뉴의 `routeKey`, 확장 필드 `enumValues`, 승인·알림·번호 등 이 묶음에 없는 도메인.
+- 열림(아직 검사하지 않음): 메뉴의 `routeKey`, 확장 필드 `enumValues`, 번호 등 이 묶음에 없는 도메인.
 - 범위 연결: 국가(`HQ:KR`) 덮어쓰기는 그 템플릿(`HQ`) 덮어쓰기 위에 얹어 검사한다. 법인 덮어쓰기는 소속을 모르므로 기본 설정 위에만 얹는다.
 
 ## 검사 코드
@@ -104,6 +124,11 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 | `A02_ACTION_UNKNOWN_STEP` | error | `validateBundle` | 동작 단계 "{step}" 이(가) 없거나 이 단계보다 뒤에 있습니다. 앞 단계에서 만든 기록만 가리킬 수 있습니다. |
 | `A03_ACTION_VALUE_TYPE` | error | `validateBundle` | 동작이 필드 "{field}" 에 넣는 값의 종류가 맞지 않습니다(필요: {expected}, 주는 것: {given}). |
 | `A04_ACTION_SYSTEM_FIELD` | error | `validateBundle` | 동작은 시스템 필드 "{field}" 을(를) 채울 수 없습니다. |
+| `B01_APPROVAL_NOT_TRANSITION` | error | `validateBundle` | 결재가 붙은 동작 "{action}" 이(가) 켜진 업무 흐름의 어느 전이에도 붙어 있지 않습니다. 결재는 전이 동작에만 붙입니다. |
+| `B02_APPROVAL_UNKNOWN_ROUTE` | error | `validateBundle` | 결재 정책 "{policy}" 의 결재선 "{route}" 이(가) routes 에 없습니다. |
+| `B03_APPROVAL_UNSUPPORTED` | error | `validateBundle` | 결재 설정의 "{field}" 값 "{value}" 은(는) 아직 쓸 수 없습니다. 단계는 SEQUENTIAL, 결재자는 ORG_HEAD 하나(requester 또는 next), 기한 0, 대결재자 없음만 됩니다. |
+| `B04_APPROVAL_PRIORITY_TIE` | error | `validateBundle` | 동작 "{action}" 에 붙은 결재 정책 "{policy}" 와 "{other}" 의 우선순위가 같습니다. 어느 것이 이길지 정해지도록 priority 를 다르게 적으세요. |
+| `B05_APPROVAL_FIRST_STEP` | error | `validateBundle` | 결재선 "{route}" 의 첫 단계 결재자는 requester(기안자 조직의 조직장)여야 합니다. |
 | `D01_REMOVED_WITHOUT_DEPRECATION` | error | `diffBundles` | {kind} "{key}" 이(가) 폐기 예정 표시 없이 사라졌습니다. |
 | `D02_RENAMED_WITHOUT_ALIAS` | error | `diffBundles` | {kind} "{key}" 의 이름이 "{to}" 로 바뀐 것 같지만 옛 이름(alias)이 없습니다. |
 | `D03_TYPE_CHANGED` | error | `diffBundles` | 필드 "{key}" 의 형식이 {from} 에서 {to} 로 바뀌었습니다. 허용된 넓힘이 아닙니다. |
@@ -112,6 +137,7 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 | `D06_ALIAS_MERGES_FIELDS` | error | `diffBundles` | 필드 "{key}" 의 이름과 옛 이름(alias)이 전에 있던 서로 다른 필드 둘 이상을 가리킵니다. 한 필드는 전의 필드 하나만 이어받을 수 있습니다. |
 | `D07_ORG_WIDENED` | error | `diffBundles` | 조직도에서 사용자 "{user}" 이(가) 전에는 못 보던 사람({gained})의 기록을 보게 됩니다. 권한을 넓히는 변경은 따로 승인받아야 합니다. |
 | `D08_GRANT_WIDENED` | error | `diffBundles` | 역할 "{role}" 이(가) 전에는 못 하던 일({gained})을 할 수 있게 됩니다. 권한을 넓히는 변경은 따로 승인받아야 합니다. |
+| `D09_APPROVAL_REMOVED` | error | `diffBundles` | 개체 "{entity}" 의 동작 "{action}" 에 붙어 있던 결재 정책 "{policy}" 이(가) 빠지거나 조건이 바뀌었습니다. 결재 없이 할 수 있게 되므로 따로 승인받아야 합니다. |
 | `F01_UNKNOWN_FILE` | error | `bundleFromFiles` | 알 수 없는 파일입니다. 정해진 자리에 있는 파일만 읽습니다. |
 | `F02_MISPLACED_FILE` | error | `bundleFromFiles` | 파일 자리와 내용이 맞지 않습니다: {detail} |
 | `F03_INVALID_JSON` | error | `bundleFromFiles` | JSON 으로 읽을 수 없습니다. |
@@ -119,6 +145,9 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 | `M01_SCHEMA_INVALID` | error | `validateBundle` | 형식이 맞지 않습니다: {detail} |
 | `M02_OVERLAY_INVALID` | error | `validateBundle` | 덮어쓰기(overlay)를 적용할 수 없습니다: {detail} |
 | `M03_OVERLAY_TARGET_MISSING` | error | `validateBundle` | 덮어쓰기 대상 "{target}" 이(가) 기본 설정에 없습니다. |
+| `N01_NOTIFICATION_UNKNOWN_EVENT` | error | `validateBundle` | 알림 사건 "{event}" 이(가) 없습니다. 쓸 수 있는 사건: {known}. |
+| `N02_NOTIFICATION_RECIPIENT` | error | `validateBundle` | 알림 사건 "{event}" 의 받는 사람은 "{expected}" 이어야 합니다(지금: "{recipient}"). |
+| `N03_NOTIFICATION_UNSUPPORTED` | error | `validateBundle` | 알림 설정을 쓸 수 없습니다: {detail} |
 | `R01_UNKNOWN_ENTITY` | error | `validateBundle` | 개체 "{entity}" 이(가) 정의되어 있지 않습니다. |
 | `R02_UNKNOWN_FIELD` | error | `validateBundle` | 개체 "{entity}" 에 필드 "{field}" 이(가) 없습니다. |
 | `R03_UNKNOWN_SECTION` | error | `validateBundle` | 화면 "{screen}" 에 구역 "{section}" 이(가) 없습니다. |

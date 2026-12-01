@@ -3,17 +3,17 @@
 import { z } from 'zod';
 import { payloadSchemas } from '../admin/schemas';
 import { permissionSetsFileSchema, profilesFileSchema } from './security-schemas';
-import { deprecationRecordSchema, objectAccessSchema, objectActionsSchema, fieldDefSchema, objectDefSchema, overlaySchema, screenEntrySchema } from './schemas';
+import { deprecationRecordSchema, objectAccessSchema, objectActionsSchema, objectApprovalSchema, fieldDefSchema, objectDefSchema, overlaySchema, screenEntrySchema } from './schemas';
 
 export const ROOT = 'metadata/';
 /** Files that may sit anywhere under metadata/ and are not part of the bundle. */
 export const IGNORED_NAMES: readonly string[] = ['README.md', '.gitkeep'];
 /** Per-object files, by file name (under metadata/objects/<object>/). */
-export const OBJECT_FILES = { 'list-views.json': 'listViews', 'actions.json': 'actions', 'rules.json': 'rules', 'workflow.json': 'workflow', 'access.json': 'access' } as const;
-export const OBJECT_FILE_SCHEMAS = { listViews: payloadSchemas.LIST_VIEW, actions: objectActionsSchema, rules: payloadSchemas.RULE, workflow: payloadSchemas.WORKFLOW, access: objectAccessSchema };
+export const OBJECT_FILES = { 'list-views.json': 'listViews', 'actions.json': 'actions', 'rules.json': 'rules', 'workflow.json': 'workflow', 'access.json': 'access', 'approval.json': 'approval' } as const;
+export const OBJECT_FILE_SCHEMAS = { listViews: payloadSchemas.LIST_VIEW, actions: objectActionsSchema, rules: payloadSchemas.RULE, workflow: payloadSchemas.WORKFLOW, access: objectAccessSchema, approval: objectApprovalSchema };
 /** Global files, by path under metadata/. */
-export const GLOBAL_FILES = { 'menu.json': 'menu', 'features.json': 'features' } as const;
-export const GLOBAL_FILE_SCHEMAS = { menu: payloadSchemas.MENU, features: payloadSchemas.FEATURE };
+export const GLOBAL_FILES = { 'menu.json': 'menu', 'features.json': 'features', 'notifications.json': 'notifications' } as const;
+export const GLOBAL_FILE_SCHEMAS = { menu: payloadSchemas.MENU, features: payloadSchemas.FEATURE, notifications: payloadSchemas.NOTIFICATION };
 
 /** Security files (F2-7), under metadata/security/: two list files and one org chart per file in org/<key>.json. */
 export const SECURITY_DIR = 'security';
