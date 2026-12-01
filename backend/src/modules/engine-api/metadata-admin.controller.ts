@@ -1,5 +1,5 @@
 // Routes of the admin work on metadata versions (F2-7). Signed-in users only; admin permission is checked by the engine.
-import { Body, Controller, Get, HttpCode, Injectable, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Injectable, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AdminVersions, MetadataVersions, WorkflowAdmin } from '@dio-crm/engine';
 import { AuthenticatedRequest, AuthGuard } from '../../security/security';
 import { DatabaseService } from '../../database/database.service';
@@ -43,7 +43,7 @@ export class MetadataWorkflowController {
   constructor(private readonly svc: MetadataAdminService) {}
 
   @Get(':object')
-  read(@Req() req: AuthenticatedRequest, @Param('object') object: string) { return this.svc.admin.workflow(req.authUser, object); }
+  read(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Query('locale') locale: unknown) { return this.svc.admin.workflow(req.authUser, object, locale); }
 
   @Post(':object')
   stage(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Body() body: unknown) { return this.svc.admin.stageWorkflow(req.authUser, object, body); }

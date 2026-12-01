@@ -56,6 +56,11 @@ describe('workflow editor routes (F4-4)', () => {
     expect(r.body.states.map((s: any) => s.code)).toEqual(['NEW', 'FIRST_VISIT', 'KEYMAN_MEETING', 'CONTACT_EXCLUDED', 'CONVERTED']);
     expect(r.body.actions.map((a: any) => a.key)).toEqual(expect.arrayContaining(['convert', 'to_first_visit', 'revert_to_new']));
     expect(r.body.fields.some((f: any) => f.key === 'status')).toBe(true);
+    expect(r.body.canPublish).toBe(true);
+    expect(r.body.states[0].label).toBe('신규등록');
+    const en = await call('GET', `${W}/lead?locale=en-US`, token('ca', COMPANY_ADMIN));
+    expect(en.body.canPublish).toBe(false);
+    expect(en.body.actions.find((a: any) => a.key === 'convert').label).toBe('Convert');
     expect((await call('GET', `${W}/nope`, token('ad', ADMIN))).status).toBe(404);
   });
 

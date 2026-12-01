@@ -66,8 +66,9 @@ export class MetadataAdmin {
     return this.run(async () => { const v = await this.versions.rollback(versionActorOf(user)); return { id: v.id, status: v.status }; });
   }
   /** F4-4: the object's workflow map and what the editor may choose from (admins only). */
-  workflow(user: JwtPayload | undefined, object: string) {
-    return this.run(async () => { const actor = versionActorOf(user); if (!this.workflows) throw new VersionError('NOT_FOUND'); return this.workflows.read(object, actor); });
+  workflow(user: JwtPayload | undefined, object: string, locale?: unknown) {
+    return this.run(async () => { const actor = versionActorOf(user); if (!this.workflows) throw new VersionError('NOT_FOUND');
+      return this.workflows.read(object, actor, locale === 'en-US' ? 'en-US' : 'ko-KR'); });
   }
   /** F4-4: stages the published files with only `body.workflow` as the object's workflow.json; load checks first (422). */
   stageWorkflow(user: JwtPayload | undefined, object: string, body: unknown) {

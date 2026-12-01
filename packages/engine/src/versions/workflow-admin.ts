@@ -16,12 +16,14 @@ export interface WorkflowEditorModel {
   object: string;
   /** The map in the published version, or undefined when the object has none yet. */
   workflow?: Workflow;
-  /** The codes of the state field's code group: the only states the editor offers. */
-  states: { code: string; labelKey: string }[];
+  /** The codes of the state field's code group: the only states the editor offers. `label` is in the asked locale. */
+  states: { code: string; labelKey: string; label: string }[];
   /** The object's actions with steps: the only actions a transition may use. */
-  actions: { key: string; labelKey: string }[];
+  actions: { key: string; labelKey: string; label: string }[];
   /** Fields a guard may name. */
-  fields: { key: string; type: string; labelKey: string }[];
+  fields: { key: string; type: string; labelKey: string; label: string }[];
+  /** Whether the reader may publish and roll back (config.publish.scope): the screen hides those buttons otherwise. */
+  canPublish: boolean;
 }
 
 const KEY = /^[a-z][a-z0-9_]{0,99}$/;
@@ -41,18 +43,20 @@ export class WorkflowAdmin {
     return v.files;
   }
 
-  async read(objectKey: string, actor: VersionActor): Promise<WorkflowEditorModel> {
+  async read(objectKey: string, actor: VersionActor, locale = 'ko-KR'): Promise<WorkflowEditorModel> {
     needEdit(actor);
     const model = loadRuntimeModel(await this.publishedFiles()).model;
     const ob = KEY.test(objectKey) ? model?.object(objectKey) : undefined;
     if (!model || !ob) throw new VersionError('NOT_FOUND');
     const group = model.field(objectKey, STATE_FIELD)?.enumCodeGroup;
+    const label = (key: string) => model.term(key, locale) ?? key;
     return {
       object: objectKey,
       ...(ob.workflow ? { workflow: ob.workflow } : {}),
-      states: group ? model.codeValues(group).map(c => ({ code: c.code, labelKey: c.labelKey })) : [],
-      actions: (ob.actions?.actions ?? []).filter(a => a.steps?.length).map(a => ({ key: a.key, labelKey: a.labelKey })),
-      fields: ob.object.fields.filter(f => !f.deprecated).map(f => ({ key: f.key, type: f.type, labelKey: f.labelKey })),
+      states: group ? model.codeValues(group).map(c => ({ code: c.code, labelKey: c.labelKey, label: label(c.labelKey) })) : [],
+      actions: (ob.actions?.actions ?? []).filter(a => a.steps?.length).map(a => ({ key: a.key, labelKey: a.labelKey, label: label(a.labelKey) })),
+      fields: ob.object.fields.filter(f => !f.deprecated).map(f => ({ key: f.key, type: f.type, labelKey: f.labelKey, label: label(f.labelKey) })),
+      canPublish: actor.permissions.includes(ADMIN_PERMISSIONS.publish),
     };
   }
 
