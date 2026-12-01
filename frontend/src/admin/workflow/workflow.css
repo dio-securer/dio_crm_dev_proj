@@ -1,0 +1,14 @@
+/* Workflow table editor (F4-5). Colours come from the design tokens only. */
+.workflow-editor { display: grid; gap: 16px; }
+.workflow-editor table { border-collapse: collapse; width: 100%; }
+.workflow-editor th, .workflow-editor td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
+.workflow-states { display: flex; flex-wrap: wrap; gap: 12px; }
+.workflow-issues { color: var(--danger); background: var(--danger-bg); border-radius: var(--radius-sm); padding: 8px 12px; }
+.workflow-ok { color: var(--success); background: var(--success-bg); border-radius: var(--radius-sm); padding: 8px 12px; }
+.workflow-diagram { margin: 0; overflow-x: auto; }
+.workflow-box rect { fill: var(--surface); stroke: var(--border-strong); }
+.workflow-start rect { stroke: var(--dio-blue-600); stroke-width: 2; }
+.workflow-box text, .workflow-edge text { fill: var(--text); font-size: 12px; }
+.workflow-edge path { fill: none; stroke: var(--text-muted); }
+.workflow-back path { stroke-dasharray: 4 3; }
+.workflow-arrow-head { fill: var(--text-muted); }

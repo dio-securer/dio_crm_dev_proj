@@ -1,8 +1,8 @@
 // Admin work on metadata versions over HTTP (F2-7): stage, publish, rollback, discard. Only admins (engine AdminVersions);
 // the future screen editor (F6) goes through these routes. A refused or wrong request is an HTTP answer, never a 500.
 import { HttpException } from '@nestjs/common';
-import { ADMIN_PERMISSIONS, VersionError } from '@dio-crm/engine';
-import type { AdminVersions, VersionActor } from '@dio-crm/engine';
+import { ADMIN_PERMISSIONS, VersionError, isUiLocale } from '@dio-crm/engine';
+import type { AdminVersions, VersionActor, WorkflowAdmin } from '@dio-crm/engine';
 import type { Widening } from '@dio-crm/contracts/metadata';
 import type { JwtPayload } from '../../security/security';
 
@@ -10,7 +10,7 @@ const STATUS: Record<string, number> = { FORBIDDEN: 403, NOT_FOUND: 404, BAD_STA
 export function versionHttp(error: unknown): unknown {
   if (!(error instanceof VersionError)) return error;
   const status = STATUS[error.code] ?? 400;
-  return new HttpException({ statusCode: status, error: error.code, issues: error.issues, ...(error.widenings.length ? { widenings: error.widenings } : {}) }, status);
+  return new HttpException({ statusCode: status, error: error.code, issues: error.issues, details: error.issues, ...(error.widenings.length ? { widenings: error.widenings } : {}) }, status);
 }
 const bad = (code: string) => new HttpException({ statusCode: 400, error: code, issues: [] }, 400);
 
@@ -45,7 +45,7 @@ function acknowledgedOf(body: unknown): { acknowledged?: Widening[] } {
 }
 
 export class MetadataAdmin {
-  constructor(private readonly versions: AdminVersions) {}
+  constructor(private readonly versions: AdminVersions, private readonly workflows?: WorkflowAdmin) {}
   private async run<T>(work: () => Promise<T>): Promise<T> {
     try { return await work(); } catch (error) { throw versionHttp(error); }
   }
@@ -64,6 +64,20 @@ export class MetadataAdmin {
   }
   rollback(user: JwtPayload | undefined) {
     return this.run(async () => { const v = await this.versions.rollback(versionActorOf(user)); return { id: v.id, status: v.status }; });
+  }
+  /** F4-4: the object's workflow map and what the editor may choose from (admins only). */
+  workflow(user: JwtPayload | undefined, object: string, locale?: unknown) {
+    return this.run(async () => { const actor = versionActorOf(user); if (!this.workflows) throw new VersionError('NOT_FOUND');
+      return this.workflows.read(object, actor, isUiLocale(locale) ? locale : undefined); });
+  }
+  /** F4-4: stages the published files with only `body.workflow` as the object's workflow.json; load checks first (422). */
+  stageWorkflow(user: JwtPayload | undefined, object: string, body: unknown) {
+    return this.run(async () => { const actor = versionActorOf(user);
+      if (!actor.permissions.includes(ADMIN_PERMISSIONS.edit) || !this.workflows) throw new VersionError('FORBIDDEN');
+      const b = body as { workflow?: unknown; note?: unknown } | null;
+      if (!b || typeof b !== 'object' || Array.isArray(b) || Object.keys(b).some(k => k !== 'workflow' && k !== 'note')) throw bad('BAD_WORKFLOW');
+      if (b.note !== undefined && (typeof b.note !== 'string' || b.note.length > 500)) throw bad('BAD_NOTE');
+      return { id: await this.workflows.stage(object, b.workflow, actor, typeof b.note === 'string' ? b.note : undefined) }; });
   }
   discard(user: JwtPayload | undefined, id: string) {
     return this.run(async () => { await this.versions.discard(idOf(id), versionActorOf(user)); return { id: Number(id), status: 'discarded' }; });

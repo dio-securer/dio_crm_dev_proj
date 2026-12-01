@@ -6,7 +6,9 @@ export type RecordErrorCode =
   | 'NOT_OBJECT' | 'EMPTY' | 'UNKNOWN_FIELD' | 'DUPLICATE_FIELD' | 'SYSTEM_FIELD' | 'READ_ONLY_FIELD'
   | 'NOT_PERMITTED' | 'REQUIRED' | 'TYPE' | 'TOO_LONG' | 'OUT_OF_RANGE' | 'BAD_ENUM'
   /** A reference value that points at no record the actor can see (F3-6). */
-  | 'NOT_FOUND';
+  | 'NOT_FOUND'
+  /** The state field of an active workflow, written directly instead of through a transition's action (F4-2). */
+  | 'STATE_CHANGE_NEEDS_ACTION';
 export interface RecordError { code: RecordErrorCode; field?: string }
 
 export type WriteCheck =

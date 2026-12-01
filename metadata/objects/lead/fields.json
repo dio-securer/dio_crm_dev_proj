@@ -187,6 +187,15 @@
       "required": false,
       "system": false,
       "type": "reference"
+    },
+    {
+      "aliases": [],
+      "key": "status_change_reason",
+      "labelKey": "lead.field.status_change_reason",
+      "maxLength": 500,
+      "required": false,
+      "system": false,
+      "type": "text"
     }
   ]
 }

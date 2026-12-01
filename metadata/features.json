@@ -3,6 +3,10 @@
     {
       "enabled": true,
       "key": "lead_conversion"
+    },
+    {
+      "enabled": true,
+      "key": "lead_workflow"
     }
   ]
 }

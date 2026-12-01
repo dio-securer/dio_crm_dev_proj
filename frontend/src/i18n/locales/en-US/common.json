@@ -356,5 +356,6 @@
     "erpApproved": "ERP approval",
     "orderAllowed": "Win / order eligibility"
   }
-}
+},
+  "workflowEditor":{"title": "Workflow", "object": "Object", "states": "States", "start": "Start state", "enabled": "Workflow on", "transitions": "Transitions", "from": "From", "to": "To", "action": "Action", "guard": "Condition", "add": "Add transition", "remove": "Remove", "diagram": "Workflow diagram (read-only)", "stage": "Check and stage", "staged": "Staged as version {{id}}", "publish": "Publish", "published": "Published version {{id}}", "rollback": "Roll back to the previous version", "rolledBack": "Rolled back to version {{id}}", "invalid": "The settings checks failed. Fix them and stage again.", "denied": "Only administrators can change workflows.", "error": "The request failed: {{code}}", "loading": "Loading...", "note": "Note", "noStates": "This object has no code group for its state field (status).", "noActions": "There are no actions to choose. Actions are made in the settings files (PR)."}
 }

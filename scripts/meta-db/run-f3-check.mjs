@@ -104,6 +104,12 @@ async function main() {
     });
     await step('hierarchy: the branch head sees it', async () => { must((await api.get(head, 'lead', lead.id)).id === lead.id, 'head cannot read it'); });
     await step('hierarchy: a salesperson outside the branch does not', () => expectCode(() => api.get(outsider, 'lead', lead.id), 404, 'RECORD_NOT_FOUND'));
+    // With the lead workflow on (F4-3), conversion runs from KEYMAN_MEETING only: move the lead there first.
+    await step('workflow: the salesperson moves the lead to first visit, then key person meeting', async () => {
+      for (const key of ['to_first_visit', 'to_keyman_meeting']) await api.action(rep, 'lead', lead.id, key, {});
+      const s = (await api.get(rep, 'lead', lead.id)).values.status;
+      must(s === 'KEYMAN_MEETING', `status is ${s}`);
+    });
     const conv = await step('conversion: the salesperson converts the lead', async () => {
       const r = await api.action(rep, 'lead', lead.id, 'convert', {});
       for (const step of ['account', 'contact', 'opportunity']) if (r.created[step]) created.push([step, r.created[step]]);
@@ -117,10 +123,10 @@ async function main() {
       return expectCode(() => api.get(outsider, 'opportunity', conv.opportunity), 404);
     });
     await step('conversion: the outsider cannot point a contact at that account (400)', () => expectCode(() => api.create(outsider, 'contact', { account: conv.account, surname: 'x' }), 400, 'INVALID_RECORD'));
-    await step('history: the lead shows NEW then CONVERTED, by the salesperson', async () => {
+    await step('history: the lead shows NEW, FIRST_VISIT, KEYMAN_MEETING, CONVERTED, by the salesperson', async () => {
       const h = await api.history(rep, 'lead', lead.id);
       const status = h.changes.filter(c => c.field === 'status');
-      must(JSON.stringify(status.map(c => c.to)) === JSON.stringify(['NEW', 'CONVERTED']), `status history ${JSON.stringify(status)}`);
+      must(JSON.stringify(status.map(c => c.to)) === JSON.stringify(['NEW', 'FIRST_VISIT', 'KEYMAN_MEETING', 'CONVERTED']), `status history ${JSON.stringify(status)}`);
       must(status.every(c => c.by === people.rep), 'changed_by is not the salesperson');
       return { changes: h.changes.length };
     });

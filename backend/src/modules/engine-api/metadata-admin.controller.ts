@@ -1,6 +1,6 @@
 // Routes of the admin work on metadata versions (F2-7). Signed-in users only; admin permission is checked by the engine.
-import { Body, Controller, HttpCode, Injectable, Param, Post, Req, UseGuards } from '@nestjs/common';
-import { AdminVersions, MetadataVersions } from '@dio-crm/engine';
+import { Body, Controller, Get, HttpCode, Injectable, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { AdminVersions, MetadataVersions, WorkflowAdmin } from '@dio-crm/engine';
 import { AuthenticatedRequest, AuthGuard } from '../../security/security';
 import { DatabaseService } from '../../database/database.service';
 import { SqlMetaVersionStore } from '../../database/crm-meta-version-store';
@@ -10,7 +10,8 @@ import { MetadataAdmin } from './metadata-admin';
 export class MetadataAdminService {
   readonly admin: MetadataAdmin;
   constructor(db: DatabaseService) {
-    this.admin = new MetadataAdmin(new AdminVersions(new MetadataVersions(new SqlMetaVersionStore(db))));
+    const versions = new MetadataVersions(new SqlMetaVersionStore(db));
+    this.admin = new MetadataAdmin(new AdminVersions(versions), new WorkflowAdmin(versions));
   }
 }
 
@@ -33,4 +34,17 @@ export class MetadataAdminController {
   @Post(':id/discard')
   @HttpCode(200)
   discard(@Req() req: AuthenticatedRequest, @Param('id') id: string) { return this.svc.admin.discard(req.authUser, id); }
+}
+
+/** F4-4: the workflow editor's routes. Staging only; publish and rollback are the version routes above. */
+@Controller('api/engine/metadata/workflows')
+@UseGuards(AuthGuard)
+export class MetadataWorkflowController {
+  constructor(private readonly svc: MetadataAdminService) {}
+
+  @Get(':object')
+  read(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Query('locale') locale: unknown) { return this.svc.admin.workflow(req.authUser, object, locale); }
+
+  @Post(':object')
+  stage(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Body() body: unknown) { return this.svc.admin.stageWorkflow(req.authUser, object, body); }
 }

@@ -86,8 +86,8 @@ test('issue order is deterministic whatever the order of the input', () => {
   assert.deepEqual(first.map(i => i.path + i.code), sorted.map(i => i.path + i.code));
 });
 
-test('every issue code has a severity, and only R09 use and D04 are warnings', () => {
+test('every issue code has a severity, and only R09 use, D04 and W04 are warnings', () => {
   const warnings = Object.entries(m.ISSUE_CODES).filter(([, v]) => v.severity === 'warning').map(([k]) => k).sort();
-  assert.deepEqual(warnings, ['D04_DEPRECATED_NEW_USE', 'R09_ALIAS_USE', 'R09_DEPRECATED_USE']);
+  assert.deepEqual(warnings, ['D04_DEPRECATED_NEW_USE', 'R09_ALIAS_USE', 'R09_DEPRECATED_USE', 'W04_WORKFLOW_UNREACHABLE']);
   assert.deepEqual(Object.keys(m.ISSUE_CODES).sort(), Object.keys(m.ISSUE_MESSAGES).sort());
 });

@@ -1,0 +1,134 @@
+{
+  "enabled": true,
+  "entity": "lead",
+  "startState": "NEW",
+  "states": [
+    "NEW",
+    "FIRST_VISIT",
+    "KEYMAN_MEETING",
+    "CONTACT_EXCLUDED",
+    "CONVERTED"
+  ],
+  "transitions": [
+    {
+      "actionKey": "to_first_visit",
+      "from": "NEW",
+      "guard": {
+        "field": "status",
+        "op": "eq",
+        "value": "NEW"
+      },
+      "to": "FIRST_VISIT"
+    },
+    {
+      "actionKey": "to_keyman_meeting",
+      "from": "FIRST_VISIT",
+      "guard": {
+        "field": "status",
+        "op": "eq",
+        "value": "FIRST_VISIT"
+      },
+      "to": "KEYMAN_MEETING"
+    },
+    {
+      "actionKey": "exclude",
+      "from": "NEW",
+      "guard": {
+        "field": "status",
+        "op": "eq",
+        "value": "NEW"
+      },
+      "to": "CONTACT_EXCLUDED"
+    },
+    {
+      "actionKey": "exclude",
+      "from": "FIRST_VISIT",
+      "guard": {
+        "field": "status",
+        "op": "eq",
+        "value": "FIRST_VISIT"
+      },
+      "to": "CONTACT_EXCLUDED"
+    },
+    {
+      "actionKey": "exclude",
+      "from": "KEYMAN_MEETING",
+      "guard": {
+        "field": "status",
+        "op": "eq",
+        "value": "KEYMAN_MEETING"
+      },
+      "to": "CONTACT_EXCLUDED"
+    },
+    {
+      "actionKey": "convert",
+      "from": "KEYMAN_MEETING",
+      "guard": {
+        "field": "status",
+        "op": "eq",
+        "value": "KEYMAN_MEETING"
+      },
+      "to": "CONVERTED"
+    },
+    {
+      "actionKey": "revert_to_new",
+      "from": "FIRST_VISIT",
+      "guard": {
+        "field": "status",
+        "op": "eq",
+        "value": "FIRST_VISIT"
+      },
+      "to": "NEW"
+    },
+    {
+      "actionKey": "revert_to_new",
+      "from": "KEYMAN_MEETING",
+      "guard": {
+        "field": "status",
+        "op": "eq",
+        "value": "KEYMAN_MEETING"
+      },
+      "to": "NEW"
+    },
+    {
+      "actionKey": "revert_to_new",
+      "from": "CONTACT_EXCLUDED",
+      "guard": {
+        "field": "status",
+        "op": "eq",
+        "value": "CONTACT_EXCLUDED"
+      },
+      "to": "NEW"
+    },
+    {
+      "actionKey": "revert_to_first_visit",
+      "from": "KEYMAN_MEETING",
+      "guard": {
+        "field": "status",
+        "op": "eq",
+        "value": "KEYMAN_MEETING"
+      },
+      "to": "FIRST_VISIT"
+    },
+    {
+      "actionKey": "revert_to_first_visit",
+      "from": "CONTACT_EXCLUDED",
+      "guard": {
+        "field": "status",
+        "op": "eq",
+        "value": "CONTACT_EXCLUDED"
+      },
+      "to": "FIRST_VISIT"
+    },
+    {
+      "actionKey": "revert_to_keyman_meeting",
+      "from": "CONTACT_EXCLUDED",
+      "guard": {
+        "field": "status",
+        "op": "eq",
+        "value": "CONTACT_EXCLUDED"
+      },
+      "to": "KEYMAN_MEETING"
+    }
+  ]
+}

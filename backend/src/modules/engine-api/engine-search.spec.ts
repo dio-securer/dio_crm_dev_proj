@@ -1,7 +1,7 @@
 // F3-4 through the automatic API on the SQLite fake: free-text search and status counts, under row access and
 // field permissions (a hidden field is never searched or counted). Synthetic company -1 only.
 import type { PermissionGrants } from '@dio-crm/engine';
-import { LEAD, caller, engineFixture } from '../../../test/support/engine-fixture';
+import { LEAD, caller, engineFixture, leadWorkflowOff, readMetadata } from '../../../test/support/engine-fixture';
 import { countStatement, likeOf } from '../../database/crm-obj-sql';
 
 const CO = -1;
@@ -11,7 +11,7 @@ const hidePhone: PermissionGrants = { sets: [{ key: 's', objects: { lead: { read
   restrictions: [{ key: 'pii', fields: { lead: { phone: { read: true }, status: { read: true } } } }] };
 
 async function seeded() {
-  const fx = await engineFixture();
+  const fx = await engineFixture(leadWorkflowOff(readMetadata()));
   await fx.api.create(as('a'), 'lead', { ...LEAD, hospital_name: 'Seoul 100% Clinic', phone: '010-1' });
   await fx.api.create(as('a'), 'lead', { ...LEAD, hospital_name: 'Busan_Care', status: 'CONTACT_EXCLUDED', phone: '010-2' });
   await fx.api.create(as('a'), 'lead', { ...LEAD, hospital_name: 'Seoul Dental', phone: 'secret-77' });

@@ -56,8 +56,10 @@ function lead() {
       { key: 'hot', labelKey: L('lead.view.hot'), columns: ['name', 'hot'], filter: { op: 'eq', field: 'hot', value: true }, sort: [], pageSize: 20, shared: false },
     ] },
     actions: { entity: 'lead', actions: [
-      { key: 'qualify', labelKey: L('lead.action.qualify'), featureKey: 'lead', permission: 'account.update', condition: { op: 'eq', field: 'status', value: 'WORKING' }, confirmKey: L('lead.action.qualify.confirm'), enabled: true },
-      { key: 'start', labelKey: L('lead.action.start'), featureKey: 'lead', permission: 'account.update', condition: always(), confirmKey: L('lead.action.start.confirm'), enabled: true },
+      { key: 'qualify', labelKey: L('lead.action.qualify'), featureKey: 'lead', permission: 'account.update', condition: { op: 'eq', field: 'status', value: 'WORKING' }, confirmKey: L('lead.action.qualify.confirm'), enabled: true,
+        steps: [{ kind: 'update-self', key: 'done', values: { status: { from: 'value', value: 'QUALIFIED' } } }] },
+      { key: 'start', labelKey: L('lead.action.start'), featureKey: 'lead', permission: 'account.update', condition: always(), confirmKey: L('lead.action.start.confirm'), enabled: true,
+        steps: [{ kind: 'update-self', key: 'done', values: { status: { from: 'value', value: 'WORKING' } } }] },
     ] },
     rules: { entity: 'lead', rules: [
       { id: 'need_phone', trigger: 'SAVE', condition: { op: 'eq', field: 'status', value: 'WORKING' }, effects: [{ target: 'phone', required: true }, { target: 'qualify', actionEnabled: true }], errorKey: L('lead.rule.need_phone') },

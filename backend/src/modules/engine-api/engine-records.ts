@@ -3,7 +3,7 @@
 // Closed by default: no rules means no rows and no create; a row outside the actor's access is "not found".
 import type { OrgChart } from '@dio-crm/engine';
 import type { RecordChange } from '../../database/crm-record-changes';
-import { runEngineAction } from './engine-actions';
+import { availableEngineActions, runEngineAction } from './engine-actions';
 import { readHistory } from './engine-history';
 import { createRecord, updateRecord } from './engine-writes';
 import { accessPredicate, buildUiModel, canObject, fieldAccessOf, isUiLocale, matchesPredicate, readableValues, uiForActor, secureActor, viewReadable } from '@dio-crm/engine';
@@ -189,6 +189,11 @@ export class EngineRecords {
   /** Runs an engine action on a record (F3-6): every step in one transaction, or nothing. */
   async action(caller: Caller, objectKey: string, rawId: string, actionKey: string, body: unknown) {
     return runEngineAction(this, caller, objectKey, idOf(rawId), actionKey, body);
+  }
+
+  /** The engine actions the caller may run on the record in its current state (F4-4). */
+  async available(caller: Caller, objectKey: string, rawId: string) {
+    return availableEngineActions(this, caller, objectKey, idOf(rawId));
   }
 
   create(caller: Caller, objectKey: string, body: unknown): Promise<StoredRecord> {

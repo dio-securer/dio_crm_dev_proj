@@ -155,6 +155,98 @@
           }
         }
       ]
+    },
+    {
+      "condition": {
+        "field": "status",
+        "op": "eq",
+        "value": "NEW"
+      },
+      "confirmKey": "lead.action.status_confirm",
+      "enabled": true,
+      "featureKey": "lead_workflow",
+      "key": "to_first_visit",
+      "labelKey": "lead.action.to_first_visit",
+      "permission": "lead.status.change",
+      "steps": [
+        {
+          "key": "done",
+          "kind": "update-self",
+          "values": {
+            "status": {
+              "from": "value",
+              "value": "FIRST_VISIT"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "condition": {
+        "field": "status",
+        "op": "eq",
+        "value": "FIRST_VISIT"
+      },
+      "confirmKey": "lead.action.status_confirm",
+      "enabled": true,
+      "featureKey": "lead_workflow",
+      "key": "to_keyman_meeting",
+      "labelKey": "lead.action.to_keyman_meeting",
+      "permission": "lead.status.change",
+      "steps": [
+        {
+          "key": "done",
+          "kind": "update-self",
+          "values": {
+            "status": {
+              "from": "value",
+              "value": "KEYMAN_MEETING"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "condition": {
+        "field": "status",
+        "op": "in",
+        "value": [
+          "NEW",
+          "FIRST_VISIT",
+          "KEYMAN_MEETING"
+        ]
+      },
+      "confirmKey": "lead.action.exclude_confirm",
+      "enabled": true,
+      "featureKey": "lead_workflow",
+      "inputs": [
+        {
+          "key": "reason",
+          "labelKey": "lead.action.input.reason",
+          "maxLength": 500,
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "key": "exclude",
+      "labelKey": "lead.action.exclude",
+      "permission": "lead.status.change",
+      "steps": [
+        {
+          "key": "done",
+          "kind": "update-self",
+          "values": {
+            "exclusion_reason": {
+              "from": "input",
+              "input": "reason"
+            },
+            "status": {
+              "from": "value",
+              "value": "CONTACT_EXCLUDED"
+            }
+          }
+        }
+      ]
     }
   ],
   "entity": "lead"
