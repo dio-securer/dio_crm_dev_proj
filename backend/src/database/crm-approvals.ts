@@ -11,7 +11,7 @@ import { dateTimeParam } from './sql-params';
 const REQUEST = 'crm_approval_request', STEP = 'crm_approval_step';
 export const CRM_APPROVAL_SCHEMA = [
   `IF OBJECT_ID(N'dbo.${REQUEST}', N'U') IS NULL
-CREATE TABLE dbo.[${REQUEST}] ([id] BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT [pk_${REQUEST}] PRIMARY KEY, [company_id] BIGINT NOT NULL, [object_key] NVARCHAR(100) NOT NULL, [record_table] NVARCHAR(128) NOT NULL, [record_id] BIGINT NOT NULL, [action_key] NVARCHAR(100) NOT NULL, [from_state] NVARCHAR(100) NULL, [to_state] NVARCHAR(100) NULL, [inputs_json] NVARCHAR(MAX) NOT NULL, [policy_id] NVARCHAR(100) NOT NULL, [route_json] NVARCHAR(MAX) NOT NULL, [requester] NVARCHAR(100) NOT NULL, [requester_roles_json] NVARCHAR(MAX) NOT NULL, [version_id] BIGINT NOT NULL, [status] NVARCHAR(20) NOT NULL, [current_step] INT NOT NULL, [requested_at] DATETIME2(3) NOT NULL, [closed_at] DATETIME2(3) NULL, [closed_by] NVARCHAR(100) NULL)`,
+CREATE TABLE dbo.[${REQUEST}] ([id] BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT [pk_${REQUEST}] PRIMARY KEY, [company_id] BIGINT NOT NULL, [object_key] NVARCHAR(100) NOT NULL, [record_table] NVARCHAR(128) NOT NULL, [record_id] BIGINT NOT NULL, [action_key] NVARCHAR(100) NOT NULL, [from_state] NVARCHAR(100) NULL, [to_state] NVARCHAR(100) NULL, [inputs_json] NVARCHAR(MAX) NOT NULL, [policy_id] NVARCHAR(100) NOT NULL, [route_json] NVARCHAR(MAX) NOT NULL, [requester] NVARCHAR(100) NOT NULL, [requester_roles_json] NVARCHAR(MAX) NOT NULL, [requester_token_json] NVARCHAR(MAX) NULL, [version_id] BIGINT NOT NULL, [status] NVARCHAR(20) NOT NULL, [current_step] INT NOT NULL, [requested_at] DATETIME2(3) NOT NULL, [closed_at] DATETIME2(3) NULL, [closed_by] NVARCHAR(100) NULL)`,
   `IF OBJECT_ID(N'dbo.${STEP}', N'U') IS NULL
 CREATE TABLE dbo.[${STEP}] ([id] BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT [pk_${STEP}] PRIMARY KEY, [company_id] BIGINT NOT NULL, [request_id] BIGINT NOT NULL, [step_no] INT NOT NULL, [step_key] NVARCHAR(100) NOT NULL, [approver] NVARCHAR(100) NOT NULL, [status] NVARCHAR(20) NOT NULL, [decided_at] DATETIME2(3) NULL, [comment] NVARCHAR(500) NULL)`,
   `IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'ix_${REQUEST}_record' AND object_id = OBJECT_ID(N'dbo.${REQUEST}'))
@@ -22,10 +22,24 @@ CREATE INDEX [ix_${REQUEST}_requester] ON dbo.[${REQUEST}] ([company_id], [reque
 CREATE INDEX [ix_${STEP}_approver] ON dbo.[${STEP}] ([company_id], [approver], [status])`,
 ];
 
-/** What a new request stores: the action as asked, the route with its approvers fixed now, and who asked with which roles. */
+/**
+ * Columns added after F5-2 made the table (it may already exist in a database): each is added once, NULL for the old rows.
+ * An old row without a token is read as an empty token (no permissions, no units), so its last approval fails closed.
+ */
+export const CRM_APPROVAL_MIGRATIONS = [
+  `IF COL_LENGTH(N'dbo.${REQUEST}', N'requester_token_json') IS NULL
+ALTER TABLE dbo.[${REQUEST}] ADD [requester_token_json] NVARCHAR(MAX) NULL`,
+];
+
+/**
+ * What a new request stores: the action as asked, the route with its approvers fixed now, and who asked with which roles.
+ * `requesterToken` keeps the rest of the requester's token the engine reads (id as spelled, permissions, units), so the last approval
+ * runs the transition as the requester was then; grants and the org chart are taken from the settings published then.
+ */
 export interface NewApprovalRequest {
   objectKey: string; recordTable: string; recordId: number; actionKey: string; fromState: string | null; toState: string | null;
-  inputs: Record<string, RecordValue>; policyId: string; route: unknown; requesterRoles: readonly string[]; versionId: number;
+  inputs: Record<string, RecordValue>; policyId: string; route: unknown; requesterRoles: readonly string[];
+  requesterToken: { userId: string; permissions: string[]; unitIds: string[] }; versionId: number;
   state: ApprovalState;
 }
 export interface StoredApproval extends Omit<NewApprovalRequest, 'state' | 'requesterRoles'> {
@@ -54,14 +68,14 @@ export interface ApprovalTx {
 type Row = Record<string, unknown>;
 const at = (v: unknown) => (v === null || v === undefined ? undefined : (v instanceof Date ? v : new Date(String(v))).toISOString());
 const json = (v: unknown) => JSON.stringify(v ?? null);
-const COLUMNS = '[id], [object_key], [record_table], [record_id], [action_key], [from_state], [to_state], [inputs_json], [policy_id], [route_json], [requester], [requester_roles_json], [version_id], [status], [current_step], [requested_at], [closed_at], [closed_by]';
+const COLUMNS = '[id], [object_key], [record_table], [record_id], [action_key], [from_state], [to_state], [inputs_json], [policy_id], [route_json], [requester], [requester_roles_json], [requester_token_json], [version_id], [status], [current_step], [requested_at], [closed_at], [closed_by]';
 
 function requestOf(r: Row, steps: ApprovalStep[]): StoredApproval {
   return {
     id: String(r.id), objectKey: String(r.object_key), recordTable: String(r.record_table), recordId: Number(r.record_id), actionKey: String(r.action_key),
     fromState: r.from_state === null ? null : String(r.from_state), toState: r.to_state === null ? null : String(r.to_state),
     inputs: JSON.parse(String(r.inputs_json)), policyId: String(r.policy_id), route: JSON.parse(String(r.route_json)), requester: String(r.requester),
-    requesterRoles: JSON.parse(String(r.requester_roles_json)), versionId: Number(r.version_id), status: String(r.status) as RequestStatus,
+    requesterRoles: JSON.parse(String(r.requester_roles_json)), requesterToken: r.requester_token_json === null || r.requester_token_json === undefined ? { userId: String(r.requester), permissions: [], unitIds: [] } : JSON.parse(String(r.requester_token_json)), versionId: Number(r.version_id), status: String(r.status) as RequestStatus,
     currentStep: Number(r.current_step), requestedAt: at(r.requested_at)!,
     ...(r.closed_at !== null && r.closed_at !== undefined ? { closedAt: at(r.closed_at) } : {}),
     ...(r.closed_by !== null && r.closed_by !== undefined ? { closedBy: String(r.closed_by) } : {}), steps,
@@ -75,7 +89,7 @@ const stepOf = (r: Row): ApprovalStep => ({
 
 export function approvalTx(query: MetaQuery, now: Date): ApprovalTx {
   let ready = false;
-  const ensure = async () => { if (ready) return; for (const s of CRM_APPROVAL_SCHEMA) await query(s); ready = true; };
+  const ensure = async () => { if (ready) return; for (const s of [...CRM_APPROVAL_SCHEMA, ...CRM_APPROVAL_MIGRATIONS]) await query(s); ready = true; };
   const withSteps = async (scope: RecordScope, rows: Row[]): Promise<StoredApproval[]> => {
     const out: StoredApproval[] = [];
     for (const r of rows) {
@@ -96,9 +110,9 @@ export function approvalTx(query: MetaQuery, now: Date): ApprovalTx {
   return {
     async create(scope, r) {
       await ensure();
-      const id = Number((await query(`INSERT INTO dbo.[${REQUEST}] ([company_id], [object_key], [record_table], [record_id], [action_key], [from_state], [to_state], [inputs_json], [policy_id], [route_json], [requester], [requester_roles_json], [version_id], [status], [current_step], [requested_at]) OUTPUT INSERTED.[id] VALUES (@company, @object, @table, @record, @action, @from, @to, @inputs, @policy, @route, @requester, @roles, @version, @status, @step, @at)`,
+      const id = Number((await query(`INSERT INTO dbo.[${REQUEST}] ([company_id], [object_key], [record_table], [record_id], [action_key], [from_state], [to_state], [inputs_json], [policy_id], [route_json], [requester], [requester_roles_json], [requester_token_json], [version_id], [status], [current_step], [requested_at]) OUTPUT INSERTED.[id] VALUES (@company, @object, @table, @record, @action, @from, @to, @inputs, @policy, @route, @requester, @roles, @token, @version, @status, @step, @at)`,
         { company: scope.companyId, object: r.objectKey, table: r.recordTable, record: r.recordId, action: r.actionKey, from: r.fromState, to: r.toState, inputs: json(r.inputs), policy: r.policyId,
-          route: json(r.route), requester: userKey(r.state.requester), roles: json([...r.requesterRoles]), version: r.versionId, status: r.state.status, step: r.state.currentStep, at: dateTimeParam(now) })).recordset[0].id);
+          route: json(r.route), requester: userKey(r.state.requester), roles: json([...r.requesterRoles]), token: json(r.requesterToken), version: r.versionId, status: r.state.status, step: r.state.currentStep, at: dateTimeParam(now) })).recordset[0].id);
       for (const s of r.state.steps) await insertStep(scope, id, s);
       return (await one(scope, id, false))!;
     },

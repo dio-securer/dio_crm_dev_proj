@@ -77,8 +77,8 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 
 - 정책은 `actionKeys` 의 동작을 실행할 때 조건(`condition`)이 맞으면 고른다. 둘 이상 맞으면 `priority` 가 큰 것이 이긴다. 맞는 정책이 없으면 결재 없이 바로 실행한다. "언제나"는 `not isEmpty status` 처럼 적는다.
 - F5 가 받는 값: 단계는 `SEQUENTIAL`, 단계마다 결재자 하나, 종류 `ORG_HEAD`, 키 `requester`(기안자 조직의 조직장) 또는 `next`(앞 단계 결재자 조직의 위 조직장), `dueBusinessDays` 0, `alternateMembershipId` 없음. 그 밖은 B03 이다(`ROLE`·`MEMBERSHIP` 포함).
-- 검사: 켜진 흐름의 전이에 붙지 않은 동작(B01), 없는 결재선(B02), 받지 않는 값(B03), 한 동작에 붙은 두 정책의 같은 우선순위(B04), 첫 단계(가장 작은 `order`) 결재자가 `requester` 가 아님(B05). 없는 동작은 R07, 조건의 필드·비교는 R02·R10, 겹치는 정책 id·결재선 key·단계 id·order 는 R08 이다.
-- 결재가 붙어 있던 (개체, 동작)에서 정책이 빠지거나 그 정책의 조건이 바뀌면 `diffBundles` 의 D09_APPROVAL_REMOVED 오류다(넓히기). `wideningOf` 는 `{ file: "metadata/objects/<개체>/approval.json", to: { kind: "approval-removed", action, policy } }` 를 내준다. 결재를 새로 붙이는 것은 좁히기라 통과한다. 가드 P6 는 아직 D09 선언을 만들지 않는다(`scripts/guard` 변경이 필요하다).
+- 검사: 켜진 흐름의 전이에 붙지 않은 동작(B01), 없는 결재선(B02), 받지 않는 값(B03), 한 동작에 붙은 두 정책의 같은 우선순위(B04), 첫 단계(가장 작은 `order`) 결재자가 `requester` 가 아니거나 둘째 단계부터 `next` 가 아님(B05). 없는 동작은 R07, 조건의 필드·비교는 R02·R10, 겹치는 정책 id·결재선 key·단계 id·order 는 R08 이다.
+- 결재가 붙어 있던 (개체, 동작)에서 정책이 빠지거나 그 정책의 조건이나 결재선(키, 단계)이 바뀌면 `diffBundles` 의 D09_APPROVAL_REMOVED 오류다(넓히기). `wideningOf` 는 `{ file: "metadata/objects/<개체>/approval.json", to: { kind: "approval-removed", action, policy } }` 를 내준다. 결재를 새로 붙이는 것은 좁히기라 통과한다. 가드 P6 는 아직 D09 선언을 만들지 않는다(`scripts/guard` 변경이 필요하다).
 - 덮어쓰기 대상이 아니다. 파일이 없으면 아무것도 바뀌지 않는다.
 
 ## 알림 (F5)
@@ -128,7 +128,7 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 | `B02_APPROVAL_UNKNOWN_ROUTE` | error | `validateBundle` | 결재 정책 "{policy}" 의 결재선 "{route}" 이(가) routes 에 없습니다. |
 | `B03_APPROVAL_UNSUPPORTED` | error | `validateBundle` | 결재 설정의 "{field}" 값 "{value}" 은(는) 아직 쓸 수 없습니다. 단계는 SEQUENTIAL, 결재자는 ORG_HEAD 하나(requester 또는 next), 기한 0, 대결재자 없음만 됩니다. |
 | `B04_APPROVAL_PRIORITY_TIE` | error | `validateBundle` | 동작 "{action}" 에 붙은 결재 정책 "{policy}" 와 "{other}" 의 우선순위가 같습니다. 어느 것이 이길지 정해지도록 priority 를 다르게 적으세요. |
-| `B05_APPROVAL_FIRST_STEP` | error | `validateBundle` | 결재선 "{route}" 의 첫 단계 결재자는 requester(기안자 조직의 조직장)여야 합니다. |
+| `B05_APPROVAL_FIRST_STEP` | error | `validateBundle` | 결재선 "{route}" 의 첫 단계 결재자는 requester(기안자 조직의 조직장)여야 하고, 둘째 단계부터는 next 여야 합니다. |
 | `D01_REMOVED_WITHOUT_DEPRECATION` | error | `diffBundles` | {kind} "{key}" 이(가) 폐기 예정 표시 없이 사라졌습니다. |
 | `D02_RENAMED_WITHOUT_ALIAS` | error | `diffBundles` | {kind} "{key}" 의 이름이 "{to}" 로 바뀐 것 같지만 옛 이름(alias)이 없습니다. |
 | `D03_TYPE_CHANGED` | error | `diffBundles` | 필드 "{key}" 의 형식이 {from} 에서 {to} 로 바뀌었습니다. 허용된 넓힘이 아닙니다. |
@@ -137,7 +137,7 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 | `D06_ALIAS_MERGES_FIELDS` | error | `diffBundles` | 필드 "{key}" 의 이름과 옛 이름(alias)이 전에 있던 서로 다른 필드 둘 이상을 가리킵니다. 한 필드는 전의 필드 하나만 이어받을 수 있습니다. |
 | `D07_ORG_WIDENED` | error | `diffBundles` | 조직도에서 사용자 "{user}" 이(가) 전에는 못 보던 사람({gained})의 기록을 보게 됩니다. 권한을 넓히는 변경은 따로 승인받아야 합니다. |
 | `D08_GRANT_WIDENED` | error | `diffBundles` | 역할 "{role}" 이(가) 전에는 못 하던 일({gained})을 할 수 있게 됩니다. 권한을 넓히는 변경은 따로 승인받아야 합니다. |
-| `D09_APPROVAL_REMOVED` | error | `diffBundles` | 개체 "{entity}" 의 동작 "{action}" 에 붙어 있던 결재 정책 "{policy}" 이(가) 빠지거나 조건이 바뀌었습니다. 결재 없이 할 수 있게 되므로 따로 승인받아야 합니다. |
+| `D09_APPROVAL_REMOVED` | error | `diffBundles` | 개체 "{entity}" 의 동작 "{action}" 에 붙어 있던 결재 정책 "{policy}" 이(가) 빠지거나 조건·결재선이 바뀌었습니다. 결재 없이 할 수 있게 되므로 따로 승인받아야 합니다. |
 | `F01_UNKNOWN_FILE` | error | `bundleFromFiles` | 알 수 없는 파일입니다. 정해진 자리에 있는 파일만 읽습니다. |
 | `F02_MISPLACED_FILE` | error | `bundleFromFiles` | 파일 자리와 내용이 맞지 않습니다: {detail} |
 | `F03_INVALID_JSON` | error | `bundleFromFiles` | JSON 으로 읽을 수 없습니다. |

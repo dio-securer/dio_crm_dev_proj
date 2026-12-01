@@ -27,9 +27,11 @@ function checkRoutes(ctx: Context, ap: ObjectApproval, base: string) {
     checkUnique(ctx, r.steps.map((s, j) => ({ name: String(s.order), path: `${rp}/steps${at(s.id, j)}/order` })), KIND_LABELS.approvalStepOrder);
     r.steps.forEach((s, j) => checkStep(ctx, s, `${rp}/steps${at(s.id, j)}`));
     // The first step (smallest order) must resolve from the requester; `next` needs a step before it.
-    const first = [...r.steps].sort((a, b) => a.order - b.order)[0];
-    const j = r.steps.indexOf(first);
-    if (first.approvers.some(a => a.key !== 'requester')) ctx.add('B05_APPROVAL_FIRST_STEP', `${rp}/steps${at(first.id, j)}/approvers`, { route: r.key });
+    // A later step must be `next`: `requester` there would name the first step's approver again and fail at run time.
+    [...r.steps].sort((a, b) => a.order - b.order).forEach((step, n) => {
+      const want = n === 0 ? 'requester' : 'next', j = r.steps.indexOf(step);
+      if (step.approvers.some(a => a.key !== want)) ctx.add('B05_APPROVAL_FIRST_STEP', `${rp}/steps${at(step.id, j)}/approvers`, { route: r.key });
+    });
   });
 }
 

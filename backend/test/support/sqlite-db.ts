@@ -46,7 +46,7 @@ export function sqliteDb() {
     m = /^IF COL_LENGTH\(N'dbo\.(\w+)', N'(\w+)'\) IS NULL\nALTER TABLE dbo\.\[(\w+)\] ADD \[(\w+)\] ([A-Z0-9(),]+) NULL$/.exec(text);
     if (m) {
       if (m[1] !== m[3] || m[2] !== m[4]) throw new Error('fake: guard and column differ');
-      if (!columns(m[1]).some(c => c.name === m![2])) db.exec(`ALTER TABLE [${m[1]}] ADD COLUMN [${m[2]}] ${m[5]}`);
+      if (!columns(m[1]).some(c => c.name === m![2])) db.exec(`ALTER TABLE [${m[1]}] ADD COLUMN [${m[2]}] ${m[5].replace('NVARCHAR(MAX)', 'TEXT')}`);
       return { recordset: [] };
     }
     m = /^IF COL_LENGTH\(N'dbo\.(\w+)', N'(\w+)'\) IS NOT NULL\nALTER TABLE dbo\.\[(\w+)\] ALTER COLUMN \[(\w+)\] ([A-Z0-9(),]+) NULL$/.exec(text);

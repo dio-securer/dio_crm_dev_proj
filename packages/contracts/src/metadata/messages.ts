@@ -9,7 +9,7 @@ export const ISSUE_MESSAGES = {
   B02_APPROVAL_UNKNOWN_ROUTE: '결재 정책 "{policy}" 의 결재선 "{route}" 이(가) routes 에 없습니다.',
   B03_APPROVAL_UNSUPPORTED: '결재 설정의 "{field}" 값 "{value}" 은(는) 아직 쓸 수 없습니다. 단계는 SEQUENTIAL, 결재자는 ORG_HEAD 하나(requester 또는 next), 기한 0, 대결재자 없음만 됩니다.',
   B04_APPROVAL_PRIORITY_TIE: '동작 "{action}" 에 붙은 결재 정책 "{policy}" 와 "{other}" 의 우선순위가 같습니다. 어느 것이 이길지 정해지도록 priority 를 다르게 적으세요.',
-  B05_APPROVAL_FIRST_STEP: '결재선 "{route}" 의 첫 단계 결재자는 requester(기안자 조직의 조직장)여야 합니다.',
+  B05_APPROVAL_FIRST_STEP: '결재선 "{route}" 의 첫 단계 결재자는 requester(기안자 조직의 조직장)여야 하고, 둘째 단계부터는 next 여야 합니다.',
   N01_NOTIFICATION_UNKNOWN_EVENT: '알림 사건 "{event}" 이(가) 없습니다. 쓸 수 있는 사건: {known}.',
   N02_NOTIFICATION_RECIPIENT: '알림 사건 "{event}" 의 받는 사람은 "{expected}" 이어야 합니다(지금: "{recipient}").',
   N03_NOTIFICATION_UNSUPPORTED: '알림 설정을 쓸 수 없습니다: {detail}',
@@ -71,7 +71,7 @@ export const ISSUE_MESSAGES = {
   D06_ALIAS_MERGES_FIELDS: '필드 "{key}" 의 이름과 옛 이름(alias)이 전에 있던 서로 다른 필드 둘 이상을 가리킵니다. 한 필드는 전의 필드 하나만 이어받을 수 있습니다.',
   D07_ORG_WIDENED: '조직도에서 사용자 "{user}" 이(가) 전에는 못 보던 사람({gained})의 기록을 보게 됩니다. 권한을 넓히는 변경은 따로 승인받아야 합니다.',
   D08_GRANT_WIDENED: '역할 "{role}" 이(가) 전에는 못 하던 일({gained})을 할 수 있게 됩니다. 권한을 넓히는 변경은 따로 승인받아야 합니다.',
-  D09_APPROVAL_REMOVED: '개체 "{entity}" 의 동작 "{action}" 에 붙어 있던 결재 정책 "{policy}" 이(가) 빠지거나 조건이 바뀌었습니다. 결재 없이 할 수 있게 되므로 따로 승인받아야 합니다.',
+  D09_APPROVAL_REMOVED: '개체 "{entity}" 의 동작 "{action}" 에 붙어 있던 결재 정책 "{policy}" 이(가) 빠지거나 조건·결재선이 바뀌었습니다. 결재 없이 할 수 있게 되므로 따로 승인받아야 합니다.',
 } as const;
 
 /** Names of the kinds of things a message can talk about (the {kind} parameter). */

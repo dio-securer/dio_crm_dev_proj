@@ -31,6 +31,17 @@ test('changing the condition of a policy is D09, renaming the policy too', () =>
   assert.equal(d09(withApproval(), withApproval(ap => { ap.policies[0].id = 'gate2'; })).length, 2);
 });
 
+test('any change of the route of an approved action is D09: another key, a step removed or changed', () => {
+  const two = ap => { ap.routes[0].steps.push({ id: 'two', order: 2, mode: 'SEQUENTIAL', approvers: [{ type: 'ORG_HEAD', key: 'next' }], dueBusinessDays: 0 }); };
+  const other = ap => { ap.routes.push({ ...structuredClone(ap.routes[0]), key: 'other' }); ap.policies[0].routeKey = 'other'; };
+  assert.equal(d09(withApproval(two), withApproval()).length, 2);
+  assert.equal(d09(withApproval(), withApproval(other)).length, 2);
+  assert.equal(d09(withApproval(two), withApproval(ap => { two(ap); ap.routes[0].steps[1].order = 3; })).length, 2);
+  // A route no approved action uses may change freely; the same route passes.
+  assert.deepEqual(d09(withApproval(ap => { ap.routes.push({ ...structuredClone(ap.routes[0]), key: 'spare' }); }), withApproval()), []);
+  assert.deepEqual(d09(withApproval(two), withApproval(two)), []);
+});
+
 test('the widening is named as approval.json with the action and the policy, and a publish can take it back', () => {
   const head = variant(() => {});
   const [w] = d09(withApproval(), head).map(i => m.wideningOf(i, head));

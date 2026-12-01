@@ -41,13 +41,16 @@ function diffKeyed(baseKeys: string[], headKeys: string[], label: string, isDepr
 
 /**
  * D09 (F5-1, owner decision 3): an action that had an approval policy in the base no longer has it, or the policy's condition
- * changed. Either lets more people do the action without approval, so it is a widening (like D05, D07, D08). Adding is fine.
+ * or its route changed (another route key, steps removed or changed). Any of these may let the action pass with less approval,
+ * so it is a widening (like D05, D07, D08). Adding a policy, or an action to a policy, is fine.
  */
 function diffApproval(base: ObjectBundle, head: ObjectBundle, path: string, out: Issue[]) {
   const entity = head.object.key;
+  const routeOf = (ob: ObjectBundle, key: string) => canonicalJson(ob.approval?.routes.find(r => r.key === key) ?? null);
   for (const p of base.approval?.policies ?? []) {
     const now = head.approval?.policies.find(x => x.id === p.id);
-    const same = !!now && canonicalJson(now.condition) === canonicalJson(p.condition);
+    const same = !!now && canonicalJson(now.condition) === canonicalJson(p.condition) && now.routeKey === p.routeKey
+      && routeOf(head, now.routeKey) === routeOf(base, p.routeKey);
     for (const action of p.actionKeys) {
       if (same && now!.actionKeys.includes(action)) continue;
       const params = { entity, action, policy: p.id };

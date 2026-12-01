@@ -101,6 +101,9 @@ test('B05 the first step must take the head of the requester', () => {
   // The first step is the one with the smallest order, not the first in the list.
   const later = withApproval(ap => { ap.routes[0].steps.unshift({ id: 'two', order: 2, mode: 'SEQUENTIAL', approvers: [{ type: 'ORG_HEAD', key: 'next' }], dueBusinessDays: 0 }); });
   expectClean(later);
+  // A later step must take `next`: `requester` again would name the same approver twice and fail when it runs.
+  expectIssue(withApproval(ap => { ap.routes[0].steps.push({ id: 'two', order: 2, mode: 'SEQUENTIAL', approvers: [{ type: 'ORG_HEAD', key: 'requester' }], dueBusinessDays: 0 }); }),
+    'B05_APPROVAL_FIRST_STEP', `${A}/routes[head]/steps[two]/approvers`);
 });
 
 test('no approval file changes nothing', () => {
