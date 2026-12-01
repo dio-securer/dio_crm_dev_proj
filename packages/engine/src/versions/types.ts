@@ -1,5 +1,6 @@
 // Metadata versions (F2-3): records, the storage port and the errors. No IO here; adapters implement the port.
 import type { Issue, MetadataFile, Widening } from '@dio-crm/contracts/metadata';
+import type { RuleIssue } from '../rules/check';
 
 export type VersionStatus = 'staging' | 'published' | 'superseded' | 'rolled_back' | 'discarded';
 export type VersionAction = 'stage' | 'publish' | 'supersede' | 'rollback' | 'restore' | 'discard';
@@ -38,8 +39,8 @@ export interface VersionTx {
 }
 export interface VersionStore { transaction<T>(work: (tx: VersionTx) => Promise<T>): Promise<T> }
 
-export type VersionErrorCode = 'NOT_FOUND' | 'BAD_STATE' | 'INVALID_METADATA' | 'INCOMPATIBLE' | 'NO_PREVIOUS' | 'NO_PUBLISHED' | 'FORBIDDEN' | 'BAD_ACKNOWLEDGEMENT' | 'STALE_BASE' | 'SCREEN_EDIT_NOT_ALLOWED';
+export type VersionErrorCode = 'NOT_FOUND' | 'BAD_STATE' | 'INVALID_METADATA' | 'INCOMPATIBLE' | 'NO_PREVIOUS' | 'NO_PUBLISHED' | 'FORBIDDEN' | 'BAD_ACKNOWLEDGEMENT' | 'STALE_BASE' | 'SCREEN_EDIT_NOT_ALLOWED' | 'RULE_EDIT_NOT_ALLOWED';
 export class VersionError extends Error {
   /** `widenings`: with INCOMPATIBLE, the widenings nobody acknowledged; with BAD_ACKNOWLEDGEMENT, the entries that match nothing. */
-  constructor(readonly code: VersionErrorCode, readonly issues: Issue[] = [], readonly widenings: Widening[] = []) { super(code); this.name = 'VersionError'; }
+  constructor(readonly code: VersionErrorCode, readonly issues: (Issue | RuleIssue)[] = [], readonly widenings: Widening[] = []) { super(code); this.name = 'VersionError'; }
 }

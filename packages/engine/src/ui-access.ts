@@ -47,6 +47,10 @@ export function restrictUiModel(ui: UiModel, grants: PermissionGrants | undefine
     listViews: ui.listViews.filter(v => viewReadable(model, objectKey, v.key, access)).map(v => ({ ...v, columns: v.columns.filter(readable) })),
     related: ui.related.filter(r => canObject(grants, r.object, 'read') && fieldAccessOf(grants, r.object)!(r.field).read),
     actions: ui.actions.filter(a => canAction(grants, a.permission)),
+    // F7: a rule whose condition reads an unreadable field is not sent (its effect would reveal the value); effects on
+    // unreadable fields are dropped. The server enforces every rule whatever the screen got.
+    rules: ui.rules?.filter(r => filterFields(model, objectKey, r.condition).every(readable))
+      .map(r => ({ ...r, effects: r.effects.filter(e => e.effect === 'actionOff' || readable(e.target)) })),
   };
 }
 

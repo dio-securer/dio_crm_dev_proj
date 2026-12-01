@@ -1,0 +1,51 @@
+{
+  "entity": "lead",
+  "rules": [
+    {
+      "id": "converted_lock",
+      "trigger": "DISPLAY",
+      "condition": {
+        "op": "eq",
+        "field": "status",
+        "value": "CONVERTED"
+      },
+      "effects": [
+        {
+          "target": "hospital_name",
+          "readOnly": true
+        },
+        {
+          "target": "business_no",
+          "readOnly": true
+        },
+        {
+          "target": "phone",
+          "readOnly": true
+        },
+        {
+          "target": "address",
+          "readOnly": true
+        }
+      ],
+      "errorKey": "lead.rule.converted_lock"
+    },
+    {
+      "id": "keyman_mobile",
+      "trigger": "DISPLAY",
+      "condition": {
+        "op": "not",
+        "arg": {
+          "op": "isEmpty",
+          "field": "keyman_surname"
+        }
+      },
+      "effects": [
+        {
+          "target": "keyman_mobile",
+          "required": true
+        }
+      ],
+      "errorKey": "lead.rule.keyman_mobile"
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 // loadRuntimeModel: metadata file contents -> a validated, read-only model. No IO: the caller passes the files (G07).
 import { bundleFromFiles, validateBundle } from '@dio-crm/contracts/metadata';
 import type { FieldDef, Issue, MetadataBundle, MetadataFile, ObjectBundle, RowAccessRule } from '@dio-crm/contracts/metadata';
+import { checkRules } from './rules/check';
+import type { RuleIssue } from './rules/check';
 
 export interface CodeValue { code: string; labelKey: string; active: boolean; order: number }
 
@@ -17,12 +19,16 @@ export interface RuntimeModel {
   rowAccess(objectKey: string): RowAccessRule[];
 }
 
-export interface RuntimeLoad { model?: RuntimeModel; issues: Issue[] }
+/** A load problem: a metamodel issue (contracts) or one of the engine's own rule checks (F7, E01-E04). */
+export type LoadIssue = Issue | RuleIssue;
+export interface RuntimeLoad { model?: RuntimeModel; issues: LoadIssue[] }
 
 export function loadRuntimeModel(files: MetadataFile[]): RuntimeLoad {
   const loaded = bundleFromFiles(files);
-  const issues = [...loaded.issues];
+  const issues: LoadIssue[] = [...loaded.issues];
   if (loaded.bundle) issues.push(...validateBundle(loaded.bundle));
+  // The engine's rule checks only once the bundle itself is sound (their names are known to exist).
+  if (loaded.bundle && !issues.some(i => i.severity === 'error')) issues.push(...checkRules(loaded.bundle));
   if (!loaded.bundle || issues.some(i => i.severity === 'error')) return { issues };
   return { model: buildModel(loaded.bundle), issues };
 }

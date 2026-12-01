@@ -37,7 +37,11 @@ export interface UiModel {
   actions: UiAction[];
   /** Fixed screen texts (buttons, error messages): every term whose key starts with `engine.`. */
   texts: Record<string, string>;
+  /** Admin rules (F7): conditions with field keys, tightening effects only, the message in the locale. The server enforces them again. */
+  rules?: UiRule[];
 }
+export type UiRuleEffect = 'hidden' | 'required' | 'readOnly' | 'actionOff';
+export interface UiRule { id: string; trigger: 'DISPLAY' | 'SAVE' | 'ACTION'; condition: unknown; effects: { target: string; effect: UiRuleEffect }[]; message: string }
 
 export const UI_TEXT_PREFIX = 'engine.';
 export const isUiLocale = (locale: unknown): locale is string => typeof locale === 'string' && REQUIRED_LOCALES.includes(locale);
@@ -97,5 +101,20 @@ export function buildUiModel(model: RuntimeModel, objectKey: string, locale: str
       inputs: (a.inputs ?? []).map(i => ({ key: i.key, label: text(i.labelKey), type: i.type, required: i.required, ...(i.referenceObject ? { referenceObject: i.referenceObject } : {}), ...(i.maxLength ? { maxLength: i.maxLength } : {}) })),
     })),
     texts,
+    rules: (ob.rules?.rules ?? []).map(r => ({
+      id: r.id, trigger: r.trigger, condition: canonicalCondition(r.condition, real), message: text(r.errorKey),
+      effects: r.effects.flatMap(e => {
+        const target = e.actionEnabled !== undefined ? e.target : real(e.target);
+        return ([['hidden', e.visible === false], ['required', e.required === true], ['readOnly', e.readOnly === true], ['actionOff', e.actionEnabled === false]] as const)
+          .filter(([, on]) => on).map(([effect]) => ({ target, effect }));
+      }),
+    })),
   };
+}
+
+/** A condition with every `field` alias replaced by its field key, so the screen compares against record keys. */
+function canonicalCondition(node: unknown, real: (name: string) => string): unknown {
+  if (Array.isArray(node)) return node.map(n => canonicalCondition(n, real));
+  if (!node || typeof node !== 'object') return node;
+  return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, k === 'field' && typeof v === 'string' ? real(v) : canonicalCondition(v, real)]));
 }

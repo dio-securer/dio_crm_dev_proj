@@ -39,6 +39,8 @@
   "lead.field.updated_at": "Updated at",
   "lead.label": "Lead",
   "lead.plural": "Leads",
+  "lead.rule.converted_lock": "A converted lead's basic details cannot be changed.",
+  "lead.rule.keyman_mobile": "Enter the key person's mobile when you enter their name.",
   "lead.section.info": "General",
   "lead.section.keyman": "Key person details",
   "lead.section.region": "Region",
