@@ -56,6 +56,12 @@
       "title": "관리자 스크립트",
       "goal": "ADR 0006 에서 미룬 관리자 스크립트. ADR 0003 때문에 코드 없는 관리자 규칙으로 정하자는 안. 정의: docs/framework/design/F7-definition.md",
       "report": "docs/framework/stage-reports/F7.md"
+    },
+    {
+      "id": "F8",
+      "title": "필드 편집기 (안)",
+      "goal": "관리자가 코드 없이 엔진 개체의 필드를 더하고 고치고 감춘다. 정의 초안: docs/framework/design/F8-definition.md",
+      "report": "docs/framework/stage-reports/F8.md"
     }
   ],
   "decisions": [
