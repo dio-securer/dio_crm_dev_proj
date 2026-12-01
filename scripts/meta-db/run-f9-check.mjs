@@ -6,7 +6,8 @@
 // values; a second run finds both the same; a changed old row updates only that field (one change row); a record changed
 // in the engine is a conflict and keeps its engine value; the old rows are only read. Deletes, at the end, everything it
 // made: the old rows, the engine records with their change rows, and the links. Needs seed-virtual-erp-org.mjs and an
-// APPROVED org chart snapshot (approve-org-chart.mjs), like F3-F8. The password is never printed.
+// APPROVED org chart snapshot (approve-org-chart.mjs), like F3-F8. Where the old lead table does not exist, the check makes
+// it as the old schema has it and drops it at the end (owner decision pending, 2026-12-02). The password is never printed.
 //
 // Windows PowerShell (as run-f8-check.mjs):  node scripts/meta-db/run-f9-check.mjs
 // Result: .guard/real-db/f9-check-<time>.json (kind REAL, verdict PASS or FAIL). Exit code 0 only on PASS.
@@ -20,11 +21,25 @@ OUTPUT INSERTED.[lead_id] AS lead_id, CONVERT(varchar(36), INSERTED.[public_id])
 VALUES (@company, (SELECT [user_id] FROM dbo.[crm_user] WHERE [company_id] = @company AND [public_id] = TRY_CONVERT(uniqueidentifier, @owner)),
   @status, N'HIRA', @name, N'02-0000-0000', N'Seoul', '2019-03-04', N'Kim', N'School', 0, @deleted)`;
 
+// The old lead table as database/migrations/002 (and 016) make it, for a database where the old app's tables were never
+// created (the owner's PC, 2026-12-02). Made only when missing, and dropped again at the end by the run that made it.
+const OLD_TABLE = `CREATE TABLE dbo.crm_lead(
+  lead_id bigint IDENTITY(1,1) PRIMARY KEY, public_id uniqueidentifier NOT NULL DEFAULT NEWID(), company_id bigint NOT NULL,
+  owner_user_id bigint NULL, status varchar(30) NOT NULL DEFAULT 'NEW', lead_source varchar(30) NOT NULL DEFAULT 'HIRA',
+  hospital_name nvarchar(200) NOT NULL, phone varchar(50) NULL, address nvarchar(500) NULL, sido nvarchar(50) NULL, sigungu nvarchar(80) NULL,
+  eupmyeondong nvarchar(80) NULL, latitude decimal(10,7) NULL, longitude decimal(10,7) NULL, encrypted_provider_no varchar(200) NULL,
+  provider_no varchar(50) NULL, open_date date NULL, business_no varchar(20) NULL, keyman_name nvarchar(100) NULL, keyman_type varchar(30) NULL,
+  keyman_mobile varchar(50) NULL, keyman_email varchar(200) NULL, school nvarchar(100) NULL, cohort nvarchar(50) NULL, major nvarchar(100) NULL,
+  main_system nvarchar(100) NULL, sub_system nvarchar(100) NULL, contact_exclude_reason nvarchar(500) NULL, hira_sync_exclude_yn bit NOT NULL DEFAULT 0,
+  converted_at datetime2(0) NULL, converted_by bigint NULL, deleted_yn bit NOT NULL DEFAULT 0,
+  created_at datetime2(0) NOT NULL DEFAULT SYSUTCDATETIME(), created_by bigint NULL, updated_at datetime2(0) NOT NULL DEFAULT SYSUTCDATETIME(),
+  updated_by bigint NULL, row_version rowversion, hira_source_version bigint NOT NULL DEFAULT 0, hira_source_hash char(64) NULL)`;
+
 async function main() {
   const started = new Date().toISOString();
   const { steps, secrets, step } = stepper();
   const ctx = { steps }, oldIds = [], created = [];
-  let links = [];
+  let links = [], madeTable = false;
   try {
     const { api, people, who } = await openCheck(step, secrets, ctx, { actor: 'f9-real-db-check', note: 'F9 check: repository metadata' });
     const { PublishedModels, sqlPublishedPorts } = dist('modules/engine-api/published-model.js');
@@ -37,6 +52,11 @@ async function main() {
     const oldRows = async () => (await q('SELECT [lead_id], [status], [hospital_name], [phone], [deleted_yn] FROM dbo.[crm_lead] WHERE [company_id] = @company ORDER BY [lead_id]')).recordset;
     const counts = r => Object.fromEntries(Object.entries(r.counts).filter(([, v]) => v));
 
+    await step('the old lead table: kept when it exists, otherwise made as the old schema has it (dropped at the end)', async () => {
+      const exists = (await q("SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = N'dbo' AND TABLE_NAME = N'crm_lead'")).recordset.length > 0;
+      if (!exists) { await q(OLD_TABLE); madeTable = true; }
+      return { made: madeTable };
+    });
     await step('company -1 has no old leads yet (the check moves every old lead of the company)', async () => {
       same((await oldRows()).length, 0, 'old leads of company -1');
     });
@@ -102,9 +122,14 @@ async function main() {
         let removed = 0;
         await ctx.db.transaction(async query => {
           if (links.length) removed += (await query(`DELETE FROM dbo.[crm_migration_link] WHERE [company_id] = @company AND [source_id] IN (${sources})`, { company: COMPANY, ...params })).rowsAffected?.[0] ?? 0;
-          if (oldIds.length) removed += (await query(`DELETE FROM dbo.[crm_lead] WHERE [company_id] = @company AND [lead_id] IN (${ids})`, { company: COMPANY })).rowsAffected?.[0] ?? 0;
+          if (oldIds.length && !madeTable) removed += (await query(`DELETE FROM dbo.[crm_lead] WHERE [company_id] = @company AND [lead_id] IN (${ids})`, { company: COMPANY })).rowsAffected?.[0] ?? 0;
         });
         return { removed };
+      }).catch(() => undefined);
+    }
+    if (ctx.db && madeTable) {
+      await step('drop the old lead table this run made', async () => {
+        await ctx.db.transaction(query => query("IF OBJECT_ID(N'dbo.crm_lead', N'U') IS NOT NULL DROP TABLE dbo.crm_lead"));
       }).catch(() => undefined);
     }
     if (ctx.pool) await ctx.pool.close().catch(() => undefined);
