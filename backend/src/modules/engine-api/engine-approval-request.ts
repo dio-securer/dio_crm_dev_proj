@@ -1,7 +1,7 @@
 // Approval of an engine action, the request side (F5-3, docs/framework/design/F5-approval.md). A record with a PENDING
 // request is locked: every write path checks it after it has locked the record row (lock order: record, then request).
 // An action whose policy holds does not change the record: one request row and its steps are written instead.
-import { newRequestState, objectApproval, orgChartFromMetadata, readableValues, resolveApprovers } from '@dio-crm/engine';
+import { newRequestState, orgChartFromMetadata, readableValues, resolveApprovers } from '@dio-crm/engine';
 import type { OrgChart, PolicyPick, RuntimeModel, Transition } from '@dio-crm/engine';
 import type { ObjectShape } from '../../database/crm-obj-names';
 import { tableOf } from '../../database/crm-obj-names';
@@ -13,9 +13,11 @@ import { EngineApiError } from './engine-records';
 
 export interface ApprovalAnswer { requestId: string; status: 'PENDING'; approver: string }
 
-/** 409 APPROVAL_PENDING when the locked record has an open request. Objects without approval settings are not looked up. */
-export async function assertNotPending(model: RuntimeModel, objectKey: string, shape: ObjectShape, scope: RecordScope, tx: RecordTx, id: number): Promise<void> {
-  if (!objectApproval(model, objectKey)) return;
+/**
+ * 409 APPROVAL_PENDING when the locked record has an open request. Looked up for every object, whatever its approval settings
+ * say now: a request opened before the settings were removed or changed keeps its record locked until it is decided or withdrawn.
+ */
+export async function assertNotPending(shape: ObjectShape, scope: RecordScope, tx: RecordTx, id: number): Promise<void> {
   if (await tx.approvals.pendingFor(scope, tableOf(shape), id)) throw new EngineApiError(409, 'APPROVAL_PENDING');
 }
 

@@ -26,7 +26,7 @@ export async function runEngineAction(records: EngineRecords, caller: Caller, ob
   return records.store.transact!(records.now(), async tx => {
     const before = await tx.getForUpdate(self.shape, self.scope, self.predicate, id);
     if (!before || !matchesPredicate(self.predicate, before.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
-    await assertNotPending(self.current.model, objectKey, self.shape, self.scope, tx, id);
+    await assertNotPending(self.shape, self.scope, tx, id);
     if (!conditionHolds(action.condition, before.values)) throw new EngineApiError(409, 'ACTION_CONDITION');
     // An active workflow (F4-2): the action must sit on a transition from the locked row's state whose guard holds.
     const flow = transitionFor(self.current.model, objectKey, action, before.values);
@@ -63,7 +63,8 @@ export async function availableEngineActions(records: EngineRecords, caller: Cal
   const row = await records.store.get(shape, scope, predicate, id);
   if (!row || !matchesPredicate(predicate, row.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
   const approval = objectApproval(current.model, objectKey);
-  const open = approval && records.store.transact ? await records.store.transact(records.now(), tx => tx.approvals.pendingFor(scope, tableOf(shape), id)) : undefined;
+  // An open request is shown (and locks) whatever the approval settings say now (F5-3).
+  const open = records.store.transact ? await records.store.transact(records.now(), tx => tx.approvals.pendingFor(scope, tableOf(shape), id)) : undefined;
   if (open) {
     const step = open.steps.find(s => s.stepNo === open.currentStep);
     const me = userKey(caller.actor.userId);

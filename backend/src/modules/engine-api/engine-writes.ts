@@ -57,7 +57,7 @@ export async function updateRecord(records: EngineRecords, caller: Caller, objec
     const row = await tx.getForUpdate(shape, scope, predicate, id);
     if (!row || !matchesPredicate(predicate, row.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
     // F5-3: a record waiting for approval is locked against every change until the request closes.
-    await assertNotPending(current.model, objectKey, shape, scope, tx, id);
+    await assertNotPending(shape, scope, tx, id);
     // An active workflow (F4-2): the state changes only through a transition's action, checked against the locked row.
     const flow = flowUpdateValues(current.model, objectKey, sent, row.values);
     if (!flow.ok) throw new EngineApiError(400, 'STATE_CHANGE_NEEDS_ACTION', flow.errors);
