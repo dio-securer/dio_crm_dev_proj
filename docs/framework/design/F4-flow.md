@@ -133,3 +133,9 @@ dio 가 F4 를 시작하기로 골랐다. 이 글은 구현 전에 읽고 승인
 - `actions.json` 하나만 두는 것도 그대로 된다. 둘을 함께 두거나 번호가 빠지거나 파일마다 `entity` 가 다르면 F02 다.
 - 쓰기(`filesFromBundle`)는 한 파일에 들어가면 `actions.json`, 아니면 나눠 쓴다.
 - 승인: dio 카드 "동작을 여러 파일로 나누기"(2026-12-01T00:09Z, `layout.ts`·`write.ts` 변경), 읽기 쪽 `files.ts` 변경은 2026-12-01T00:11Z "승인".
+
+## 구현 메모 (F4-4, F4-5)
+
+- 지금 할 수 있는 동작: `GET /api/engine/objects/:object/records/:id/actions` → `{ id, actions }`. 권한·기능·조건·흐름 전이를 모두 본다. 엔진 상세 화면은 이 목록의 버튼만 보인다.
+- 흐름 편집기 서버: `GET /api/engine/metadata/workflows/:object?locale=` (상태 코드·동작·필드와 이름, `canPublish`), `POST .../workflows/:object` `{ workflow, note? }` 는 게시된 파일에서 그 개체의 `workflow.json` 만 바꿔 불러올 때 검사(F4-1)를 돌리고 통과하면 stage 한다(틀리면 422 와 검사 코드). 둘 다 `config.edit`. 게시·되돌리기는 기존 버전 경로(`config.publish.scope`).
+- 화면: 관리자 목업 앱(`MockEntry`)은 엔진 API 가 아닌 목업 서버를 쓰므로, 표 편집기는 앱 경로 `/engine-admin/workflow/:object` 에 두었다(`frontend/src/admin/workflow/`). 조건 입력은 기존 `ConditionEditor` 를 다시 쓴다.

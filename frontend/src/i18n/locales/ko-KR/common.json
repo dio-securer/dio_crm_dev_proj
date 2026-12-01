@@ -356,5 +356,6 @@
     "erpApproved": "ERP 승인",
     "orderAllowed": "수주·주문 가능"
   }
-}
+},
+  "workflowEditor":{"title": "업무 흐름", "object": "개체", "states": "상태", "start": "시작 상태", "enabled": "흐름 켜기", "transitions": "전이", "from": "출발 상태", "to": "도착 상태", "action": "동작", "guard": "조건", "add": "전이 추가", "remove": "지우기", "diagram": "흐름 그림(읽기 전용)", "stage": "검사하고 stage", "staged": "stage 했습니다. 버전 {{id}}", "publish": "게시", "published": "게시했습니다. 버전 {{id}}", "rollback": "이전 버전으로 되돌리기", "rolledBack": "되돌렸습니다. 버전 {{id}}", "invalid": "설정 검사에 걸렸습니다. 고친 뒤 다시 stage 하세요.", "denied": "관리자만 업무 흐름을 고칠 수 있습니다.", "error": "요청이 실패했습니다: {{code}}", "loading": "불러오는 중...", "note": "메모", "noStates": "이 개체에는 상태 필드(status)의 코드 묶음이 없습니다.", "noActions": "고를 수 있는 동작이 없습니다. 동작은 설정 파일(PR)로 만듭니다."}
 }
