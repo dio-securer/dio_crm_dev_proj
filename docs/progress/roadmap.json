@@ -54,7 +54,7 @@
     {
       "id": "F7",
       "title": "관리자 스크립트",
-      "goal": "ADR 0006 에서 미룬 관리자 스크립트.",
+      "goal": "ADR 0006 에서 미룬 관리자 스크립트. ADR 0003 때문에 코드 없는 관리자 규칙으로 정하자는 안. 정의: docs/framework/design/F7-definition.md",
       "report": "docs/framework/stage-reports/F7.md"
     }
   ],
