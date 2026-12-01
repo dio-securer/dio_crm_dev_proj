@@ -62,9 +62,8 @@ describe('screen editor (F6-3, F6-4)', () => {
   });
 
   it('every text key the editor uses exists in both languages', () => {
-    const k = Object.keys((ko as Record<string, Record<string, string>>).screenEditor).sort();
-    expect(Object.keys((en as Record<string, Record<string, string>>).screenEditor).sort()).toEqual(k);
-    for (const nav of ['engineScreens', 'engineWorkflows']) for (const l of [ko, en]) expect((l as Record<string, Record<string, string>>).nav[nav]).toBeTruthy();
+    expect(Object.keys(en.screenEditor).sort()).toEqual(Object.keys(ko.screenEditor).sort());
+    for (const l of [ko, en]) expect([l.nav.engineScreens, l.nav.engineWorkflows].every(Boolean)).toBe(true);
   });
 });
 
