@@ -19,6 +19,11 @@ export interface StagePanelProps {
   onPublished: () => void;
 }
 
+/** The message for each refused stage code; any other code is shown as an error with its code. */
+const REFUSED: Record<string, string> = {
+  STALE_BASE: 'screenEditor.stale', INVALID_METADATA: 'screenEditor.invalid', SCREEN_EDIT_NOT_ALLOWED: 'screenEditor.notAllowed',
+  RULE_EDIT_NOT_ALLOWED: 'ruleEditor.notAllowed', FIELD_EDIT_NOT_ALLOWED: 'fieldEditor.notAllowed', INCOMPATIBLE: 'fieldEditor.incompatible',
+};
 export const problemText = (p: Problem) => [p.reason ?? p.code, p.path, p.message ?? p.detail].filter(Boolean).join(' · ');
 
 function download(files: ChangedFile[]) {
@@ -48,7 +53,8 @@ export function StagePanel({ actions, canPublish, changeCount, onProblems, onPub
     setFiles(undefined);
     if (r.ok) { setStaged(r.id); onProblems([]); setMessage({ ok: true, text: t('screenEditor.staged', { id: r.id }) }); return; }
     setStaged(undefined); onProblems(r.problems);
-    const text = r.code === 'STALE_BASE' ? t('screenEditor.stale') : r.code === 'INVALID_METADATA' ? t('screenEditor.invalid') : r.code === 'SCREEN_EDIT_NOT_ALLOWED' ? t('screenEditor.notAllowed') : r.code === 'RULE_EDIT_NOT_ALLOWED' ? t('ruleEditor.notAllowed') : t('screenEditor.error', { code: r.code });
+    const key = REFUSED[r.code];
+    const text = key ? t(key) : t('screenEditor.error', { code: r.code });
     setMessage({ ok: false, text, problems: r.problems });
   });
   const doPublish = (id: number) => run(async () => {

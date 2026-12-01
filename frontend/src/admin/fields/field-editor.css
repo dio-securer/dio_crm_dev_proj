@@ -1,0 +1,14 @@
+/* The field editor (F8-3). Colors come from the theme tokens (G05). */
+.field-editor-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.field-editor-table th, .field-editor-table td { border-bottom: 1px solid var(--border); padding: 4px 6px; text-align: left; vertical-align: top; }
+.field-editor-table td button { background: none; border: 0; padding: 0; color: var(--text); text-decoration: underline; cursor: pointer; text-align: left; }
+.field-editor-table tr[aria-selected="true"] { background: var(--surface-soft); }
+[data-field-editor] .rule-form { display: grid; gap: 8px; margin-top: 12px; }
+[data-field-editor] .rule-form fieldset { display: grid; gap: 6px; }
+[data-field-editor] .rule-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+@media (max-width: 600px) {
+  .field-editor-table thead { display: none; }
+  .field-editor-table tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); padding: 4px 0; }
+  .field-editor-table td { border: 0; }
+  [data-field-editor] .rule-row input { min-width: 0; flex: 1 1 120px; }
+}
