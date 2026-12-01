@@ -39,7 +39,7 @@ export default function App() {
   const hq = useHqMock();
   const navigation=useConfiguredNavigation(!hq.enabled&&!isGlobalExecutiveDemoMode());
   const {i18n}=useTranslation(),text=leadUiText(i18n.language);
-  const editors=useEditorAccess(!hq.enabled,i18n.language);
+  const editors=useEditorAccess(!hq.enabled&&!isGlobalExecutiveDemoMode(),i18n.language);
   const menu = useQuery<HqMenu[]>({ queryKey: ['hq-menu', hq.session?.user.loginId], queryFn: () => apiGet('/api/hq/menu'), enabled: hq.enabled && !!hq.session });
 
   let screenProfileCode: string;
