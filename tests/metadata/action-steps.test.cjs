@@ -22,7 +22,10 @@ const convert = (edit = a => a) => edit({
 function withAction(action) {
   const b = base();
   b.features = { items: [{ key: 'lead_conversion', enabled: true }] };
-  b.objects.find(o => o.object.key === 'lead').actions = { entity: 'lead', actions: [action] };
+  const lead = b.objects.find(o => o.object.key === 'lead');
+  lead.actions = { entity: 'lead', actions: [action] };
+  // The lead workflow (F4-3) names the repository's lead actions; these tests are about one action alone.
+  delete lead.workflow;
   return b;
 }
 const issues = b => m.validateBundle(b).filter(i => i.severity === 'error').map(i => `${i.code} ${i.path.replace('objects[lead]/actions/actions[convert]/', '')}`);

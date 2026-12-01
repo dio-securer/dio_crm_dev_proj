@@ -1,6 +1,6 @@
 // The automatic API for the generic screens (F2-5) on the SQLite fake: list views (filter and sort), the reference
 // match of related lists, and the screen model. Row access and the company stay in force under every filter.
-import { ACCESS, LEAD, caller, editJson, engineFixture, readMetadata } from '../../../test/support/engine-fixture';
+import { ACCESS, LEAD, caller, editJson, engineFixture, readMetadata, leadWorkflowOff } from '../../../test/support/engine-fixture';
 
 const VIEWS = 'metadata/objects/lead/list-views.json';
 const u1 = caller('u1'), u2 = caller('u2');
@@ -17,7 +17,7 @@ const names = (page: { items: { values: Record<string, unknown> }[] }) => page.i
 
 describe('engine API: list views', () => {
   it('applies the view\'s filter, sort and page size, inside the actor\'s rows only', async () => {
-    const files = editJson(readMetadata(), VIEWS, d => { d.views[1].sort = [{ field: 'hospital_name', direction: 'DESC' }]; d.views[1].pageSize = 2; });
+    const files = editJson(leadWorkflowOff(readMetadata()), VIEWS, d => { d.views[1].sort = [{ field: 'hospital_name', direction: 'DESC' }]; d.views[1].pageSize = 2; });
     const { api } = await engineFixture(files);
     for (const [who, name, status] of [[u1, 'A', 'NEW'], [u1, 'B', 'CONTACT_EXCLUDED'], [u2, 'C', 'CONTACT_EXCLUDED'], [u1, 'D', 'CONTACT_EXCLUDED'], [u1, 'E', 'CONTACT_EXCLUDED']] as const) {
       await api.create(who, 'lead', { hospital_name: name, status });
@@ -34,7 +34,7 @@ describe('engine API: list views', () => {
   });
 
   it('refuses a view that does not exist or whose filter cannot become a query', async () => {
-    const files = editJson(readMetadata(), VIEWS, d => { d.views[1].filter = { op: 'eq', field: 'status', value: 5 }; });
+    const files = editJson(leadWorkflowOff(readMetadata()), VIEWS, d => { d.views[1].filter = { op: 'eq', field: 'status', value: 5 }; });
     const { api } = await engineFixture(files);
     for (const view of ['nope', '', ['excluded'], "excluded' OR 1=1 --"]) await expect(api.list(u1, 'lead', { view })).rejects.toMatchObject({ status: 400, code: 'BAD_VIEW' });
     await api.create(u1, 'lead', LEAD);
@@ -46,7 +46,7 @@ describe('engine API: list views', () => {
 describe('engine API: rows that refer to a record (related lists)', () => {
   it('matches one reference field exactly, still inside row access, and refuses any other field', async () => {
     // F3-6: a reference must point at a lead the writer can see, so both leads are visible to everyone here.
-    const { api, db } = await engineFixture([...editJson(readMetadata(), ACCESS, d => { d.rules = [{ kind: 'all' }]; }), ...visit]);
+    const { api, db } = await engineFixture([...editJson(leadWorkflowOff(readMetadata()), ACCESS, d => { d.rules = [{ kind: 'all' }]; }), ...visit]);
     await api.create(u1, 'lead', LEAD);
     await api.create(u1, 'lead', LEAD);
     await api.create(u1, 'visit', { lead_ref: '1', memo: 'a' });
@@ -70,19 +70,19 @@ describe('engine API: rows that refer to a record (related lists)', () => {
 
 describe('engine API: the screen model', () => {
   it('gives the published settings in the asked language with what the actor may do, and nothing about rows or rules', async () => {
-    const { api, publish } = await engineFixture();
+    const { api, publish } = await engineFixture(leadWorkflowOff(readMetadata()));
     await api.create(u1, 'lead', LEAD);
     const ui = await api.ui(u1, 'lead', 'en-US');
     expect(ui).toMatchObject({ versionId: 1, locale: 'en-US', object: { key: 'lead', label: 'Lead' }, access: { read: true, create: true } });
     expect(ui.texts['engine.action.save']).toBe('Save');
     expect((await api.ui(u1, 'lead', 'ko-KR')).object.label).not.toBe('Lead');
     expect(JSON.stringify(ui)).not.toMatch(/ownerField|H1|"rules"/);
-    await publish(readMetadata().filter(f => f.path !== ACCESS));
+    await publish(leadWorkflowOff(readMetadata()).filter(f => f.path !== ACCESS));
     expect(await api.ui(u1, 'lead', 'en-US')).toMatchObject({ versionId: 2, access: { read: false, create: false } });
   });
 
   it('opens create only for an actor some rule applies to; unknown objects and languages are refused', async () => {
-    const files = editJson(readMetadata(), ACCESS, d => { d.rules = [{ kind: 'all', permission: 'company.manage' }]; });
+    const files = editJson(leadWorkflowOff(readMetadata()), ACCESS, d => { d.rules = [{ kind: 'all', permission: 'company.manage' }]; });
     const { api } = await engineFixture(files);
     expect((await api.ui(u1, 'lead', 'en-US')).access).toEqual({ read: false, create: false });
     expect((await api.ui(caller('u1', 1, { permissions: ['company.manage'] }), 'lead', 'en-US')).access).toEqual({ read: true, create: true });

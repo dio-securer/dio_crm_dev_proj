@@ -2,7 +2,7 @@
 // object permissions and field permissions (hidden fields leave responses and cannot be written).
 import { withHierarchy, checkOrgChart } from '@dio-crm/engine';
 import type { PermissionGrants } from '@dio-crm/engine';
-import { LEAD, caller, engineFixture } from '../../../test/support/engine-fixture';
+import { LEAD, caller, engineFixture, leadWorkflowOff, readMetadata } from '../../../test/support/engine-fixture';
 import { orgChartFromRows } from './org-chart';
 
 const CO = -1;
@@ -28,7 +28,7 @@ describe('role hierarchy through the API', () => {
   });
 
   it('salesperson sees own rows only; branch head sees the branch; region head sees the subtree', async () => {
-    const { api } = await engineFixture();
+    const { api } = await engineFixture(leadWorkflowOff(readMetadata()));
     for (const u of ['sa1', 'sa2', 'sb1', 'hbra', 'hdiv']) await api.create(as(u), 'lead', LEAD);
     const list = async (u: string) => owners((await api.list(as(u), 'lead', {})).items);
     expect(await list('sa1')).toEqual(['sa1']);
@@ -45,7 +45,7 @@ describe('role hierarchy through the API', () => {
   });
 
   it('a head cannot hand a record outside the subtree', async () => {
-    const { api } = await engineFixture();
+    const { api } = await engineFixture(leadWorkflowOff(readMetadata()));
     const r = await api.create(as('sa1'), 'lead', LEAD);
     await expect(api.update(as('hbra'), 'lead', r.id, { owner_name: 'sb1' })).rejects.toMatchObject({ status: 403 });
   });
@@ -56,7 +56,7 @@ const sales: PermissionGrants = { sets: [{ key: 'sales', objects: { lead: { read
 
 describe('object and field permissions through the API', () => {
   it('an unreadable field is absent from every response and cannot be written; a read-only field cannot be written', async () => {
-    const { api } = await engineFixture();
+    const { api } = await engineFixture(leadWorkflowOff(readMetadata()));
     const full = await api.create(as('sa1'), 'lead', { ...LEAD, business_no: '123', phone: '010' });
     expect(full.values.business_no).toBe('123');
     const g = as('sa1', sales);
@@ -76,7 +76,7 @@ describe('object and field permissions through the API', () => {
   });
 
   it('grants without the object are closed: no list, no read, no create, no edit', async () => {
-    const { api } = await engineFixture();
+    const { api } = await engineFixture(leadWorkflowOff(readMetadata()));
     const r = await api.create(as('sa1'), 'lead', LEAD);
     const none = as('sa1', { sets: [] });
     await expect(api.list(none, 'lead', {})).rejects.toMatchObject({ status: 403, code: 'OBJECT_ACCESS_DENIED' });
@@ -90,7 +90,7 @@ describe('object and field permissions through the API', () => {
   });
 
   it('a hidden status: a view filtering on it is refused and left out of the UI, and create does not name it', async () => {
-    const { api } = await engineFixture();
+    const { api } = await engineFixture(leadWorkflowOff(readMetadata()));
     await api.create(as('sa1'), 'lead', LEAD);
     const g = as('sa1', { sets: [sales.sets[0]], restrictions: [{ key: 'st', fields: { lead: { status: { read: true } } } }] });
     await expect(api.list(g, 'lead', { view: 'excluded' })).rejects.toMatchObject({ status: 400, code: 'BAD_VIEW' });

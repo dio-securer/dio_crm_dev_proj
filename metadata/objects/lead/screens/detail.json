@@ -58,6 +58,15 @@
         "visible": true
       },
       {
+        "key": "status_change_reason",
+        "labelKey": "lead.field.status_change_reason",
+        "order": 10,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
         "key": "updated_at",
         "labelKey": "lead.field.updated_at",
         "order": 6,

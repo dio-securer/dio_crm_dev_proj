@@ -14,6 +14,8 @@ describe('F3 flow on company -1 (synthetic twin of run-f3-check.mjs)', () => {
     const lead = await api.create(rep, 'lead', { hospital_name: 'F3', status: 'NEW', keyman_surname: 'Check' });
     expect((await api.get(head, 'lead', lead.id)).id).toBe(lead.id);
     await expect(api.get(outsider, 'lead', lead.id)).rejects.toMatchObject({ status: 404 });
+    // With the lead workflow on (F4-3), conversion runs from KEYMAN_MEETING: the salesperson moves the lead there first.
+    for (const step of ['to_first_visit', 'to_keyman_meeting']) await api.action(rep, 'lead', lead.id, step, {});
     const r = await api.action(rep, 'lead', lead.id, 'convert', {});
     expect(r.values.status).toBe('CONVERTED');
     await expect(api.action(rep, 'lead', lead.id, 'convert', {})).rejects.toMatchObject({ status: 409 });
@@ -21,7 +23,7 @@ describe('F3 flow on company -1 (synthetic twin of run-f3-check.mjs)', () => {
     await expect(api.get(outsider, 'opportunity', r.created.opportunity!)).rejects.toMatchObject({ status: 404 });
     await expect(api.create(outsider, 'contact', { account: r.created.account, surname: 'x' })).rejects.toMatchObject({ status: 400 });
     const status = (await api.history(rep, 'lead', lead.id)).changes.filter(c => c.field === 'status');
-    expect(status.map(c => [c.to, c.by])).toEqual([['NEW', 'v-sales-gangnam-1'], ['CONVERTED', 'v-sales-gangnam-1']]);
+    expect(status.map(c => [c.to, c.by])).toEqual(['NEW', 'FIRST_VISIT', 'KEYMAN_MEETING', 'CONVERTED'].map(to => [to, 'v-sales-gangnam-1']));
     await expect(api.history(outsider, 'lead', lead.id)).rejects.toMatchObject({ status: 404 });
   });
 });

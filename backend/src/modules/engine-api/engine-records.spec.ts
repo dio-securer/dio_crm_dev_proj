@@ -1,6 +1,6 @@
 // Synthetic end-to-end checks of the automatic API (F2-4) on the SQLite fake: CRUD, row access (no leaks across owners
 // or companies), closed by default, and only the published metadata version drives it.
-import { ACCESS, LEAD, NOW, caller, editJson, engineFixture, readMetadata } from '../../../test/support/engine-fixture';
+import { ACCESS, LEAD, NOW, caller, editJson, engineFixture, readMetadata, leadWorkflowOff } from '../../../test/support/engine-fixture';
 import { EngineApiError, EngineRecords } from './engine-records';
 
 const u1 = caller('u1'), u2 = caller('u2'), boss = caller('u2', 1, { memberIds: ['u1'] }), otherCompany = caller('u1', 2);
@@ -13,7 +13,7 @@ async function rejects(work: Promise<unknown>, status: number, code: string) {
 
 describe('engine API: records of a published object', () => {
   it('creates a lead, fills the owner and the managed fields, and reads it back', async () => {
-    const { api, db } = await engineFixture();
+    const { api, db } = await engineFixture(leadWorkflowOff(readMetadata()));
     const made = await api.create(u1, 'lead', { ...LEAD, phone: '010' });
     expect(made.id).toBe('1');
     expect(made.values).toMatchObject({ ...LEAD, phone: '010', owner_name: 'u1', updated_at: NOW.toISOString(), sido: null });
@@ -22,7 +22,7 @@ describe('engine API: records of a published object', () => {
   });
 
   it('never shows another owner\'s row: list, read and update all behave as if it did not exist', async () => {
-    const { api, db } = await engineFixture();
+    const { api, db } = await engineFixture(leadWorkflowOff(readMetadata()));
     await api.create(u1, 'lead', LEAD);
     expect((await api.list(u2, 'lead', {})).items).toEqual([]);
     await rejects(api.get(u2, 'lead', '1'), 404, 'RECORD_NOT_FOUND');
@@ -31,7 +31,7 @@ describe('engine API: records of a published object', () => {
   });
 
   it('shows a member\'s row through the members rule', async () => {
-    const { api } = await engineFixture();
+    const { api } = await engineFixture(leadWorkflowOff(readMetadata()));
     await api.create(u1, 'lead', LEAD);
     await api.create(u2, 'lead', { ...LEAD, hospital_name: 'H2' });
     expect((await api.list(boss, 'lead', {})).items.map(r => r.values.hospital_name)).toEqual(['H1', 'H2']);
@@ -39,7 +39,7 @@ describe('engine API: records of a published object', () => {
   });
 
   it('never crosses companies, even for the same user id', async () => {
-    const { api } = await engineFixture();
+    const { api } = await engineFixture(leadWorkflowOff(readMetadata()));
     await api.create(u1, 'lead', LEAD);
     expect((await api.list(otherCompany, 'lead', {})).items).toEqual([]);
     await rejects(api.get(otherCompany, 'lead', '1'), 404, 'RECORD_NOT_FOUND');
@@ -47,7 +47,7 @@ describe('engine API: records of a published object', () => {
   });
 
   it('refuses to create a row for someone else or to hand a row out of the actor\'s access', async () => {
-    const { api, db } = await engineFixture();
+    const { api, db } = await engineFixture(leadWorkflowOff(readMetadata()));
     await rejects(api.create(u1, 'lead', { ...LEAD, owner_name: 'u2' }), 403, 'ACCESS_DENIED');
     await api.create(u1, 'lead', LEAD);
     await rejects(api.update(u1, 'lead', '1', { owner_name: 'u2' }), 403, 'ACCESS_DENIED');
@@ -57,14 +57,14 @@ describe('engine API: records of a published object', () => {
   });
 
   it('updates only the sent fields and stamps updated_at', async () => {
-    const { api } = await engineFixture();
+    const { api } = await engineFixture(leadWorkflowOff(readMetadata()));
     await api.create(u1, 'lead', { ...LEAD, phone: '1' });
     const after = await api.update(u1, 'lead', '1', { sido: 'S', phone: null });
     expect(after.values).toMatchObject({ ...LEAD, sido: 'S', phone: null, owner_name: 'u1' });
   });
 
   it('refuses system and read-only fields and reports every field error', async () => {
-    const files = editJson(readMetadata(), 'metadata/objects/lead/screens/detail.json', d => { d.fields.fields.find((f: any) => f.key === 'phone').readOnly = true; });
+    const files = editJson(leadWorkflowOff(readMetadata()), 'metadata/objects/lead/screens/detail.json', d => { d.fields.fields.find((f: any) => f.key === 'phone').readOnly = true; });
     const { api, db } = await engineFixture(files);
     const e = await rejects(api.create(u1, 'lead', { ...LEAD, updated_at: '2026-01-01T00:00:00Z', phone: '1', status: 'WON', nope: 1 }), 400, 'INVALID_RECORD');
     expect(e.errors).toEqual([{ code: 'BAD_ENUM', field: 'status' }, { code: 'SYSTEM_FIELD', field: 'updated_at' },
@@ -73,7 +73,7 @@ describe('engine API: records of a published object', () => {
   });
 
   it('pages the list and refuses bad page values', async () => {
-    const { api } = await engineFixture();
+    const { api } = await engineFixture(leadWorkflowOff(readMetadata()));
     for (const h of ['A', 'B', 'C']) await api.create(u1, 'lead', { ...LEAD, hospital_name: h });
     const page = await api.list(u1, 'lead', { limit: '2', offset: '1' });
     expect(page).toMatchObject({ object: 'lead', versionId: 1, limit: 2, offset: 1 });
@@ -86,32 +86,32 @@ describe('engine API: closed by default, published version only', () => {
   it('answers 503 before anything is published, and 404 for an object that is not in the metadata', async () => {
     const empty = await engineFixture(null);
     await rejects(empty.api.list(u1, 'lead', {}), 503, 'NO_PUBLISHED_METADATA');
-    const { api } = await engineFixture();
+    const { api } = await engineFixture(leadWorkflowOff(readMetadata()));
     await rejects(api.list(u1, 'nope', {}), 404, 'OBJECT_NOT_FOUND');
   });
 
   it('an object without access rules shows nothing and accepts no create', async () => {
-    const { api, publish } = await engineFixture();
+    const { api, publish } = await engineFixture(leadWorkflowOff(readMetadata()));
     await api.create(u1, 'lead', LEAD);
-    await publish(readMetadata().filter(f => f.path !== ACCESS));
+    await publish(leadWorkflowOff(readMetadata()).filter(f => f.path !== ACCESS));
     expect((await api.list(u1, 'lead', {})).items).toEqual([]);
     await rejects(api.get(u1, 'lead', '1'), 404, 'RECORD_NOT_FOUND');
     await rejects(api.create(u1, 'lead', LEAD), 403, 'ACCESS_DENIED');
   });
 
   it('a staged version does nothing until it is published; a rollback takes effect at once', async () => {
-    const { api, versions, publish } = await engineFixture();
+    const { api, versions, publish } = await engineFixture(leadWorkflowOff(readMetadata()));
     await api.create(u1, 'lead', LEAD);
-    await versions.stage(editJson(readMetadata(), ACCESS, d => { d.rules = [{ kind: 'all' }]; }), 'test');
+    await versions.stage(editJson(leadWorkflowOff(readMetadata()), ACCESS, d => { d.rules = [{ kind: 'all' }]; }), 'test');
     expect((await api.list(u2, 'lead', {})).items).toEqual([]);
-    await publish(readMetadata().filter(f => f.path !== ACCESS));
+    await publish(leadWorkflowOff(readMetadata()).filter(f => f.path !== ACCESS));
     expect((await api.list(u1, 'lead', {})).items).toEqual([]);
     await versions.rollback('test');
     expect((await api.list(u1, 'lead', {})).items.map(r => r.id)).toEqual(['1']);
   });
 
   it('a permission-gated rule opens all rows only for actors with that permission', async () => {
-    const files = editJson(readMetadata(), ACCESS, d => { d.rules = [{ kind: 'own', ownerField: 'owner_name' }, { kind: 'all', permission: 'company.manage' }]; });
+    const files = editJson(leadWorkflowOff(readMetadata()), ACCESS, d => { d.rules = [{ kind: 'own', ownerField: 'owner_name' }, { kind: 'all', permission: 'company.manage' }]; });
     const { api } = await engineFixture(files);
     await api.create(u1, 'lead', LEAD);
     expect((await api.list(u2, 'lead', {})).items).toEqual([]);
@@ -122,7 +122,7 @@ describe('engine API: closed by default, published version only', () => {
 
 describe('engine API: second check of rows the database returns', () => {
   it('hides rows outside the predicate even if the database returned them (e.g. collation or padding differences)', async () => {
-    const { api } = await engineFixture();
+    const { api } = await engineFixture(leadWorkflowOff(readMetadata()));
     await api.create(u1, 'lead', LEAD);
     const foreign = { id: '99', values: { ...LEAD, owner_name: 'u1 ' } };
     const inner = (api as any).store;

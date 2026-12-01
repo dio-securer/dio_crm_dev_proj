@@ -1,5 +1,54 @@
 {
   "schemaVersion": 1,
   "note": "예외 선언. 기준선을 올리거나, legacy 목록에 파일을 넣거나, 테스트를 지우거나 줄이는 변경은 여기에 정확히 선언해야 보호 검사(--protect)를 통과한다. 선언은 PR 요약 맨 위에 나오고 사람이 확인한다. 병합된 뒤에는 지운다. 쓰는 법: docs/framework/ci-gates.md",
-  "raises": []
+  "raises": [
+    {
+      "rule": "P6",
+      "file": "metadata/security/profiles.json",
+      "from": null,
+      "to": {
+        "kind": "grant-widened",
+        "role": "BRANCH_MANAGER",
+        "gained": "lead.status.change:run, lead.status.revert:run"
+      },
+      "reason": "dio 승인: 2026-11-29T12:33Z dio 카드 '추천대로 승인' (F4 설계) — 리드 업무 흐름 동작(앞으로 가기·컨택제외 lead.status.change, 되돌리기 lead.status.revert)을 역할에 줌; 2026-12-01T00:09Z 카드 \"동작을 여러 파일로 나누기\"(와 00:11Z files.ts \"승인\")로 리드 동작을 actions/NN.json 에 나눠 둠. lead.status.change(새 권한)는 설계 편차로 dio 에게 보고됨. 되돌리기는 관리 역할(BRANCH_MANAGER·HQ_MANAGER·CRM_ADMIN)에만, SALES_REP 는 앞으로 가기·컨택제외만.",
+      "changeId": "F4-3"
+    },
+    {
+      "rule": "P6",
+      "file": "metadata/security/profiles.json",
+      "from": null,
+      "to": {
+        "kind": "grant-widened",
+        "role": "CRM_ADMIN",
+        "gained": "lead.status.change:run, lead.status.revert:run"
+      },
+      "reason": "dio 승인: 2026-11-29T12:33Z dio 카드 '추천대로 승인' (F4 설계) — 리드 업무 흐름 동작(앞으로 가기·컨택제외 lead.status.change, 되돌리기 lead.status.revert)을 역할에 줌; 2026-12-01T00:09Z 카드 \"동작을 여러 파일로 나누기\"(와 00:11Z files.ts \"승인\")로 리드 동작을 actions/NN.json 에 나눠 둠. lead.status.change(새 권한)는 설계 편차로 dio 에게 보고됨. 되돌리기는 관리 역할(BRANCH_MANAGER·HQ_MANAGER·CRM_ADMIN)에만, SALES_REP 는 앞으로 가기·컨택제외만.",
+      "changeId": "F4-3"
+    },
+    {
+      "rule": "P6",
+      "file": "metadata/security/profiles.json",
+      "from": null,
+      "to": {
+        "kind": "grant-widened",
+        "role": "HQ_MANAGER",
+        "gained": "lead.status.change:run, lead.status.revert:run"
+      },
+      "reason": "dio 승인: 2026-11-29T12:33Z dio 카드 '추천대로 승인' (F4 설계) — 리드 업무 흐름 동작(앞으로 가기·컨택제외 lead.status.change, 되돌리기 lead.status.revert)을 역할에 줌; 2026-12-01T00:09Z 카드 \"동작을 여러 파일로 나누기\"(와 00:11Z files.ts \"승인\")로 리드 동작을 actions/NN.json 에 나눠 둠. lead.status.change(새 권한)는 설계 편차로 dio 에게 보고됨. 되돌리기는 관리 역할(BRANCH_MANAGER·HQ_MANAGER·CRM_ADMIN)에만, SALES_REP 는 앞으로 가기·컨택제외만.",
+      "changeId": "F4-3"
+    },
+    {
+      "rule": "P6",
+      "file": "metadata/security/profiles.json",
+      "from": null,
+      "to": {
+        "kind": "grant-widened",
+        "role": "SALES_REP",
+        "gained": "lead.status.change:run"
+      },
+      "reason": "dio 승인: 2026-11-29T12:33Z dio 카드 '추천대로 승인' (F4 설계) — 리드 업무 흐름 동작(앞으로 가기·컨택제외 lead.status.change, 되돌리기 lead.status.revert)을 역할에 줌; 2026-12-01T00:09Z 카드 \"동작을 여러 파일로 나누기\"(와 00:11Z files.ts \"승인\")로 리드 동작을 actions/NN.json 에 나눠 둠. lead.status.change(새 권한)는 설계 편차로 dio 에게 보고됨. 되돌리기는 관리 역할(BRANCH_MANAGER·HQ_MANAGER·CRM_ADMIN)에만, SALES_REP 는 앞으로 가기·컨택제외만.",
+      "changeId": "F4-3"
+    }
+  ]
 }

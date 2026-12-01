@@ -114,7 +114,10 @@ test('engine actions: label, confirmation and inputs only; narrowed to what the 
   const { uiForActor } = require('../dist');
   const model = load();
   const ui = buildUiModel(model, 'lead', 'en-US');
-  assert.deepEqual(ui.actions.map(a => [a.key, a.label, a.permission, a.inputs.map(i => i.key)]), [['convert', 'Convert', 'lead.convert', ['existing_account', 'opportunity_name']]]);
+  const convert = ui.actions.filter(a => a.permission === 'lead.convert');
+  assert.deepEqual(convert.map(a => [a.key, a.label, a.permission, a.inputs.map(i => i.key)]), [['convert', 'Convert', 'lead.convert', ['existing_account', 'opportunity_name']]]);
+  // The lead workflow actions (F4-3) sit next to it, each behind its own permission.
+  assert.deepEqual(ui.actions.filter(a => a.permission !== 'lead.convert').map(a => a.permission).sort(), ['lead.status.change', 'lead.status.change', 'lead.status.change', 'lead.status.revert', 'lead.status.revert', 'lead.status.revert']);
   assert.deepEqual(uiForActor(ui, { userId: 'u', permissions: [] }, model).actions, []);
   assert.equal(uiForActor(ui, { userId: 'u', permissions: ['lead.convert'] }, model).actions.length, 1);
   assert.deepEqual(uiForActor(ui, { userId: 'u', permissions: ['lead.convert'], grants: { sets: [{ key: 's', objects: { lead: { read: true } }, fields: { lead: { '*': { read: true } } } }] } }, model).actions, []);

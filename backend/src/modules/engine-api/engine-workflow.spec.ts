@@ -23,7 +23,7 @@ const WORKFLOW = { enabled: true, entity: 'lead', startState: 'NEW', states: ['N
 ] };
 function files(enabled = true, workflow: unknown = WORKFLOW): File[] {
   const drop = new Set(['metadata/features.json', 'metadata/objects/lead/actions.json', 'metadata/objects/lead/workflow.json']);
-  const out = [...readMetadata().filter(f => !drop.has(f.path)),
+  const out = [...readMetadata().filter(f => !drop.has(f.path) && !f.path.startsWith('metadata/objects/lead/actions/')),
     { path: 'metadata/features.json', content: JSON.stringify({ items: [{ key: 'lead_conversion', enabled: true }] }) },
     { path: 'metadata/objects/lead/actions.json', content: JSON.stringify({ entity: 'lead', actions: ACTIONS }) }];
   out.push({ path: 'metadata/objects/account/actions.json', content: JSON.stringify({ entity: 'account', actions: [act('spawn', [{ kind: 'create', key: 'lead', object: 'lead', values: { hospital_name: { from: 'self', field: 'name' } } }], { condition: { op: 'not', arg: { op: 'isEmpty', field: 'name' } } })] }) });

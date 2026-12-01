@@ -1,5 +1,5 @@
 // Engine actions (F3-6 step 3) on the SQLite fake: steps in one transaction, permission, condition, all-or-nothing.
-import { LEAD, caller, engineFixture, readMetadata } from '../../../test/support/engine-fixture';
+import { LEAD, caller, engineFixture, readMetadata, leadWorkflowOff } from '../../../test/support/engine-fixture';
 
 type File = { path: string; content: string };
 const CONVERT = {
@@ -16,9 +16,9 @@ const CONVERT = {
       converted_contact: { from: 'step', step: 'contact' }, converted_opportunity: { from: 'step', step: 'opportunity' } } },
   ],
 };
-function files(action: any = CONVERT, base: File[] = readMetadata()): File[] {
+function files(action: any = CONVERT, base: File[] = leadWorkflowOff(readMetadata())): File[] {
   const a = structuredClone(action);
-  return [...base.filter(f => f.path !== 'metadata/features.json' && f.path !== 'metadata/objects/lead/actions.json'), { path: 'metadata/features.json', content: JSON.stringify({ items: [{ key: 'lead_conversion', enabled: true }] }) },
+  return [...base.filter(f => f.path !== 'metadata/features.json' && f.path !== 'metadata/objects/lead/actions.json' && f.path !== 'metadata/objects/lead/workflow.json' && !f.path.startsWith('metadata/objects/lead/actions/')), { path: 'metadata/features.json', content: JSON.stringify({ items: [{ key: 'lead_conversion', enabled: true }] }) },
     { path: 'metadata/objects/lead/actions.json', content: JSON.stringify({ entity: 'lead', actions: [a] }) }];
 }
 const rep = caller('u1', 1, { permissions: ['lead.convert'] });
@@ -66,7 +66,7 @@ describe('engine API: actions (F3-6 step 3)', () => {
   });
 
   it('with security settings, a token permission alone opens nothing: only a permission set can grant the action', async () => {
-    const meta = readMetadata({ security: true }).map(f => (f.path !== 'metadata/security/permission-sets.json' ? f : { ...f, content: JSON.stringify({ items: JSON.parse(f.content).items.map((s: any) => ({ ...s, actions: {} })) }) }));
+    const meta = leadWorkflowOff(readMetadata({ security: true })).map(f => (f.path !== 'metadata/security/permission-sets.json' ? f : { ...f, content: JSON.stringify({ items: JSON.parse(f.content).items.map((s: any) => ({ ...s, actions: {} })) }) }));
     const { api } = await engineFixture(files(CONVERT, meta));
     const manager = caller('u1', 1, { roles: ['BRANCH_MANAGER'], permissions: ['lead.convert'] });
     const lead = await api.create(manager, 'lead', LEAD1);
@@ -74,10 +74,10 @@ describe('engine API: actions (F3-6 step 3)', () => {
   });
 
   it('with the repository security settings, a sales rep converts their own lead (F3-6 step 5)', async () => {
-    const { api } = await engineFixture(readMetadata({ security: true }));
+    const { api } = await engineFixture(leadWorkflowOff(readMetadata({ security: true })));
     const sales = caller('u1', 1, { roles: ['SALES_REP'] });
     const lead = await api.create(sales, 'lead', LEAD1);
-    expect((await api.ui(sales, 'lead', 'en-US')).actions.map(a => a.key)).toEqual(['convert']);
+    expect((await api.ui(sales, 'lead', 'en-US')).actions.map(a => a.key).sort()).toEqual(['convert', 'exclude', 'to_first_visit', 'to_keyman_meeting']);
     const r = await api.action(sales, 'lead', lead.id, 'convert', {});
     expect(r.values.status).toBe('CONVERTED');
     expect((await api.get(sales, 'opportunity', r.created.opportunity!)).values.owner_name).toBe('u1');
@@ -86,7 +86,7 @@ describe('engine API: actions (F3-6 step 3)', () => {
 
 describe('engine API: the lead conversion action of the repository settings (F3-6 step 4)', () => {
   it('converts a lead with its key person into account, contact and opportunity', async () => {
-    const { api } = await engineFixture();
+    const { api } = await engineFixture(leadWorkflowOff(readMetadata()));
     const lead = await api.create(rep, 'lead', { ...LEAD1, business_no: '123', keyman_mobile: '010-1', keyman_email: 'k@x' });
     const r = await api.action(rep, 'lead', lead.id, 'convert', {});
     expect((await api.get(rep, 'account', r.created.account!)).values).toMatchObject({ name: 'H1', business_no: '123' });
@@ -97,7 +97,7 @@ describe('engine API: the lead conversion action of the repository settings (F3-
   });
 
   it('is not offered for an excluded lead', async () => {
-    const { api } = await engineFixture();
+    const { api } = await engineFixture(leadWorkflowOff(readMetadata()));
     const lead = await api.create(rep, 'lead', { ...LEAD1, status: 'CONTACT_EXCLUDED' });
     await expect(api.action(rep, 'lead', lead.id, 'convert', {})).rejects.toMatchObject({ status: 409 });
   });
@@ -108,7 +108,7 @@ describe('engine API: what an action may read and point at (F3-6 review)', () =>
   const run = (api: any, who: any, id: string, inputs: unknown) => api.action(who, 'lead', id, 'convert', inputs);
 
   it('refuses an existing account the actor cannot see: another user\'s, another team\'s, a missing id, another company\'s', async () => {
-    const { api } = await engineFixture();
+    const { api } = await engineFixture(leadWorkflowOff(readMetadata()));
     const me = caller('u1', 1, { permissions: ['lead.convert'], memberIds: ['u3'] });
     const lead = await api.create(me, 'lead', LEAD1);
     const others = await api.create(caller('u2'), 'account', { name: 'Not mine' });
@@ -123,7 +123,7 @@ describe('engine API: what an action may read and point at (F3-6 review)', () =>
   });
 
   it('refuses a run that would copy a lead field the actor cannot read', async () => {
-    const meta = readMetadata({ security: true }).map(f => {
+    const meta = leadWorkflowOff(readMetadata({ security: true })).map(f => {
       if (f.path !== 'metadata/security/permission-sets.json') return f;
       const doc = JSON.parse(f.content);
       for (const s of doc.items) s.fields.lead.keyman_surname = { read: false, edit: false };
@@ -136,10 +136,10 @@ describe('engine API: what an action may read and point at (F3-6 review)', () =>
   });
 
   it('an action whose feature is off is not offered and is refused', async () => {
-    const meta = readMetadata().map(f => (f.path === 'metadata/features.json' ? { ...f, content: JSON.stringify({ items: [{ key: 'lead_conversion', enabled: false }] }) } : f));
+    const meta = leadWorkflowOff(readMetadata()).map(f => (f.path === 'metadata/features.json' ? { ...f, content: JSON.stringify({ items: [{ key: 'lead_conversion', enabled: false }, { key: 'lead_workflow', enabled: true }] }) } : f));
     const { api } = await engineFixture(meta);
     const lead = await api.create(rep, 'lead', LEAD1);
-    expect((await api.ui(rep, 'lead', 'en-US')).actions).toEqual([]);
+    expect((await api.ui(rep, 'lead', 'en-US')).actions.map(a => a.key)).not.toContain('convert');
     await expect(run(api, rep, lead.id, {})).rejects.toMatchObject({ status: 403, code: 'ACTION_DISABLED' });
   });
 });

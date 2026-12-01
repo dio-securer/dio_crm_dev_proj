@@ -64,3 +64,9 @@ export async function engineFixture(files: File[] | null = readMetadata(), chart
   return { db, versions, publish, api, ports };
 }
 export const LEAD = { hospital_name: 'H1', status: 'NEW' };
+/**
+ * The files with the lead workflow (F4-3) switched off, for tests of earlier stages that are about something else (search,
+ * counts, views, history, the action machinery) and set lead states directly. The workflow itself is tested on, in
+ * engine-lead-workflow.spec.ts and engine-workflow.spec.ts.
+ */
+export const leadWorkflowOff = (files: File[]): File[] => editJson(files, 'metadata/objects/lead/workflow.json', doc => { doc.enabled = false; });

@@ -2,7 +2,8 @@
   "items": [
     {
       "actions": {
-        "lead.convert": true
+        "lead.convert": true,
+        "lead.status.change": true
       },
       "fields": {
         "account": {
@@ -68,7 +69,9 @@
     },
     {
       "actions": {
-        "lead.convert": true
+        "lead.convert": true,
+        "lead.status.change": true,
+        "lead.status.revert": true
       },
       "fields": {
         "account": {
