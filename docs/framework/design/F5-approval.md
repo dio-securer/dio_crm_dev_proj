@@ -398,3 +398,11 @@ admin `NOTIFICATION` 을 **그대로** 쓴다.
    - (가) F5 는 조직장(ORG_HEAD)만. ROLE 은 불러올 때 검사(B03)에서 거절한다.
    - (나) ROLE 도 만든다.
    - **추천은 (가)**: 리드는 ROLE 을 쓰지 않는다. ROLE 을 넣으려면 역할로 사람을 찾는 DB 조회가 필요한데, 가상 조직에는 역할 행이 없다. 결재함·알림도 복잡해진다. 정의서 범위에서 줄이는 것이라 dio 의 확인이 필요하다.
+
+## 결정 (2026-12-01T02:30Z, dio 카드 "추천대로 승인")
+
+1. 조직장이 기안하면 바로 위 조직의 조직장이 결재한다. 위가 없으면 거절.
+2. 영업 사원도 되돌리기를 요청할 수 있다(`lead_sales` 에 `lead.status.revert`, D08 선언 changeId F5-3, 병합 뒤 지움).
+3. 결재를 빼거나 조건을 바꾸는 설정 변경은 D09 넓히기로 본다.
+4. 결재자 종류는 ORG_HEAD 만. ROLE 은 B03 으로 거절.
+5. 이 설계에 적힌 보호 파일 변경(`packages/contracts/src/metadata/` 의 schemas·layout·files·write·check-approval·validate·issues·messages·diff·widening, `guard-raises.json`, ADR 0008)을 함께 승인한다.
