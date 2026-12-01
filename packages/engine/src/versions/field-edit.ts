@@ -1,0 +1,166 @@
+// Applying the field editor's change list to the published files (F8-1, docs/framework/design/F8-fields.md §2-§5). Pure:
+// files in, files out, every refusal listed. Only what keeps stored values valid is allowed: add a field, rename it, make a
+// required field optional, lengthen a text, add or rename or retire choices, hide (deprecate) a field nobody else uses,
+// show it again. The caller then runs the load checks and the comparison with the published version (ADR 0004).
+import { REQUIRED_LOCALES, canonicalJson, namespaceOf } from '@dio-crm/contracts/metadata';
+import type { FieldDef, MetadataBundle, MetadataFile } from '@dio-crm/contracts/metadata';
+import { STATE_FIELD } from '../records/workflow';
+import { fieldUses } from './field-uses';
+import { FIELD_OPS, MAX_CHANGES, TEXT_MAX, isPlain, labelsOf, lengthOf, newFieldOf, optionsOf } from './field-edit-input';
+import type { FieldRefusal, FieldRefusalReason, Labels, OptionInput } from './field-edit-input';
+
+export interface FieldEditResult { files: MetadataFile[]; refusals: FieldRefusal[]; notes: FieldRefusal[] }
+type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+export const objectDir = (objectKey: string) => `metadata/objects/${objectKey}`;
+export const codePath = (group: string) => `metadata/codes/${group}.json`;
+const termFile = (locale: string, key: string) => `metadata/terms/${locale}/${namespaceOf(key)}.json`;
+
+/** The published files, parsed when first touched; only touched files are written back. */
+class FileSet {
+  private readonly parsed = new Map<string, Json>();
+  private readonly touched = new Set<string>();
+  constructor(private readonly files: readonly MetadataFile[]) {}
+  has(path: string) { return this.parsed.has(path) || this.files.some(f => f.path === path); }
+  get(path: string): Json { if (!this.parsed.has(path)) { const f = this.files.find(x => x.path === path); this.parsed.set(path, f ? JSON.parse(f.content) : undefined); } return this.parsed.get(path); }
+  set(path: string, value: Json) { this.parsed.set(path, value); this.touched.add(path); }
+  edit(path: string) { const v = this.get(path); this.touched.add(path); return v; }
+  paths(prefix: string) { return this.files.map(f => f.path).filter(p => p.startsWith(prefix)).sort(); }
+  result(): MetadataFile[] {
+    const out = this.files.filter(f => !this.touched.has(f.path)).map(f => ({ path: f.path, content: f.content }));
+    for (const p of this.touched) out.push({ path: p, content: canonicalJson(this.parsed.get(p)) });
+    return out;
+  }
+  term(key: string, labels: Labels) {
+    for (const l of REQUIRED_LOCALES) { const p = termFile(l, key); const map = this.get(p) ?? {}; map[key] = labels[l]; this.set(p, map); }
+  }
+}
+
+export function applyFieldChanges(files: readonly MetadataFile[], bundle: MetadataBundle, objectKey: string, changes: unknown, today: string): FieldEditResult {
+  const refusals: FieldRefusal[] = [], notes: FieldRefusal[] = [];
+  const refuse = (path: string, reason: FieldRefusalReason, detail?: string) => refusals.push({ path, reason, ...(detail ? { detail } : {}) });
+  const ob = bundle.objects.find(o => o.object.key === objectKey);
+  if (!ob || !Array.isArray(changes) || !changes.length || changes.length > MAX_CHANGES) { refuse('/', 'SCHEMA'); return { files: [...files], refusals, notes }; }
+  const set = new FileSet(files), dir = objectDir(objectKey);
+  const fieldFiles = set.has(`${dir}/fields.json`) ? [`${dir}/fields.json`] : set.paths(`${dir}/fields/`);
+  const fileOf = (key: string) => fieldFiles.find(p => (set.get(p)?.fields ?? []).some((f: FieldDef) => f.key === key));
+  const defOf = (key: string): Json => { const p = fileOf(key); return p ? set.edit(p).fields.find((f: FieldDef) => f.key === key) : undefined; };
+  const names = (key: string) => { const f = ob.object.fields.find(x => x.key === key); return new Set([key, ...(f?.aliases ?? [])]); };
+  const screenPaths = ob.screens.map(s => `${dir}/screens/${s.screen.screenKey}.json`).filter(p => set.has(p));
+  const uses = fieldUses(bundle, objectKey);
+  const groups = new Set((bundle.codes?.groups ?? []).map(g => g.key));
+  const taken = new Set(ob.object.fields.flatMap(f => [f.key, ...f.aliases]));
+  const seen = new Set<string>(), added = new Set<string>();
+
+  const writeOptions = (group: string, field: string, options: OptionInput[], old: Json[] = []) => {
+    const values = options.map((o, order) => {
+      const was = old.find(v => v.code === o.code);
+      const labelKey = was?.labelKey ?? `${objectKey}.${field}.${o.code}`;
+      set.term(labelKey, o.labels);
+      return { active: o.active !== false, code: o.code, labelKey, order };
+    });
+    set.set(codePath(group), { key: group, values });
+  };
+  const fromLayout = (key: string, alsoRequired?: boolean) => {
+    const n = names(key);
+    for (const p of screenPaths) {
+      const entry = set.edit(p);
+      if (alsoRequired) entry.fields.fields.forEach((f: Json) => { if (n.has(f.key)) f.required = false; });
+      else entry.fields.fields = entry.fields.fields.filter((f: Json) => !n.has(f.key));
+    }
+    const lv = `${dir}/list-views.json`;
+    if (!alsoRequired && set.has(lv)) for (const v of set.edit(lv).views ?? []) {
+      v.columns = (v.columns ?? []).filter((c: string) => !n.has(c));
+      if (v.sort) v.sort = v.sort.filter((s: Json) => !n.has(s.field));
+    }
+  };
+
+  changes.forEach((c, i) => {
+    const path = `changes[#${i}]`;
+    if (!isPlain(c) || typeof c.op !== 'string' || !FIELD_OPS.includes(c.op)) return refuse(path, 'SCHEMA');
+    if (c.op === 'add') {
+      const before = refusals.length;
+      const field = newFieldOf(c.field, `${path}/field`, refuse);
+      const labels = labelsOf(c.labels);
+      if (!labels) refuse(`${path}/labels`, 'LABEL');
+      if (!field) return;
+      if (taken.has(field.key) || added.has(field.key)) return refuse(`${path}/field/key`, 'KEY_TAKEN', field.key);
+      const group = `${objectKey}_${field.key}`;
+      const options = field.type === 'enum' ? optionsOf(c.options, `${path}/options`, refuse) : undefined;
+      if (field.type !== 'enum' && c.options !== undefined) refuse(`${path}/options`, 'NOT_ENUM');
+      if (field.type === 'enum' && groups.has(group)) refuse(`${path}/field/key`, 'KEY_TAKEN', group);
+      const place = c.place === undefined ? [] : Array.isArray(c.place) ? c.place : null;
+      const spots: { path: string; section: string }[] = [];
+      (place ?? [null]).forEach((s: unknown, j: number) => {
+        const entry = isPlain(s) ? ob.screens.find(x => x.screen.screenKey === s.screen) : undefined;
+        const p = entry ? `${dir}/screens/${entry.screen.screenKey}.json` : '';
+        if (!entry || !isPlain(s) || !entry.screen.sections.some(x => x.id === s.section) || !set.has(p) || spots.some(x => x.path === p)) return refuse(`${path}/place[#${j}]`, 'PLACE');
+        spots.push({ path: p, section: s.section as string });
+      });
+      if (!labels || refusals.length > before) return;
+      added.add(field.key);
+      const labelKey = `${objectKey}.field.${field.key}`;
+      const target = fieldFiles[fieldFiles.length - 1] ?? `${dir}/fields.json`;
+      const file = set.get(target) ?? { fields: [] };
+      file.fields.push({ aliases: [], key: field.key, labelKey, required: field.required === true, system: false, type: field.type,
+        ...(field.maxLength !== undefined ? { maxLength: field.maxLength } : {}), ...(field.precision !== undefined ? { precision: field.precision } : {}),
+        ...(field.scale !== undefined ? { scale: field.scale } : {}), ...(field.type === 'enum' ? { enumCodeGroup: group } : {}) });
+      set.set(target, file);
+      set.term(labelKey, labels);
+      if (options) writeOptions(group, field.key, options);
+      for (const s of spots) {
+        const entry = set.edit(s.path), list = entry.fields.fields as Json[];
+        const order = Math.max(-1, ...list.filter(f => f.sectionId === s.section).map(f => f.order)) + 1;
+        list.push({ key: field.key, labelKey, order, readOnly: false, required: field.required === true, sectionId: s.section, visible: true });
+      }
+      return;
+    }
+    const key = typeof c.key === 'string' ? c.key : '';
+    const now = ob.object.fields.find(f => f.key === key);
+    if (!now) return refuse(`${path}/key`, added.has(key) ? 'TWICE' : 'NOT_FOUND', key || undefined);
+    if (seen.has(`${c.op}:${key}`) || (c.op === 'hide' && seen.has(`show:${key}`)) || (c.op === 'show' && seen.has(`hide:${key}`))) return refuse(path, 'TWICE', key);
+    seen.add(`${c.op}:${key}`);
+    if (now.deprecated && !['label', 'show'].includes(c.op)) return refuse(path, 'HIDDEN', key);
+    if (now.system && c.op !== 'label') return refuse(path, 'SYSTEM', key);
+    const def = defOf(key);
+    if (c.op === 'label') {
+      const labels = labelsOf(c.labels);
+      if (!labels) return refuse(`${path}/labels`, 'LABEL');
+      return set.term(now.labelKey, labels);
+    }
+    if (c.op === 'optional') {
+      if (!now.required) return refuse(path, 'NOT_REQUIRED', key);
+      def.required = false;
+      return fromLayout(key, true);
+    }
+    if (c.op === 'length') {
+      const next = lengthOf(c.maxLength), was = now.maxLength ?? TEXT_MAX;
+      if (now.type !== 'text' || next === undefined || (next ?? TEXT_MAX) < was) return refuse(`${path}/maxLength`, 'LENGTH', key);
+      if (next === null) delete def.maxLength; else def.maxLength = next;
+      return;
+    }
+    if (c.op === 'options') {
+      if (now.type !== 'enum' || !now.enumCodeGroup) return refuse(path, 'NOT_ENUM', key);
+      if (ob.workflow && key === STATE_FIELD) return refuse(path, 'OPTIONS_WORKFLOW', key);
+      const options = optionsOf(c.options, `${path}/options`, refuse);
+      if (!options) return;
+      const group = now.enumCodeGroup, old: Json[] = set.get(codePath(group))?.values ?? [];
+      const gone = old.filter(v => !options.some(o => o.code === v.code)).map(v => v.code);
+      if (gone.length) return refuse(`${path}/options`, 'OPTION_REMOVED', gone.join(','));
+      writeOptions(group, key, options, old);
+      const others = bundle.objects.flatMap(o => o.object.fields.filter(f => f.enumCodeGroup === group && !(o.object.key === objectKey && f.key === key)).map(f => `${o.object.key}.${f.key}`));
+      if (others.length) notes.push({ path, reason: 'SHARED_CODES', detail: others.join(',') });
+      return;
+    }
+    if (c.op === 'hide') {
+      if (now.required) return refuse(path, 'REQUIRED_HIDE', key);
+      const blocking = uses.get(key) ?? [];
+      if (blocking.length) { blocking.forEach(site => refuse(path, 'IN_USE', site)); return; }
+      def.deprecated = { since: today };
+      return fromLayout(key);
+    }
+    if (!now.deprecated) return refuse(path, 'NOT_HIDDEN', key);
+    delete def.deprecated;
+  });
+  return { files: refusals.length ? [...files] : set.result(), refusals, notes };
+}
