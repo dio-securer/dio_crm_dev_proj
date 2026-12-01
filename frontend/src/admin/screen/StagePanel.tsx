@@ -23,6 +23,7 @@ export const problemText = (p: Problem) => [p.reason ?? p.code, p.path, p.messag
 
 function download(files: ChangedFile[]) {
   for (const f of files) {
+    if (f.content === null) continue;
     const url = URL.createObjectURL(new Blob([f.content], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url; a.download = f.path.split('/').join('__');
@@ -47,7 +48,7 @@ export function StagePanel({ actions, canPublish, changeCount, onProblems, onPub
     setFiles(undefined);
     if (r.ok) { setStaged(r.id); onProblems([]); setMessage({ ok: true, text: t('screenEditor.staged', { id: r.id }) }); return; }
     setStaged(undefined); onProblems(r.problems);
-    const text = r.code === 'STALE_BASE' ? t('screenEditor.stale') : r.code === 'INVALID_METADATA' ? t('screenEditor.invalid') : r.code === 'SCREEN_EDIT_NOT_ALLOWED' ? t('screenEditor.notAllowed') : t('screenEditor.error', { code: r.code });
+    const text = r.code === 'STALE_BASE' ? t('screenEditor.stale') : r.code === 'INVALID_METADATA' ? t('screenEditor.invalid') : r.code === 'SCREEN_EDIT_NOT_ALLOWED' ? t('screenEditor.notAllowed') : r.code === 'RULE_EDIT_NOT_ALLOWED' ? t('ruleEditor.notAllowed') : t('screenEditor.error', { code: r.code });
     setMessage({ ok: false, text, problems: r.problems });
   });
   const doPublish = (id: number) => run(async () => {
@@ -73,7 +74,7 @@ export function StagePanel({ actions, canPublish, changeCount, onProblems, onPub
       </div>}
       {files && <div className="screen-editor-files" data-screen-editor="files">
         <p>{t('screenEditor.filesHint')}</p>
-        <ul>{files.map(f => <li key={f.path}><code>{f.path}</code></li>)}</ul>
+        <ul>{files.map(f => <li key={f.path}><code>{f.path}</code>{f.content === null && ` (${t('screenEditor.fileRemoved')})`}</li>)}</ul>
       </div>}
     </div>
   );

@@ -62,7 +62,7 @@ export function checkActionInputs(action: EngineAction, body: unknown): { ok: tr
   return errors.length ? { ok: false, errors } : { ok: true, inputs };
 }
 
-/** The action's condition on the record. Unknown operators and type mismatches fail closed (false). */
+/** A condition (action, transition guard, rule) on the record. Unknown operators and type mismatches fail closed (false). */
 export function conditionHolds(node: unknown, values: Readonly<Record<string, unknown>>): boolean {
   if (!isPlain(node)) return false;
   const n = node as any;
@@ -75,8 +75,19 @@ export function conditionHolds(node: unknown, values: Readonly<Record<string, un
   if (n.op === 'eq') return !blank && actual === n.value;
   if (n.op === 'ne') return blank || actual !== n.value;
   if (n.op === 'in') return !blank && Array.isArray(n.value) && n.value.includes(actual);
+  if (n.op === 'gt' || n.op === 'gte' || n.op === 'lt' || n.op === 'lte') return compares(n.op, actual, n.value);
   return false;
 }
+
+/** F7: sizes of two numbers, or of two date / datetime texts (ISO, so text order is time order). Anything else is false. */
+function compares(op: 'gt' | 'gte' | 'lt' | 'lte', actual: unknown, wanted: unknown): boolean {
+  const both = (typeof actual === 'number' && typeof wanted === 'number' && Number.isFinite(actual) && Number.isFinite(wanted))
+    || (typeof actual === 'string' && typeof wanted === 'string' && ISO.test(actual) && ISO.test(wanted));
+  if (!both) return false;
+  const a = actual as number | string, b = wanted as number | string;
+  return op === 'gt' ? a > b : op === 'gte' ? a >= b : op === 'lt' ? a < b : a <= b;
+}
+const ISO = /^\d{4}-\d{2}-\d{2}(T[0-9:.]+(Z|[+-]\d{2}:\d{2})?)?$/;
 
 export interface SourceContext { self: Readonly<Record<string, RecordValue>>; selfId: string; steps: ReadonlyMap<string, string | null>; inputs: ActionInputs }
 export function sourceValue(src: ActionValueSource, ctx: SourceContext): RecordValue {

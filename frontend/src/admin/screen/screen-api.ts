@@ -14,7 +14,8 @@ export interface EditorIndex { objects: { object: string; label: string; screens
 /** A load-check issue (INVALID_METADATA) or a refusal of the editor's limits (SCREEN_EDIT_NOT_ALLOWED). */
 export interface Problem { path: string; code?: string; reason?: string; message?: string; detail?: string }
 export type StageResult = { ok: true; id: number } | { ok: false; code: string; problems: Problem[] };
-export interface ChangedFile { path: string; content: string }
+/** `content` null (F7-4): the version removes the file (a rule editor version without rules). */
+export interface ChangedFile { path: string; content: string | null }
 
 const at = (object: string, screen: string) => `${SCREENS}/${encodeURIComponent(object)}/${encodeURIComponent(screen)}`;
 export const readScreen = (object: string, screen: string, locale: string) => apiGet<ScreenEditorModel>(`${at(object, screen)}?locale=${encodeURIComponent(locale)}`);

@@ -6,7 +6,7 @@
 // F5-3: a record with an open approval request is locked (409 APPROVAL_PENDING); an action whose approval policy holds on
 // the locked row writes a request instead of running (engine-approval-request.ts) and the record stays as it is.
 // F5-4: the request tells its approver, a transition the record owner (engine-notify.ts), in the same transaction.
-import { actionAvailable, conditionHolds, engineAction, matchesPredicate, objectApproval, pickPolicy, transitionFor, userKey } from '@dio-crm/engine';
+import { actionAvailable, actionOffBy, conditionHolds, engineAction, rulesOf, matchesPredicate, objectApproval, pickPolicy, transitionFor, userKey } from '@dio-crm/engine';
 import { tableOf } from '../../database/crm-obj-names';
 import { StaleVersionError } from '../../database/crm-meta-published';
 import { ActionAnswer, prepareAction, runActionSteps } from './engine-action-steps';
@@ -29,6 +29,9 @@ export async function runEngineAction(records: EngineRecords, caller: Caller, ob
     if (!before || !matchesPredicate(self.predicate, before.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
     await assertNotPending(self.shape, self.scope, tx, id);
     if (!conditionHolds(action.condition, before.values)) throw new EngineApiError(409, 'ACTION_CONDITION');
+    // F7: an ACTION rule that holds on the locked row turns the action off.
+    const off = actionOffBy(rulesOf(self.current.model, objectKey), action.key, before.values);
+    if (off.length) throw new EngineApiError(409, 'RULE_ACTION_OFF', off.map(o => ({ code: 'RULE_ACTION_OFF', rule: o.rule })));
     // An active workflow (F4-2): the action must sit on a transition from the locked row's state whose guard holds.
     const flow = transitionFor(self.current.model, objectKey, action, before.values);
     if (!flow.ok) throw new EngineApiError(400, flow.code);
@@ -59,7 +62,7 @@ export interface PendingInfo { requestId: string; actionKey: string; requester: 
  * actions and its request as `pending`.
  */
 export async function availableEngineActions(records: EngineRecords, caller: Caller, objectKey: string, id: number):
-  Promise<{ id: string; actions: string[]; approvalActions: string[]; pending: PendingInfo | null }> {
+  Promise<{ id: string; actions: string[]; approvalActions: string[]; pending: PendingInfo | null; ruleOff?: { action: string; rules: string[] }[] }> {
   const { current, shape, scope, predicate } = await records.open(caller, objectKey);
   const row = await records.store.get(shape, scope, predicate, id);
   if (!row || !matchesPredicate(predicate, row.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
@@ -77,6 +80,10 @@ export async function availableEngineActions(records: EngineRecords, caller: Cal
   const editable = await records.open(caller, objectKey, 'edit').then(() => true, () => false);
   if (!editable) return { id: row.id, actions: [], approvalActions: [], pending: null };
   const offered = (await records.ui(caller, objectKey, 'en-US')).actions.map(a => a.key);
-  const actions = offered.filter(key => { const a = engineAction(current.model, objectKey, key); return !!a && actionAvailable(current.model, objectKey, a, row.values); });
-  return { id: row.id, actions, approvalActions: actions.filter(key => !!pickPolicy(approval, key, row.values)), pending: null };
+  const possible = offered.filter(key => { const a = engineAction(current.model, objectKey, key); return !!a && actionAvailable(current.model, objectKey, a, row.values); });
+  // F7: actions an ACTION rule turns off are not runnable; the screen shows them off with the rule's message.
+  const rules = rulesOf(current.model, objectKey);
+  const ruleOff = possible.map(action => ({ action, rules: actionOffBy(rules, action, row.values).map(o => o.rule) })).filter(o => o.rules.length);
+  const actions = possible.filter(key => !ruleOff.some(o => o.action === key));
+  return { id: row.id, actions, approvalActions: actions.filter(key => !!pickPolicy(approval, key, row.values)), pending: null, ruleOff };
 }

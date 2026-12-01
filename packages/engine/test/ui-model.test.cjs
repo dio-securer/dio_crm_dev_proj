@@ -51,8 +51,11 @@ test('lead in ko-KR takes every label and fixed text from the ko-KR terms', () =
 
 test('it carries settings only: no rows, no access rules, nothing outside the object', () => {
   const ui = buildUiModel(load(), 'lead', 'en-US');
-  assert.deepEqual(Object.keys(ui).sort(), ['actions', 'fields', 'listViews', 'locale', 'object', 'related', 'screens', 'texts']);
-  assert.doesNotMatch(JSON.stringify(ui), /ownerField|"rules"|"access"|"filter"|"steps"|"condition"/);
+  assert.deepEqual(Object.keys(ui).sort(), ['actions', 'fields', 'listViews', 'locale', 'object', 'related', 'rules', 'screens', 'texts']);
+  // F7: `rules` are the admin rules (rules.json, with their conditions); row access rules (access.json) never come.
+  const { rules, ...rest } = ui;
+  assert.doesNotMatch(JSON.stringify(rest), /ownerField|"rules"|"access"|"filter"|"steps"|"condition"/);
+  assert.doesNotMatch(JSON.stringify(rules), /ownerField|"access"|"filter"|"steps"|"kind"/);
 });
 
 test('keys are canonical: an alias used by a screen, a view column or a sort becomes the field key', () => {

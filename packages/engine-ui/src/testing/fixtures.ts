@@ -8,6 +8,10 @@ import type { EngineUiModel, RecordData } from '../types';
 
 type File = { path: string; content: string };
 const repo = path.resolve(__dirname, '../../../..');
+/** The engine's shared rule cases (F7): the screen's rule calculation runs the very table the engine's tests run. */
+export function readRuleCases<T>(): T {
+  return JSON.parse(fs.readFileSync(path.join(repo, 'packages/engine/test/rule-cases.json'), 'utf8')) as T;
+}
 export function readMetadata(): File[] {
   const out: File[] = [];
   const walk = (dir: string) => {

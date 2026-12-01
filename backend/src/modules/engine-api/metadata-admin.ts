@@ -1,17 +1,17 @@
 // Admin work on metadata versions over HTTP (F2-7): stage, publish, rollback, discard. Only admins (engine AdminVersions);
 // the future screen editor (F6) goes through these routes. A refused or wrong request is an HTTP answer, never a 500.
 import { HttpException } from '@nestjs/common';
-import { ADMIN_PERMISSIONS, ScreenEditError, VersionError, isUiLocale } from '@dio-crm/engine';
-import type { AdminVersions, ScreenAdmin, VersionActor, WorkflowAdmin } from '@dio-crm/engine';
+import { ADMIN_PERMISSIONS, RuleEditError, ScreenEditError, VersionError, isUiLocale } from '@dio-crm/engine';
+import type { AdminVersions, RuleAdmin, ScreenAdmin, VersionActor, WorkflowAdmin } from '@dio-crm/engine';
 import type { Widening } from '@dio-crm/contracts/metadata';
 import type { JwtPayload } from '../../security/security';
 
-const STATUS: Record<string, number> = { FORBIDDEN: 403, NOT_FOUND: 404, BAD_STATE: 409, NO_PREVIOUS: 409, NO_PUBLISHED: 409, INVALID_METADATA: 422, INCOMPATIBLE: 422, BAD_ACKNOWLEDGEMENT: 400, STALE_BASE: 409, SCREEN_EDIT_NOT_ALLOWED: 422 };
+const STATUS: Record<string, number> = { FORBIDDEN: 403, NOT_FOUND: 404, BAD_STATE: 409, NO_PREVIOUS: 409, NO_PUBLISHED: 409, INVALID_METADATA: 422, INCOMPATIBLE: 422, BAD_ACKNOWLEDGEMENT: 400, STALE_BASE: 409, SCREEN_EDIT_NOT_ALLOWED: 422, RULE_EDIT_NOT_ALLOWED: 422 };
 export function versionHttp(error: unknown): unknown {
   if (!(error instanceof VersionError)) return error;
   const status = STATUS[error.code] ?? 400;
-  // F6-1: a refused screen edit lists its refusals (path, reason) as the details instead of load-check issues.
-  const details = error instanceof ScreenEditError ? error.refusals : error.issues;
+  // F6-1 / F7-4: a refused screen or rule edit lists its refusals (path, reason) as the details instead of load-check issues.
+  const details = error instanceof ScreenEditError || error instanceof RuleEditError ? error.refusals : error.issues;
   return new HttpException({ statusCode: status, error: error.code, issues: error.issues, details, ...(error.widenings.length ? { widenings: error.widenings } : {}) }, status);
 }
 const bad = (code: string) => new HttpException({ statusCode: 400, error: code, issues: [] }, 400);
@@ -57,7 +57,7 @@ function acknowledgedOf(body: unknown): { acknowledged?: Widening[] } {
 }
 
 export class MetadataAdmin {
-  constructor(private readonly versions: AdminVersions, private readonly workflows?: WorkflowAdmin, private readonly screens?: ScreenAdmin) {}
+  constructor(private readonly versions: AdminVersions, private readonly workflows?: WorkflowAdmin, private readonly screens?: ScreenAdmin, private readonly rules?: RuleAdmin) {}
   private async run<T>(work: () => Promise<T>): Promise<T> {
     try { return await work(); } catch (error) { throw versionHttp(error); }
   }
@@ -113,6 +113,24 @@ export class MetadataAdmin {
   screenFiles(user: JwtPayload | undefined, object: string, screen: string, id: string) {
     return this.run(async () => { const actor = versionActorOf(user); if (!this.screens) throw new VersionError('NOT_FOUND');
       return { files: await this.screens.changedFiles(object, screen, idOf(id), actor) }; });
+  }
+  /** F7-4: the object's rules with the fields, actions and messages the rule editor needs (admins only). */
+  rulesOf(user: JwtPayload | undefined, object: string, locale?: unknown) {
+    return this.run(async () => { const actor = versionActorOf(user); if (!this.rules) throw new VersionError('NOT_FOUND');
+      return this.rules.read(object, actor, isUiLocale(locale) ? locale : undefined); });
+  }
+  /** F7-4: stages the object's rules and their messages. 409 STALE_BASE, 422 refusals or load checks (tighten only, E01-E04). */
+  stageRules(user: JwtPayload | undefined, object: string, body: unknown) {
+    return this.run(async () => { const actor = versionActorOf(user);
+      if (!actor.permissions.includes(ADMIN_PERMISSIONS.edit) || !this.rules) throw new VersionError('FORBIDDEN');
+      const b = body as { rules?: unknown; messages?: unknown; note?: unknown; baseVersionId?: unknown } | null;
+      if (!b || typeof b !== 'object' || Array.isArray(b) || Object.keys(b).some(k => !['rules', 'messages', 'note', 'baseVersionId'].includes(k))) throw bad('BAD_RULES');
+      return { id: await this.rules.stage(object, { rules: b.rules, messages: b.messages, baseVersionId: baseOf(b.baseVersionId, true)!, note: noteOf(b.note) }, actor) }; });
+  }
+  /** F7-4: the files of a version that the rule edit changed (a removed rules.json comes with content null). */
+  ruleFiles(user: JwtPayload | undefined, object: string, id: string) {
+    return this.run(async () => { const actor = versionActorOf(user); if (!this.rules) throw new VersionError('NOT_FOUND');
+      return { files: await this.rules.changedFiles(object, idOf(id), actor) }; });
   }
   discard(user: JwtPayload | undefined, id: string) {
     return this.run(async () => { await this.versions.discard(idOf(id), versionActorOf(user)); return { id: Number(id), status: 'discarded' }; });

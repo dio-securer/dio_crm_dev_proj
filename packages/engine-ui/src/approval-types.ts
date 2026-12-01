@@ -14,7 +14,8 @@ export interface PendingApproval {
   requestedAt: string; isApprover: boolean; isRequester: boolean;
 }
 /** F4-4 / F5-3: what may run now, which of it goes to approval, and the open request (then nothing may run). */
-export interface AvailableActions { id: string; actions: string[]; approvalActions?: string[]; pending?: PendingApproval | null }
+/** `ruleOff` (F7): actions an admin rule turns off on this record, with the rules. */
+export interface AvailableActions { id: string; actions: string[]; approvalActions?: string[]; pending?: PendingApproval | null; ruleOff?: { action: string; rules: string[] }[] }
 export interface NotificationItem {
   id: string; eventKey: string; objectKey: string; recordId: string; requestId: string | null;
   actor: string; actorName?: string; createdAt: string; readAt: string | null; text: string;

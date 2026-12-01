@@ -3,7 +3,8 @@
 import { FormEvent, useState } from 'react';
 import type { EngineUiModel, FieldValue, RecordData, UiField } from './types';
 import { FormMode, PlacedField, formScreen, placeScreen } from './layout';
-import { FormErrors, FormState, InputValue, NO_ERRORS, initialState, payloadOf } from './form-values';
+import { FormErrors, FormState, InputValue, NO_ERRORS, fromInput, initialState, payloadOf } from './form-values';
+import { formRuleEffects, ruleMessages } from './rules';
 import { TEXT, textOf } from './text';
 
 export interface RecordFormProps {
@@ -45,15 +46,23 @@ export function RecordForm({ model, mode, record, errors = NO_ERRORS, busy = fal
   const [initial] = useState<FormState>(() => initialState(tabs, record));
   const [state, setState] = useState<FormState>(() => ({ ...initial, ...initialInput }));
   const submit = (event: FormEvent) => { event.preventDefault(); if (!busy) onSubmit(payloadOf(tabs, mode, state, initial)); };
+  // F7: the admin rules on the values as typed (hidden, required) and as loaded (read-only); the server checks again.
+  const current: Record<string, FieldValue> = { ...record?.values };
+  for (const { field } of tabs.flatMap(t => t.sections).flatMap(s => s.fields)) if (state[field.key] !== undefined) current[field.key] = fromInput(field, state[field.key]);
+  const ruled = formRuleEffects(model, current, mode === 'edit' ? record?.values : undefined);
   const title = mode === 'create' ? `${model.object.label} · ${textOf(model, TEXT.create)}` : `${model.object.label} · ${textOf(model, TEXT.edit)}`;
   const cell = ({ screen: placed, field }: PlacedField) => {
+    if (ruled.hidden[field.key]) return null;
     const id = `engine-field-${field.key}`, messages = errors.fields[field.key] ?? [];
-    const disabled = busy || placed.readOnly || field.readOnly, required = !disabled && (placed.required || field.required);
+    const locked = ruled.readOnly[field.key], needed = ruled.required[field.key];
+    const disabled = busy || placed.readOnly || field.readOnly || !!locked, required = !disabled && (placed.required || field.required || !!needed);
+    const hints = ruleMessages(model, [...(locked ?? []), ...(disabled ? [] : needed ?? [])]);
     return (
       <div key={field.key} className={`engine-cell${messages.length ? ' engine-invalid' : ''}`} data-field={field.key}>
         <label htmlFor={id}>{placed.label}{required && <span className="engine-required" title={textOf(model, TEXT.required)}> *</span>}</label>
         <FieldInput field={field} id={id} value={state[field.key] ?? ''} disabled={disabled} required={required} invalid={messages.length > 0}
           describedBy={messages.length ? `${id}-error` : undefined} onChange={value => setState(s => ({ ...s, [field.key]: value }))} />
+        {hints.length > 0 && <p className="engine-rule-hint" data-rule-hint={field.key}>{hints.join(' ')}</p>}
         {messages.length > 0 && <p id={`${id}-error`} className="engine-error" role="alert">{messages.join(' ')}</p>}
       </div>
     );

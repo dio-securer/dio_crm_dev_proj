@@ -1,0 +1,750 @@
+{
+ "note": "F7: the shared cases of the rule calculation. packages/engine (test/rules.test.cjs) and packages/engine-ui (src/rules.test.ts) both run every case, so the server and the screen never decide differently.",
+ "conditions": [
+  {
+   "name": "eq same text",
+   "condition": {
+    "op": "eq",
+    "field": "s",
+    "value": "A"
+   },
+   "values": {
+    "s": "A"
+   },
+   "holds": true
+  },
+  {
+   "name": "eq other text",
+   "condition": {
+    "op": "eq",
+    "field": "s",
+    "value": "A"
+   },
+   "values": {
+    "s": "B"
+   },
+   "holds": false
+  },
+  {
+   "name": "eq blank is false",
+   "condition": {
+    "op": "eq",
+    "field": "s",
+    "value": "A"
+   },
+   "values": {},
+   "holds": false
+  },
+  {
+   "name": "eq number",
+   "condition": {
+    "op": "eq",
+    "field": "n",
+    "value": 3
+   },
+   "values": {
+    "n": 3
+   },
+   "holds": true
+  },
+  {
+   "name": "eq text vs number is false",
+   "condition": {
+    "op": "eq",
+    "field": "n",
+    "value": 3
+   },
+   "values": {
+    "n": "3"
+   },
+   "holds": false
+  },
+  {
+   "name": "eq boolean",
+   "condition": {
+    "op": "eq",
+    "field": "b",
+    "value": true
+   },
+   "values": {
+    "b": true
+   },
+   "holds": true
+  },
+  {
+   "name": "ne other",
+   "condition": {
+    "op": "ne",
+    "field": "s",
+    "value": "A"
+   },
+   "values": {
+    "s": "B"
+   },
+   "holds": true
+  },
+  {
+   "name": "ne same",
+   "condition": {
+    "op": "ne",
+    "field": "s",
+    "value": "A"
+   },
+   "values": {
+    "s": "A"
+   },
+   "holds": false
+  },
+  {
+   "name": "ne blank is true",
+   "condition": {
+    "op": "ne",
+    "field": "s",
+    "value": "A"
+   },
+   "values": {
+    "s": null
+   },
+   "holds": true
+  },
+  {
+   "name": "in listed",
+   "condition": {
+    "op": "in",
+    "field": "s",
+    "value": [
+     "A",
+     "B"
+    ]
+   },
+   "values": {
+    "s": "B"
+   },
+   "holds": true
+  },
+  {
+   "name": "in not listed",
+   "condition": {
+    "op": "in",
+    "field": "s",
+    "value": [
+     "A",
+     "B"
+    ]
+   },
+   "values": {
+    "s": "C"
+   },
+   "holds": false
+  },
+  {
+   "name": "in blank",
+   "condition": {
+    "op": "in",
+    "field": "s",
+    "value": [
+     "A"
+    ]
+   },
+   "values": {
+    "s": ""
+   },
+   "holds": false
+  },
+  {
+   "name": "in without list",
+   "condition": {
+    "op": "in",
+    "field": "s",
+    "value": "A"
+   },
+   "values": {
+    "s": "A"
+   },
+   "holds": false
+  },
+  {
+   "name": "isEmpty missing",
+   "condition": {
+    "op": "isEmpty",
+    "field": "s"
+   },
+   "values": {},
+   "holds": true
+  },
+  {
+   "name": "isEmpty empty text",
+   "condition": {
+    "op": "isEmpty",
+    "field": "s"
+   },
+   "values": {
+    "s": ""
+   },
+   "holds": true
+  },
+  {
+   "name": "isEmpty null",
+   "condition": {
+    "op": "isEmpty",
+    "field": "s"
+   },
+   "values": {
+    "s": null
+   },
+   "holds": true
+  },
+  {
+   "name": "isEmpty with value",
+   "condition": {
+    "op": "isEmpty",
+    "field": "s"
+   },
+   "values": {
+    "s": "x"
+   },
+   "holds": false
+  },
+  {
+   "name": "isEmpty false boolean is a value",
+   "condition": {
+    "op": "isEmpty",
+    "field": "b"
+   },
+   "values": {
+    "b": false
+   },
+   "holds": false
+  },
+  {
+   "name": "gt numbers",
+   "condition": {
+    "op": "gt",
+    "field": "n",
+    "value": 3
+   },
+   "values": {
+    "n": 4
+   },
+   "holds": true
+  },
+  {
+   "name": "gt equal",
+   "condition": {
+    "op": "gt",
+    "field": "n",
+    "value": 3
+   },
+   "values": {
+    "n": 3
+   },
+   "holds": false
+  },
+  {
+   "name": "gte equal",
+   "condition": {
+    "op": "gte",
+    "field": "n",
+    "value": 3
+   },
+   "values": {
+    "n": 3
+   },
+   "holds": true
+  },
+  {
+   "name": "lt numbers",
+   "condition": {
+    "op": "lt",
+    "field": "n",
+    "value": 3
+   },
+   "values": {
+    "n": 2.5
+   },
+   "holds": true
+  },
+  {
+   "name": "lte bigger",
+   "condition": {
+    "op": "lte",
+    "field": "n",
+    "value": 3
+   },
+   "values": {
+    "n": 4
+   },
+   "holds": false
+  },
+  {
+   "name": "gt blank",
+   "condition": {
+    "op": "gt",
+    "field": "n",
+    "value": 3
+   },
+   "values": {},
+   "holds": false
+  },
+  {
+   "name": "gt text number is false",
+   "condition": {
+    "op": "gt",
+    "field": "n",
+    "value": 3
+   },
+   "values": {
+    "n": "4"
+   },
+   "holds": false
+  },
+  {
+   "name": "gt dates",
+   "condition": {
+    "op": "gt",
+    "field": "d",
+    "value": "2026-01-01"
+   },
+   "values": {
+    "d": "2026-02-01"
+   },
+   "holds": true
+  },
+  {
+   "name": "lt dates",
+   "condition": {
+    "op": "lt",
+    "field": "d",
+    "value": "2026-01-01"
+   },
+   "values": {
+    "d": "2026-02-01"
+   },
+   "holds": false
+  },
+  {
+   "name": "gte datetime",
+   "condition": {
+    "op": "gte",
+    "field": "t",
+    "value": "2026-01-01T00:00:00.000Z"
+   },
+   "values": {
+    "t": "2026-01-01T00:00:00.000Z"
+   },
+   "holds": true
+  },
+  {
+   "name": "gt non date text is false",
+   "condition": {
+    "op": "gt",
+    "field": "s",
+    "value": "A"
+   },
+   "values": {
+    "s": "B"
+   },
+   "holds": false
+  },
+  {
+   "name": "all both",
+   "condition": {
+    "op": "all",
+    "args": [
+     {
+      "op": "eq",
+      "field": "s",
+      "value": "A"
+     },
+     {
+      "op": "eq",
+      "field": "n",
+      "value": 1
+     }
+    ]
+   },
+   "values": {
+    "s": "A",
+    "n": 1
+   },
+   "holds": true
+  },
+  {
+   "name": "all one",
+   "condition": {
+    "op": "all",
+    "args": [
+     {
+      "op": "eq",
+      "field": "s",
+      "value": "A"
+     },
+     {
+      "op": "eq",
+      "field": "n",
+      "value": 1
+     }
+    ]
+   },
+   "values": {
+    "s": "A",
+    "n": 2
+   },
+   "holds": false
+  },
+  {
+   "name": "any one",
+   "condition": {
+    "op": "any",
+    "args": [
+     {
+      "op": "eq",
+      "field": "s",
+      "value": "A"
+     },
+     {
+      "op": "eq",
+      "field": "n",
+      "value": 1
+     }
+    ]
+   },
+   "values": {
+    "s": "X",
+    "n": 1
+   },
+   "holds": true
+  },
+  {
+   "name": "any none",
+   "condition": {
+    "op": "any",
+    "args": [
+     {
+      "op": "eq",
+      "field": "s",
+      "value": "A"
+     },
+     {
+      "op": "eq",
+      "field": "n",
+      "value": 1
+     }
+    ]
+   },
+   "values": {
+    "s": "X",
+    "n": 2
+   },
+   "holds": false
+  },
+  {
+   "name": "all empty args",
+   "condition": {
+    "op": "all",
+    "args": []
+   },
+   "values": {},
+   "holds": true
+  },
+  {
+   "name": "any empty args",
+   "condition": {
+    "op": "any",
+    "args": []
+   },
+   "values": {},
+   "holds": false
+  },
+  {
+   "name": "not",
+   "condition": {
+    "op": "not",
+    "arg": {
+     "op": "eq",
+     "field": "s",
+     "value": "A"
+    }
+   },
+   "values": {
+    "s": "B"
+   },
+   "holds": true
+  },
+  {
+   "name": "not of true",
+   "condition": {
+    "op": "not",
+    "arg": {
+     "op": "eq",
+     "field": "s",
+     "value": "A"
+    }
+   },
+   "values": {
+    "s": "A"
+   },
+   "holds": false
+  },
+  {
+   "name": "nested",
+   "condition": {
+    "op": "all",
+    "args": [
+     {
+      "op": "any",
+      "args": [
+       {
+        "op": "eq",
+        "field": "s",
+        "value": "A"
+       },
+       {
+        "op": "eq",
+        "field": "s",
+        "value": "B"
+       }
+      ]
+     },
+     {
+      "op": "not",
+      "arg": {
+       "op": "isEmpty",
+       "field": "n"
+      }
+     }
+    ]
+   },
+   "values": {
+    "s": "B",
+    "n": 0
+   },
+   "holds": true
+  },
+  {
+   "name": "unknown operator is false",
+   "condition": {
+    "op": "like",
+    "field": "s",
+    "value": "A"
+   },
+   "values": {
+    "s": "A"
+   },
+   "holds": false
+  },
+  {
+   "name": "not a node is false",
+   "condition": "x",
+   "values": {},
+   "holds": false
+  },
+  {
+   "name": "null node is false",
+   "condition": null,
+   "values": {},
+   "holds": false
+  }
+ ],
+ "effects": [
+  {
+   "name": "display rules only",
+   "rules": [
+    {
+     "id": "a",
+     "trigger": "DISPLAY",
+     "condition": {
+      "op": "eq",
+      "field": "s",
+      "value": "X"
+     },
+     "effects": [
+      {
+       "target": "f",
+       "effect": "readOnly"
+      },
+      {
+       "target": "g",
+       "effect": "hidden"
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "trigger": "SAVE",
+     "condition": {
+      "op": "eq",
+      "field": "s",
+      "value": "X"
+     },
+     "effects": [
+      {
+       "target": "f",
+       "effect": "required"
+      }
+     ]
+    },
+    {
+     "id": "c",
+     "trigger": "ACTION",
+     "condition": {
+      "op": "eq",
+      "field": "s",
+      "value": "X"
+     },
+     "effects": [
+      {
+       "target": "go",
+       "effect": "actionOff"
+      }
+     ]
+    }
+   ],
+   "triggers": [
+    "DISPLAY"
+   ],
+   "values": {
+    "s": "X"
+   },
+   "expect": {
+    "hidden": {
+     "g": [
+      "a"
+     ]
+    },
+    "required": {},
+    "readOnly": {
+     "f": [
+      "a"
+     ]
+    },
+    "actionOff": {}
+   }
+  },
+  {
+   "name": "rules that do not hold do nothing",
+   "rules": [
+    {
+     "id": "a",
+     "trigger": "DISPLAY",
+     "condition": {
+      "op": "eq",
+      "field": "s",
+      "value": "X"
+     },
+     "effects": [
+      {
+       "target": "f",
+       "effect": "readOnly"
+      }
+     ]
+    }
+   ],
+   "triggers": [
+    "DISPLAY",
+    "SAVE"
+   ],
+   "values": {
+    "s": "Y"
+   },
+   "expect": {
+    "hidden": {},
+    "required": {},
+    "readOnly": {},
+    "actionOff": {}
+   }
+  },
+  {
+   "name": "two rules on one field are both named, in order",
+   "rules": [
+    {
+     "id": "b",
+     "trigger": "DISPLAY",
+     "condition": {
+      "op": "eq",
+      "field": "s",
+      "value": "X"
+     },
+     "effects": [
+      {
+       "target": "f",
+       "effect": "required"
+      }
+     ]
+    },
+    {
+     "id": "a",
+     "trigger": "SAVE",
+     "condition": {
+      "op": "isEmpty",
+      "field": "g"
+     },
+     "effects": [
+      {
+       "target": "f",
+       "effect": "required"
+      },
+      {
+       "target": "h",
+       "effect": "required"
+      }
+     ]
+    }
+   ],
+   "triggers": [
+    "DISPLAY",
+    "SAVE"
+   ],
+   "values": {
+    "s": "X"
+   },
+   "expect": {
+    "hidden": {},
+    "required": {
+     "f": [
+      "b",
+      "a"
+     ],
+     "h": [
+      "a"
+     ]
+    },
+    "readOnly": {},
+    "actionOff": {}
+   }
+  },
+  {
+   "name": "action rules",
+   "rules": [
+    {
+     "id": "a",
+     "trigger": "ACTION",
+     "condition": {
+      "op": "isEmpty",
+      "field": "no"
+     },
+     "effects": [
+      {
+       "target": "convert",
+       "effect": "actionOff"
+      }
+     ]
+    }
+   ],
+   "triggers": [
+    "ACTION"
+   ],
+   "values": {},
+   "expect": {
+    "hidden": {},
+    "required": {},
+    "readOnly": {},
+    "actionOff": {
+     "convert": [
+      "a"
+     ]
+    }
+   }
+  }
+ ]
+}
