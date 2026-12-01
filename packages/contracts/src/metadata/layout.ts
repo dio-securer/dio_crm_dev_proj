@@ -36,7 +36,7 @@ export const namespaceOf = (termKey: string) => (termKey.includes('.') ? termKey
 /** A scope key as a folder name: `:` (as in COUNTRY `HQ:KR`) is written as `~`. */
 export const scopeKeyToDir = (scopeKey: string) => scopeKey.split(':').join('~');
 export const dirToScopeKey = (dir: string) => dir.split('~').join(':');
-/** Field chunk files: fields/01.json, fields/02.json, ... used only when fields.json would be too large. */
+/** Chunk files: fields/01.json, ... (and actions/01.json, ... since F4-3) used only when fields.json / actions.json would be too large. */
 export const chunkName = (n: number) => `${String(n).padStart(2, '0')}.json`;
 export const CHUNK_PATTERN = /^\d{2}\.json$/;
 /** A name used as a file or folder name must not leave its folder. */

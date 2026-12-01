@@ -77,3 +77,25 @@ test('a file over the size limits is reported, and a file content that breaks th
 test('filesFromBundle refuses a key that would leave its folder', () => {
   assert.throws(() => m.filesFromBundle(variant(b => { obj(b, 'lead').screens[0].screen.screenKey = '../x'; })), /UNSAFE_FILE_NAME/);
 });
+
+test('many actions are split into actions/NN.json chunks within the limits, read back the same; a single actions.json still works (F4-3)', () => {
+  const big = variant(b => { const a = obj(b, 'lead').actions.actions; for (let i = 0; i < 40; i += 1) a.push({ ...structuredClone(a[1]), key: `extra_${String(i).padStart(2, '0')}`, steps: undefined }); obj(b, 'lead').rules.rules[0].effects.pop(); });
+  const files = m.filesFromBundle(big);
+  const chunks = files.filter(f => f.path.startsWith('metadata/objects/lead/actions/'));
+  assert.ok(chunks.length >= 2);
+  assert.equal(files.some(f => f.path === 'metadata/objects/lead/actions.json'), false);
+  for (const f of chunks) assert.ok(m.fitsLimits(f.content), f.path);
+  const loaded = load(files);
+  assert.deepEqual(loaded.issues, []);
+  assert.deepEqual(loaded.bundle.objects.find(o => o.object.key === 'lead').actions.actions.map(a => a.key), obj(big, 'lead').actions.actions.map(a => a.key));
+  assert.deepEqual(m.filesFromBundle(loaded.bundle), files);
+  // The small fixture keeps one actions.json.
+  assert.ok(canonicalFiles().some(f => f.path === 'metadata/objects/lead/actions.json'));
+  // actions.json next to actions/, a gap in the numbers, or chunks of different objects are refused.
+  const one = files.find(f => f.path === 'metadata/objects/lead/actions/01.json');
+  assert.deepEqual(codesOf([...files, { path: 'metadata/objects/lead/actions.json', content: one.content }]), ['F02_MISPLACED_FILE metadata/objects/lead/actions.json']);
+  assert.deepEqual(codesOf(files.map(f => (f.path === 'metadata/objects/lead/actions/01.json' ? { ...f, path: `metadata/objects/lead/actions/${String(chunks.length + 1).padStart(2, '0')}.json` } : f))),
+    ['F02_MISPLACED_FILE metadata/objects/lead/actions']);
+  const other = files.map(f => (f.path === 'metadata/objects/lead/actions/02.json' ? { ...f, content: f.content.replace('"entity": "lead"', '"entity": "account"') } : f));
+  assert.deepEqual(codesOf(other), ['F02_MISPLACED_FILE metadata/objects/lead/actions/02.json']);
+});

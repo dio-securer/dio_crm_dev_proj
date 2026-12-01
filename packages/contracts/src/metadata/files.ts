@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { fitsLimits, byteCount, lineCount } from './canonical';
 import { Issue, issue, sortIssues } from './issues';
 import {
-  CHUNK_PATTERN, GLOBAL_FILES, ORG_DIR, SECURITY_DIR, SECURITY_FILES, SECURITY_FILE_SCHEMAS, GLOBAL_FILE_SCHEMAS, IGNORED_NAMES, OBJECT_FILES, OBJECT_FILE_SCHEMAS, ROOT, codeGroupFileSchema,
+  CHUNK_PATTERN, chunkName as CHUNK_NAME, GLOBAL_FILES, ORG_DIR, SECURITY_DIR, SECURITY_FILES, SECURITY_FILE_SCHEMAS, GLOBAL_FILE_SCHEMAS, IGNORED_NAMES, OBJECT_FILES, OBJECT_FILE_SCHEMAS, ROOT, codeGroupFileSchema,
   deprecationsFileSchema, dirToScopeKey, fieldsFileSchema, namespaceOf, objectFileSchema, overlayFileSchema, screenEntrySchema,
   semanticFileSchema, translationFileSchema,
 } from './layout';
@@ -14,7 +14,7 @@ import { MetadataBundle, OVERLAY_DOMAINS, REQUIRED_LOCALES, SCOPES, metadataBund
 export interface MetadataFile { path: string; content: string }
 export interface LoadResult { bundle?: MetadataBundle; issues: Issue[] }
 
-interface ObjectParts { object?: any; fields?: any[]; chunks: Map<number, any[]>; screens: any[]; rest: Record<string, any> }
+interface ObjectParts { object?: any; fields?: any[]; chunks: Map<number, any[]>; actionChunks: Map<number, any>; screens: any[]; rest: Record<string, any> }
 
 export function bundleFromFiles(files: MetadataFile[]): LoadResult {
   const issues: Issue[] = [];
@@ -28,7 +28,7 @@ export function bundleFromFiles(files: MetadataFile[]): LoadResult {
     for (const e of r.error.issues) issues.push(issue('M01_SCHEMA_INVALID', `${path}#${e.path.join('/')}`, { detail: e.message }));
     return undefined;
   };
-  const partsOf = (key: string) => { let p = objects.get(key); if (!p) { p = { chunks: new Map(), screens: [], rest: {} }; objects.set(key, p); } return p; };
+  const partsOf = (key: string) => { let p = objects.get(key); if (!p) { p = { chunks: new Map(), actionChunks: new Map(), screens: [], rest: {} }; objects.set(key, p); } return p; };
 
   for (const file of [...files].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))) {
     const path = file.path;
@@ -75,6 +75,7 @@ export function bundleFromFiles(files: MetadataFile[]): LoadResult {
     else if (parts.length === 3 && name === 'fields.json') p.fields = parse(fieldsFileSchema, value, path)?.fields ?? [];
     else if (parts.length === 3 && name in OBJECT_FILES) { const prop = OBJECT_FILES[name as keyof typeof OBJECT_FILES]; p.rest[prop] = parse(OBJECT_FILE_SCHEMAS[prop], value, path); }
     else if (parts.length === 4 && parts[2] === 'fields' && CHUNK_PATTERN.test(name)) p.chunks.set(Number(stem), parse(fieldsFileSchema, value, path)?.fields ?? []);
+    else if (parts.length === 4 && parts[2] === 'actions' && CHUNK_PATTERN.test(name)) { const c = parse(OBJECT_FILE_SCHEMAS.actions, value, path); if (c) p.actionChunks.set(Number(stem), c); }
     else if (parts.length === 4 && parts[2] === 'screens') {
       const entry = parse(screenEntrySchema, value, path);
       if (entry && entry.screen.screenKey !== stem) misplaced(path, DETAILS.nameMismatch); else if (entry) p.screens.push(entry);
@@ -88,6 +89,17 @@ export function bundleFromFiles(files: MetadataFile[]): LoadResult {
     const numbers = [...p.chunks.keys()].sort((a, b) => a - b);
     if (numbers.some((n, i) => n !== i + 1)) misplaced(`${dir}/fields`, DETAILS.chunkGap);
     const fields = p.fields ?? numbers.flatMap(n => p.chunks.get(n)!);
+    // Action chunks (F4-3): actions/01.json, 02.json, ... joined in number order, like field chunks; never next to actions.json.
+    if (p.actionChunks.size) {
+      const order = [...p.actionChunks.keys()].sort((a, b) => a - b);
+      if (p.rest.actions) misplaced(`${dir}/actions.json`, DETAILS.actionsTwice);
+      else if (order.some((n, i) => n !== i + 1)) misplaced(`${dir}/actions`, DETAILS.actionChunkGap);
+      else {
+        const chunks = order.map(n => p.actionChunks.get(n)!);
+        chunks.forEach((c, i) => { if (c.entity !== chunks[0].entity) misplaced(`${dir}/actions/${CHUNK_NAME(order[i])}`, DETAILS.nameMismatch); });
+        p.rest.actions = { entity: chunks[0].entity, actions: chunks.flatMap(c => c.actions) };
+      }
+    }
     raw.objects.push({ object: { ...p.object, fields }, screens: p.screens, ...p.rest });
   }
   if (codeGroups.length) raw.codes = { groups: codeGroups };

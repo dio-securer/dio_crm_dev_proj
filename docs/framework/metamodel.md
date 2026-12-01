@@ -56,6 +56,10 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 - 동작의 `permission` 은 admin 권한 목록에서 고른다. 전환은 `lead.convert` 다.
 - 역할에 동작을 주는 것은 권한 세트의 `actions`(`{ "lead.convert": true }`)다. 목록에 없는 권한은 R07, 새로 주는 것은 `diffBundles` 의 D08(`lead.convert:run`)이다. 제한(restrictions)이 이긴다.
 
+## 동작 파일 나누기 (F4-3)
+
+동작이 많아 `actions.json` 이 300줄·15000바이트를 넘으면 `actions/01.json`, `actions/02.json`, … 로 나눈다. 파일마다 `{ entity, actions }` 이고 번호 순서대로 이어 읽는다. `actions.json` 과 `actions/` 를 함께 둘 수 없고 번호는 01 부터 빠짐없이 이어진다(F02).
+
 ## 업무 흐름 (F4)
 
 `objects/<개체>/workflow.json` 은 admin WORKFLOW 항목 그대로다(`enabled`, `entity`, `startState`, `states`, `transitions`). 설계는 [F4-flow](design/F4-flow.md) 에 있다.

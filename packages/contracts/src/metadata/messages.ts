@@ -82,6 +82,8 @@ export const DETAILS = {
   nameMismatch: '파일·폴더 이름과 내용의 키가 다릅니다',
   fieldsTwice: 'fields.json 과 fields/ 폴더를 함께 둘 수 없습니다',
   chunkGap: 'fields/ 의 파일 번호는 01 부터 빠짐없이 이어져야 합니다',
+  actionsTwice: 'actions.json 과 actions/ 폴더를 함께 둘 수 없습니다',
+  actionChunkGap: 'actions/ 의 파일 번호는 01 부터 빠짐없이 이어져야 합니다',
   unknownLocale: '알 수 없는 언어 폴더입니다',
   namespaceMismatch: '문구 키가 파일 이름(namespace)으로 시작하지 않습니다',
   unknownScope: '알 수 없는 범위 폴더입니다',

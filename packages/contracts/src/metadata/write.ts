@@ -29,6 +29,22 @@ function fieldFiles(dir: string, fields: FieldDef[]): MetadataFile[] {
   return out;
 }
 
+/** actions.json when it fits; otherwise actions/01.json, actions/02.json, ... each `{ entity, actions }` within the budget (F4-3). */
+function actionFiles(dir: string, value: { entity: string; actions: unknown[] }): MetadataFile[] {
+  const whole = canonicalJson(value);
+  if (lineCount(whole) <= MAX_FILE_LINES && byteCount(whole) <= MAX_FILE_BYTES) return [{ path: `${dir}/actions.json`, content: whole }];
+  const out: MetadataFile[] = [];
+  let current: unknown[] = [];
+  const flush = () => { if (current.length) out.push({ path: `${dir}/actions/${chunkName(out.length + 1)}`, content: canonicalJson({ entity: value.entity, actions: current }) }); current = []; };
+  for (const a of value.actions) {
+    const next = canonicalJson({ entity: value.entity, actions: [...current, a] });
+    if (current.length && (lineCount(next) > CHUNK_LINES || byteCount(next) > CHUNK_BYTES)) flush();
+    current.push(a);
+  }
+  flush();
+  return out;
+}
+
 export function filesFromBundle(input: MetadataBundle | MetadataBundleInput): MetadataFile[] {
   const bundle = metadataBundleSchema.parse(input);
   const files: MetadataFile[] = [];
@@ -52,7 +68,8 @@ export function filesFromBundle(input: MetadataBundle | MetadataBundleInput): Me
     put(`${dir}/object.json`, object);
     for (const f of fieldFiles(ROOT + dir, fields)) files.push(f);
     for (const s of ob.screens) put(`${dir}/screens/${name(s.screen.screenKey)}.json`, s);
-    for (const [file, prop] of Object.entries(OBJECT_FILES)) if (ob[prop]) put(`${dir}/${file}`, ob[prop]);
+    for (const [file, prop] of Object.entries(OBJECT_FILES)) if (ob[prop] && prop !== 'actions') put(`${dir}/${file}`, ob[prop]);
+    if (ob.actions) for (const f of actionFiles(ROOT + dir, ob.actions)) files.push(f);
   }
   const overlays = new Map<string, unknown[]>();
   for (const o of bundle.overlays) {
