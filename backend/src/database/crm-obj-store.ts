@@ -41,7 +41,8 @@ export interface RecordTx {
   /** In-app notifications (F5-2), written with the event they tell of. */
   notifications: NotificationTx;
 }
-function recordTx(query: MetaQuery, at: Date): RecordTx {
+/** Exported for the migration runner (F9-3), which writes records and their links in one transaction. */
+export function recordTx(query: MetaQuery, at: Date): RecordTx {
   const reread = async (object: ObjectShape, scope: RecordScope, id: number) => recordOf(object, (await run(query, getStatement(object, scope, { kind: 'all' }, id, false))).recordset[0]);
   return {
     approvals: approvalTx(query, at),

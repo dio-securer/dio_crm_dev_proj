@@ -60,6 +60,9 @@ export function sqliteDb() {
       db.exec(`ALTER TABLE [${t}] RENAME TO [${t}__old]; ${next}; INSERT INTO [${t}] SELECT * FROM [${t}__old]; DROP TABLE [${t}__old];`);
       return { recordset: [] };
     }
+    if (text.startsWith('SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES') && typeof params.name === 'string') {
+      return { recordset: (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").all(params.name) as Row[]).map(r => ({ TABLE_NAME: r.name })) };
+    }
     if (text.startsWith('SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES')) {
       return { recordset: (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'crm\\_obj\\_%' ESCAPE '\\'").all() as Row[]).map(r => ({ TABLE_NAME: r.name })) };
     }

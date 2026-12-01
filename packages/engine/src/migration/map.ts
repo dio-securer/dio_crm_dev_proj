@@ -12,6 +12,10 @@ export interface MigrationMap {
   readonly sourceKey: string;
   /** The old column that marks a deleted row (skipped). */
   readonly deletedColumn: string;
+  /** The old column that orders the rows (read in batches after the last one seen). */
+  readonly orderColumn: string;
+  /** The engine field shown as the row's name in the report. */
+  readonly nameField: string;
   readonly columns: readonly ColumnMap[];
   /** Old columns left out on purpose, with the reason (the report lists them). */
   readonly left: readonly { readonly source: string; readonly reason: string }[];
@@ -29,6 +33,8 @@ export const LEAD_MIGRATION_MAP: MigrationMap = {
   sourceTable: 'crm_lead',
   sourceKey: 'public_id',
   deletedColumn: 'deleted_yn',
+  orderColumn: 'lead_id',
+  nameField: 'hospital_name',
   columns: [
     ...same(['hospital_name', 'status', 'phone', 'address', 'sido', 'sigungu', 'business_no', 'keyman_type', 'keyman_mobile', 'keyman_email',
       'main_system', 'sub_system', 'lead_source', 'eupmyeondong']),
