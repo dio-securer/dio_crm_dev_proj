@@ -6,6 +6,8 @@ import { MetaQuery, MetaTransactional } from './crm-meta-version-store';
 import { PublishedCheck, assertStillPublished } from './crm-meta-published';
 import { ObjectShape, columnFor } from './crm-obj-names';
 import { RecordChange, readChanges, writeChanges } from './crm-record-changes';
+import { ApprovalTx, approvalTx } from './crm-approvals';
+import { NotificationTx, notificationTx } from './crm-engine-notifications';
 import { ListQuery, Page, RecordScope, Statement, countStatement, getStatement, insertStatement, listStatement, updateStatement } from './crm-obj-sql';
 
 export interface StoredRecord { id: string; values: Record<string, RecordValue> }
@@ -34,10 +36,16 @@ export interface RecordTx {
   getForUpdate(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, id: number): Promise<StoredRecord | undefined>;
   insert(object: ObjectShape, scope: RecordScope, values: Record<string, RecordValue>): Promise<StoredRecord>;
   update(object: ObjectShape, scope: RecordScope, before: StoredRecord, values: Record<string, RecordValue>): Promise<StoredRecord>;
+  /** Approval requests and steps (F5-2), on the same connection and in the same transaction. */
+  approvals: ApprovalTx;
+  /** In-app notifications (F5-2), written with the event they tell of. */
+  notifications: NotificationTx;
 }
 function recordTx(query: MetaQuery, at: Date): RecordTx {
   const reread = async (object: ObjectShape, scope: RecordScope, id: number) => recordOf(object, (await run(query, getStatement(object, scope, { kind: 'all' }, id, false))).recordset[0]);
   return {
+    approvals: approvalTx(query, at),
+    notifications: notificationTx(query, at),
     async getForUpdate(object, scope, predicate, id) {
       if (predicate.kind === 'none') return undefined;
       const [row] = (await run(query, getStatement(object, scope, predicate, id, true))).recordset;
