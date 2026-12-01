@@ -62,7 +62,8 @@
     "overrides": {
       "proxy-addr@<2.0.8": "2.0.8",
       "tinypool@<2.1.2": "2.1.2",
-      "handlebars@<4.7.10": "4.7.10"
+      "handlebars@<4.7.10": "4.7.10",
+      "cross-spawn@>=7.0.0 <7.1.0": "7.1.0"
     }
   }
 }
