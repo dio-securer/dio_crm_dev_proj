@@ -22,22 +22,32 @@ import { deleteCreated, dist, expectCode, finish, must, openCheck, same, stepper
 const ADMIN = { userId: 'f8-real-db-check', permissions: ['config.edit', 'config.publish.scope'] };
 const KEY = 'f8_check_note';
 const L = (ko, en) => ({ 'ko-KR': ko, 'en-US': en });
+/** Rolls back, newest first, the versions this check published and left (a run that stopped before its rollback). */
+export async function rollBackOwn(versions, max = 5) {
+  const rolled = [];
+  for (let now = await versions.published(); now && now.createdBy === ADMIN.userId && now.note === 'F8 check' && rolled.length < max; now = await versions.published()) {
+    rolled.push(now.id);
+    await versions.rollback(ADMIN.userId);
+  }
+  return { rolledBack: rolled };
+}
 const ADD = { op: 'add', field: { key: KEY, type: 'text', maxLength: 200 }, labels: L('F8 check (ko)', 'F8 check'), place: [{ screen: 'detail', section: 'info' }] };
 
 async function main() {
   const started = new Date().toISOString();
   const { steps, secrets, step } = stepper();
   const created = [], ctx = { steps };
+  let versions;
   try {
-    const { api, people, who, engine } = await openCheck(step, secrets, ctx, { actor: ADMIN.userId, note: 'F8 check: repository metadata' });
+    const { api, people, who, engine } = await openCheck(step, secrets, ctx, { actor: ADMIN.userId, note: 'F8 check: repository metadata', recover: rollBackOwn });
     const meta = dist('database/crm-meta-version-store.js');
-    const versions = new engine.MetadataVersions(new meta.SqlMetaVersionStore(ctx.db));
+    versions = new engine.MetadataVersions(new meta.SqlMetaVersionStore(ctx.db));
     const fields = new engine.FieldAdmin(versions), admin = new engine.AdminVersions(versions);
     const rep = who(people.rep, 'SALES_REP');
     const refused = async (work, code) => { try { await work(); } catch (e) { if (e.code === code) return e; throw e; } throw new Error(`expected ${code}, but it was accepted`); };
     const stage = async changes => (await fields.stage('lead', { changes, baseVersionId: (await versions.published()).id, note: 'F8 check' }, ADMIN)).id;
     const columns = () => ctx.db.transaction(async q => (await q(`SELECT c.COLUMN_NAME AS name FROM INFORMATION_SCHEMA.COLUMNS c
-      WHERE c.TABLE_SCHEMA = N'dbo' AND c.TABLE_NAME LIKE N'crm_obj_lead%' AND c.COLUMN_NAME LIKE N'${KEY}%'`)).recordset.map(r => r.name).sort());
+      WHERE c.TABLE_SCHEMA = N'dbo' AND c.TABLE_NAME LIKE N'crm_obj_lead%' AND c.COLUMN_NAME LIKE N'f[_]${KEY}%'`)).recordset.map(r => r.name).sort());
 
     const base = await step('the repository field inflow_source takes a value through the engine API', async () => {
       const ui = await api.ui(rep, 'lead', 'en-US');
@@ -84,7 +94,10 @@ async function main() {
       same((await versions.published()).id, base.id, 'restored');
       same((await fields.read('lead', ADMIN)).fields.some(f => f.key === KEY), false, 'no check field');
     });
-  } catch { /* recorded in steps */ } finally {
+  } catch {
+    // A failed step must not leave this check's versions published: the next check would find the repository incompatible.
+    if (versions) await step('roll back what this run left published', () => rollBackOwn(versions)).catch(() => undefined);
+  } finally {
     if (ctx.db && created.length) await deleteCreated(step, ctx.db, created);
     if (ctx.pool) await ctx.pool.close().catch(() => undefined);
   }
