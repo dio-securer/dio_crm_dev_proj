@@ -86,3 +86,13 @@ test('create steps of actions: no state source gets the start state; the made re
   assert.deepEqual(flowStepSources(off, 'lead', {}), {});
   assert.equal(flowCreatedState(off, 'lead', { status: 'DONE' }), true);
 });
+
+test('available actions: condition and, under a workflow, a transition from the current state (F4-4)', () => {
+  const { actionAvailable } = require('../dist');
+  const yes = { op: 'not', arg: { op: 'isEmpty', field: 'status' } };
+  const m = model();
+  assert.equal(actionAvailable(m, 'lead', { key: 'open', condition: yes, steps: set('OPEN') }, { status: 'NEW' }), true);
+  assert.equal(actionAvailable(m, 'lead', { key: 'open', condition: yes, steps: set('OPEN') }, { status: 'OPEN' }), false);
+  assert.equal(actionAvailable(m, 'lead', { key: 'open', condition: { op: 'eq', field: 'status', value: 'X' }, steps: set('OPEN') }, { status: 'NEW' }), false);
+  assert.equal(actionAvailable(model(false), 'lead', { key: 'open', condition: yes, steps: set('OPEN') }, { status: 'OPEN' }), true);
+});

@@ -9,6 +9,8 @@ export interface ActionPanelProps {
   model: EngineUiModel;
   run: (action: string, inputs: Record<string, string>) => Promise<unknown>;
   onDone: () => void;
+  /** F4-4: the actions the server says may run now (state, workflow); undefined shows every offered action. */
+  available?: readonly string[];
   /** The action whose form is open first (tests). */
   initialOpen?: string;
 }
@@ -24,16 +26,17 @@ export function actionInputsFrom(form: { elements: { namedItem(name: string): un
   return out;
 }
 
-export function ActionPanel({ model, run, onDone, initialOpen }: ActionPanelProps) {
+export function ActionPanel({ model, run, onDone, available, initialOpen }: ActionPanelProps) {
   const [open, setOpen] = useState<string | undefined>(initialOpen);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | undefined>();
-  if (!model.actions.length) return null;
-  const current = model.actions.find(a => a.key === open);
+  const actions = available ? model.actions.filter(a => available.includes(a.key)) : model.actions;
+  if (!actions.length) return null;
+  const current = actions.find(a => a.key === open);
   return (
     <section className="engine-section engine-action-panel" data-engine="actions">
       <div className="engine-actions">
-        {model.actions.map(a => <button key={a.key} type="button" className="engine-button" data-action={a.key} onClick={() => { setOpen(a.key); setFailure(undefined); }}>{a.label}</button>)}
+        {actions.map(a => <button key={a.key} type="button" className="engine-button" data-action={a.key} onClick={() => { setOpen(a.key); setFailure(undefined); }}>{a.label}</button>)}
       </div>
       {current && (
         <form className="engine-form" data-action-form={current.key} onSubmit={async e => {

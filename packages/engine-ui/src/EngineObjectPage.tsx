@@ -58,6 +58,12 @@ function HistoryLoader({ client, model, id, stamp, display }: { client: EngineCl
   return <Pending loaded={loaded}>{() => loaded.state === 'ready' && loaded.data ? <HistoryList model={model} changes={loaded.data.changes} display={display} /> : null}</Pending>;
 }
 
+/** The action buttons, narrowed to what may run in the record's current state when the host can ask (F4-4). */
+function ActionLoader({ client, model, id, stamp, onDone }: { client: EngineClient; model: EngineUiModel; id: string; stamp: string; onDone: () => void }) {
+  const loaded = useLoad(`${model.object.key}/${id}/actions/${stamp}`, async () => (client.available ? (await client.available(model.object.key, id)).actions : undefined));
+  return <Pending loaded={loaded}>{() => loaded.state === 'ready' && <ActionPanel model={model} available={loaded.data} run={(action, inputs) => client.action!(model.object.key, id, action, inputs)} onDone={onDone} />}</Pending>;
+}
+
 function DetailScreen({ client, model, locale, id, navigate, display }: { client: EngineClient; model: EngineUiModel; locale: string; id: string; navigate: Navigate; display?: DisplayOptions }) {
   const record = useLoad(`${model.object.key}/${id}`, () => client.get(model.object.key, id));
   return (
@@ -65,7 +71,7 @@ function DetailScreen({ client, model, locale, id, navigate, display }: { client
       {() => record.state === 'ready' && (
         <DetailView model={model} record={record.data} navigate={navigate} display={display}>
           {model.related.map(r => <RelatedLoader key={`${r.object}.${r.field}`} client={client} locale={locale} parentId={record.data.id} related={r} navigate={navigate} display={display} />)}
-          {client.action && <ActionPanel model={model} run={(action, inputs) => client.action!(model.object.key, record.data.id, action, inputs)} onDone={record.reload} />}
+          {client.action && <ActionLoader client={client} model={model} id={record.data.id} stamp={String(record.data.values.updated_at ?? '')} onDone={record.reload} />}
           {client.history && <HistoryLoader client={client} model={model} id={record.data.id} stamp={String(record.data.values.updated_at ?? '')} display={display} />}
         </DetailView>
       )}

@@ -30,7 +30,7 @@ import { MarketFeatureGuard } from './globalization/feature.guard';
 import { ConfigurationModule } from './customization/config.module';
 import { EngineApiController } from './modules/engine-api/engine-api.controller';
 import { EngineApiService } from './modules/engine-api/engine-api.service';
-import { MetadataAdminController, MetadataAdminService } from './modules/engine-api/metadata-admin.controller';
+import { MetadataAdminController, MetadataAdminService, MetadataWorkflowController } from './modules/engine-api/metadata-admin.controller';
 import { OrgChartAdminController, OrgChartAdminService } from './modules/engine-api/org-chart-admin.controller';
 
 @Module({
@@ -61,6 +61,7 @@ import { OrgChartAdminController, OrgChartAdminService } from './modules/engine-
     GlobalizationController,
     EngineApiController,
     MetadataAdminController,
+    MetadataWorkflowController,
     OrgChartAdminController
   ],
   providers: [

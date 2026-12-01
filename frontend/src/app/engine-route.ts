@@ -53,6 +53,10 @@ export const engineApi = {
     if (query.search) q.set('search', query.search);
     return `/api/engine/objects/${encodeURIComponent(object)}/counts?${q}`;
   },
+  /** F4-4: the actions available on the record in its current state. */
+  available(object: string, id: string) {
+    return `${engineApi.record(object, id)}/actions`;
+  },
   action(object: string, id: string, action: string) {
     return `${engineApi.record(object, id)}/actions/${encodeURIComponent(action)}`;
   },

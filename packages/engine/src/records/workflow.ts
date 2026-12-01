@@ -97,3 +97,11 @@ export function transitionFor(model: RuntimeModel, objectKey: string, action: Pi
 export function transitionLanded(transition: Transition | undefined, values: Readonly<Record<string, unknown>>): boolean {
   return !transition || values[STATE_FIELD] === transition.to;
 }
+
+/**
+ * Whether an action may run on a record with these values (F4-4): its condition holds and, under an active workflow, it sits
+ * on a transition from the current state whose guard holds. Permission and feature are the caller's part (uiForActor).
+ */
+export function actionAvailable(model: RuntimeModel, objectKey: string, action: Pick<EngineAction, 'key' | 'steps' | 'condition'>, values: Readonly<Record<string, unknown>>): boolean {
+  return conditionHolds(action.condition, values) && transitionFor(model, objectKey, action, values).ok;
+}

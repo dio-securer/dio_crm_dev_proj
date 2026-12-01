@@ -91,3 +91,30 @@ describe('lead workflow through the engine with the repository security settings
     }
   });
 });
+
+describe('actions available in the current state (F4-4)', () => {
+  const sales = caller('u1', 1, { roles: ['SALES_REP'] });
+  const manager = caller('u1', 1, { roles: ['BRANCH_MANAGER'] });
+  const keys = async (api: any, who: any, id: string) => (await api.available(who, 'lead', id)).actions.sort();
+
+  it('lists only what the actor may run from the record\'s state, and follows the state', async () => {
+    const { api } = await engineFixture(readMetadata({ security: true }));
+    const lead = await api.create(sales, 'lead', { ...LEAD });
+    expect(await keys(api, sales, lead.id)).toEqual(['exclude', 'to_first_visit']);
+    expect(await keys(api, manager, lead.id)).toEqual(['exclude', 'to_first_visit']);
+    await api.action(sales, 'lead', lead.id, 'to_first_visit', {});
+    expect(await keys(api, sales, lead.id)).toEqual(['exclude', 'to_keyman_meeting']);
+    expect(await keys(api, manager, lead.id)).toEqual(['exclude', 'revert_to_new', 'to_keyman_meeting']);
+    await api.action(sales, 'lead', lead.id, 'to_keyman_meeting', {});
+    expect(await keys(api, sales, lead.id)).toEqual(['convert', 'exclude']);
+    await api.action(sales, 'lead', lead.id, 'convert', {});
+    expect(await keys(api, manager, lead.id)).toEqual([]);
+  });
+
+  it('a record the actor cannot see, or a missing one, is 404', async () => {
+    const { api } = await engineFixture(readMetadata({ security: true }));
+    const lead = await api.create(sales, 'lead', { ...LEAD });
+    await expect(api.available(caller('u2', 1, { roles: ['SALES_REP'] }), 'lead', lead.id)).rejects.toMatchObject({ status: 404 });
+    await expect(api.available(sales, 'lead', '999')).rejects.toMatchObject({ status: 404 });
+  });
+});

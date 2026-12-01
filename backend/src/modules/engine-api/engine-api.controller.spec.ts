@@ -46,6 +46,10 @@ describe('engine API over HTTP', () => {
     expect((await call('GET', path, token('pub-1'))).body.values.hospital_name).toBe('H1');
     expect((await call('PATCH', path, token('pub-1'), { phone: '010' })).body.values.phone).toBe('010');
     expect((await call('GET', path, token('pub-2'))).status).toBe(404);
+    // F4-4: the actions available in the record's state (none for a token without action permissions), only for its owner.
+    expect(await call('GET', `${path}/actions`, token('pub-1'))).toMatchObject({ status: 200, body: { actions: [] } });
+    expect((await call('GET', `${path}/actions`, token('pub-2'))).status).toBe(404);
+    expect((await call('GET', `${path}/actions`)).status).toBe(401);
     expect((await call('GET', path, token('pub-1', 2))).status).toBe(404);
     expect((await call('GET', '/api/engine/objects/lead/records', token('pub-2'))).body.items).toEqual([]);
   });

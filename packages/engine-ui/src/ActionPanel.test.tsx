@@ -26,3 +26,18 @@ describe('engine action panel (F3-6)', () => {
     expect(actionInputsFrom(form, lead.actions[0])).toEqual({ opportunity_name: 'PACS' });
   });
 });
+
+describe('engine action panel: only the actions available now (F4-4)', () => {
+  const two = { ...lead, actions: [...lead.actions, { key: 'exclude', label: 'Exclude', confirm: 'Exclude?', permission: 'lead.status.change', inputs: [] }] };
+  it('shows only the available actions; an empty list shows nothing; no list shows every offered action', () => {
+    const some = html(<ActionPanel model={two} available={['exclude']} run={async () => undefined} onDone={() => undefined} />);
+    expect(some).toContain('data-action="exclude"');
+    expect(some).not.toContain('data-action="convert"');
+    expect(html(<ActionPanel model={two} available={[]} run={async () => undefined} onDone={() => undefined} />)).toBe('');
+    const all = html(<ActionPanel model={two} run={async () => undefined} onDone={() => undefined} />);
+    expect(all).toContain('data-action="convert"');
+    expect(all).toContain('data-action="exclude"');
+    // A form named by initialOpen that is not available is not opened.
+    expect(html(<ActionPanel model={two} available={['exclude']} initialOpen="convert" run={async () => undefined} onDone={() => undefined} />)).not.toContain('data-action-form');
+  });
+});

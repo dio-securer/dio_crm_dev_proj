@@ -3,7 +3,7 @@
 // edit the record, and may create every object a step creates. All steps run in one transaction: the record is read
 // with an update lock and the action's condition is checked again there, so the same action cannot run twice at once.
 // Under an active workflow (F4-2) the transition (from-state and guard) is checked there too, after the lock.
-import { actionFeatureOn, canAction, checkActionInputs, conditionHolds, engineAction, flowCreatedState, flowStepSources, fromInput, matchesPredicate, readableValues, selfFieldsRead, stepValues, transitionFor, transitionLanded, withOwnerDefault } from '@dio-crm/engine';
+import { actionAvailable, actionFeatureOn, canAction, checkActionInputs, conditionHolds, engineAction, flowCreatedState, flowStepSources, fromInput, matchesPredicate, readableValues, selfFieldsRead, stepValues, transitionFor, transitionLanded, withOwnerDefault } from '@dio-crm/engine';
 import type { RecordValue } from '@dio-crm/engine';
 import { trimAccessValues } from './access-values';
 import { StaleVersionError } from '../../database/crm-meta-published';
@@ -86,4 +86,20 @@ export async function runEngineAction(records: EngineRecords, caller: Caller, ob
     if (!transitionLanded(flow.transition, current.values)) throw new EngineApiError(400, 'TRANSITION_NOT_ALLOWED');
     return { id: current.id, values: readableValues(current.values, self.access), created: Object.fromEntries(steps) };
   }, self.current.check).catch(error => { throw error instanceof StaleVersionError ? new EngineApiError(503, 'PUBLISHED_METADATA_CHANGED') : error; });
+}
+
+/**
+ * The engine actions the caller may run on a record now (F4-4): the actions the screen offers them (permission, feature),
+ * on a record they can see and edit, whose condition holds and, under an active workflow, whose transition starts at the
+ * record's state. The run checks everything again; this list only decides which buttons the screen shows.
+ */
+export async function availableEngineActions(records: EngineRecords, caller: Caller, objectKey: string, id: number): Promise<{ id: string; actions: string[] }> {
+  const { current, shape, scope, predicate } = await records.open(caller, objectKey);
+  const row = await records.store.get(shape, scope, predicate, id);
+  if (!row || !matchesPredicate(predicate, row.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
+  const editable = await records.open(caller, objectKey, 'edit').then(() => true, () => false);
+  if (!editable) return { id: row.id, actions: [] };
+  const offered = (await records.ui(caller, objectKey, 'en-US')).actions.map(a => a.key);
+  const actions = offered.filter(key => { const a = engineAction(current.model, objectKey, key); return !!a && actionAvailable(current.model, objectKey, a, row.values); });
+  return { id: row.id, actions };
 }

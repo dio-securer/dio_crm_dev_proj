@@ -25,6 +25,8 @@ export interface EngineClient {
   history?(object: string, id: string): Promise<HistoryPage>;
   /** Optional (F3-6): a host without it shows no action buttons. */
   action?(object: string, id: string, action: string, inputs: Record<string, string>): Promise<ActionAnswer>;
+  /** Optional (F4-4): the action keys the actor may run on the record now; a host without it shows every offered action. */
+  available?(object: string, id: string): Promise<{ id: string; actions: string[] }>;
   create(object: string, values: Record<string, FieldValue>): Promise<RecordData>;
   update(object: string, id: string, values: Record<string, FieldValue>): Promise<RecordData>;
 }
