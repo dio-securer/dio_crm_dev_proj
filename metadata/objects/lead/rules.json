@@ -30,22 +30,22 @@
       "errorKey": "lead.rule.converted_lock"
     },
     {
-      "id": "keyman_mobile",
+      "id": "keyman_name",
       "trigger": "DISPLAY",
       "condition": {
         "op": "not",
         "arg": {
           "op": "isEmpty",
-          "field": "keyman_surname"
+          "field": "keyman_mobile"
         }
       },
       "effects": [
         {
-          "target": "keyman_mobile",
+          "target": "keyman_surname",
           "required": true
         }
       ],
-      "errorKey": "lead.rule.keyman_mobile"
+      "errorKey": "lead.rule.keyman_name"
     }
   ]
 }

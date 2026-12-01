@@ -40,7 +40,7 @@
   "lead.label": "리드",
   "lead.plural": "리드 목록",
   "lead.rule.converted_lock": "전환된 리드는 기본 정보를 고칠 수 없습니다.",
-  "lead.rule.keyman_mobile": "키맨 이름을 넣으면 휴대폰도 넣어 주세요.",
+  "lead.rule.keyman_name": "키맨 휴대폰을 넣으면 키맨 성도 넣어 주세요.",
   "lead.section.info": "기본",
   "lead.section.keyman": "키맨 정보",
   "lead.section.region": "지역",

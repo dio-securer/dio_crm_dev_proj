@@ -76,7 +76,10 @@ describe('engine API: the screen model', () => {
     expect(ui).toMatchObject({ versionId: 1, locale: 'en-US', object: { key: 'lead', label: 'Lead' }, access: { read: true, create: true } });
     expect(ui.texts['engine.action.save']).toBe('Save');
     expect((await api.ui(u1, 'lead', 'ko-KR')).object.label).not.toBe('Lead');
-    expect(JSON.stringify(ui)).not.toMatch(/ownerField|H1|"rules"/);
+    // F7: `rules` are the admin rules (rules.json); row access rules and rows never come.
+    const { rules, ...rest } = ui as typeof ui & { rules?: unknown };
+    expect(JSON.stringify(rest)).not.toMatch(/ownerField|H1|"rules"/);
+    expect(JSON.stringify(rules)).not.toMatch(/ownerField|H1|"kind"/);
     await publish(leadWorkflowOff(readMetadata()).filter(f => f.path !== ACCESS));
     expect(await api.ui(u1, 'lead', 'en-US')).toMatchObject({ versionId: 2, access: { read: false, create: false } });
   });

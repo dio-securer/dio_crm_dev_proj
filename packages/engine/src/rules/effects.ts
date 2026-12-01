@@ -4,6 +4,7 @@
 import type { ObjectBundle } from '@dio-crm/contracts/metadata';
 import type { RuntimeModel } from '../model';
 import { conditionHolds } from '../records/actions';
+import type { RecordError } from '../records/types';
 
 export type RuleDef = NonNullable<ObjectBundle['rules']>['rules'][number];
 export type RuleTrigger = RuleDef['trigger'];
@@ -57,3 +58,7 @@ export function ruleWriteRefusals(rules: readonly RuleDef[], before: Readonly<Re
 export function actionOffBy(rules: readonly RuleDef[], actionKey: string, values: Readonly<Record<string, unknown>>): { rule: string; messageKey: string }[] {
   return (ruleEffects(rules, ['ACTION'], values).actionOff[actionKey] ?? []).map(rule => ({ rule, messageKey: keyOf(rules, rule) }));
 }
+
+/** Refusals as the API's record errors (400 RULE_REFUSED). */
+export const ruleErrors = (refusals: readonly RuleRefusal[]): RecordError[] =>
+  refusals.map(r => ({ code: r.effect === 'required' ? 'RULE_REQUIRED' : 'RULE_READ_ONLY', field: r.field, rule: r.rule }));

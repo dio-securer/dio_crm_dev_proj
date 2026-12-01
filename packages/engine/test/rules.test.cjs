@@ -24,12 +24,12 @@ test('shared cases: every effect merge', () => {
 
 test('the repository rules load; the lead has its two sample rules', () => {
   const { model } = loadRuntimeModel(readMetadata());
-  assert.deepEqual(rulesOf(model, 'lead').map(r => r.id), ['converted_lock', 'keyman_mobile']);
+  assert.deepEqual(rulesOf(model, 'lead').map(r => r.id), ['converted_lock', 'keyman_name']);
   assert.deepEqual(rulesOf(model, 'account'), []);
 });
 
 test('load checks: loosening, hiding a required field, a system field, a non-engine action', () => {
-  const add = rule => withRules(d => { d.rules.push({ id: 'x', trigger: 'DISPLAY', condition: { op: 'isEmpty', field: 'phone' }, errorKey: 'lead.rule.keyman_mobile', ...rule }); });
+  const add = rule => withRules(d => { d.rules.push({ id: 'x', trigger: 'DISPLAY', condition: { op: 'isEmpty', field: 'phone' }, errorKey: 'lead.rule.keyman_name', ...rule }); });
   for (const loose of [{ visible: true }, { required: false }, { readOnly: false }]) assert.deepEqual(codes(add({ effects: [{ target: 'phone', ...loose }] })), ['E01_RULE_LOOSENS'], JSON.stringify(loose));
   assert.deepEqual(codes(add({ effects: [{ target: 'convert', actionEnabled: true }] })), ['E01_RULE_LOOSENS']);
   assert.deepEqual(codes(add({ effects: [{ target: 'hospital_name', visible: false }] })), ['E02_RULE_HIDES_REQUIRED']);
@@ -48,9 +48,10 @@ test('writes: read-only on the values before, required on the values after; SAVE
   // Leaving the converted state does not unlock in the same save; reaching it does not lock the fields of that save.
   assert.equal(ruleWriteRefusals(rules, converted, { ...converted, status: 'NEW', phone: '2' }, ['status', 'phone']).length, 1);
   assert.deepEqual(ruleWriteRefusals(rules, { status: 'NEW' }, { status: 'CONVERTED', phone: '2' }, ['status', 'phone']), []);
-  assert.deepEqual(ruleWriteRefusals(rules, {}, { keyman_surname: 'Kim' }, ['keyman_surname']),
-    [{ rule: 'keyman_mobile', messageKey: 'lead.rule.keyman_mobile', field: 'keyman_mobile', effect: 'required' }]);
+  assert.deepEqual(ruleWriteRefusals(rules, {}, { keyman_mobile: '010' }, ['keyman_mobile']),
+    [{ rule: 'keyman_name', messageKey: 'lead.rule.keyman_name', field: 'keyman_surname', effect: 'required' }]);
   assert.deepEqual(ruleWriteRefusals(rules, {}, { keyman_surname: 'Kim', keyman_mobile: '010' }, ['keyman_surname', 'keyman_mobile']), []);
+  assert.deepEqual(ruleWriteRefusals(rules, {}, { keyman_surname: 'Kim' }, ['keyman_surname']), []);
   const save = [{ id: 's', trigger: 'SAVE', condition: { op: 'eq', field: 'status', value: 'NEW' }, effects: [{ target: 'sido', required: true }], errorKey: 'k' },
     { id: 'a', trigger: 'ACTION', condition: { op: 'eq', field: 'status', value: 'NEW' }, effects: [{ target: 'convert', actionEnabled: false }], errorKey: 'k2' }];
   assert.deepEqual(ruleWriteRefusals(save, {}, { status: 'NEW' }, ['status']).map(r => r.rule), ['s']);
@@ -65,15 +66,15 @@ test('size comparisons now count in action conditions too (they were always fals
 });
 
 test('UI model: rules with field keys, effects by kind, the message in the locale; unreadable fields leave', () => {
-  const files = withRules(d => { d.rules.push({ id: 'by_alias', trigger: 'SAVE', condition: { op: 'isEmpty', field: 'phone' }, effects: [{ target: 'sido', required: true }], errorKey: 'lead.rule.keyman_mobile' }); });
+  const files = withRules(d => { d.rules.push({ id: 'by_alias', trigger: 'SAVE', condition: { op: 'isEmpty', field: 'phone' }, effects: [{ target: 'sido', required: true }], errorKey: 'lead.rule.keyman_name' }); });
   const model = loadRuntimeModel(files).model;
   const ui = buildUiModel(model, 'lead', 'en-US');
   assert.deepEqual(ui.rules.find(r => r.id === 'converted_lock').effects.map(e => `${e.effect}:${e.target}`), ['readOnly:hospital_name', 'readOnly:business_no', 'readOnly:phone', 'readOnly:address']);
-  assert.equal(ui.rules.find(r => r.id === 'keyman_mobile').message, "Enter the key person's mobile when you enter their name.");
+  assert.equal(ui.rules.find(r => r.id === 'keyman_name').message, "Enter the key person's surname when you enter their mobile.");
   const ko = JSON.parse(readMetadata().find(f => f.path === 'metadata/terms/ko-KR/lead.json').content);
   assert.equal(buildUiModel(model, 'lead', 'ko-KR').rules.find(r => r.id === 'converted_lock').message, ko['lead.rule.converted_lock']);
   const hidePhone = { sets: [{ objects: { lead: { read: true, create: true, edit: true } }, fields: { lead: { '*': { read: true, edit: true }, phone: { read: false, edit: false } } } }] };
   const narrowed = restrictUiModel(ui, hidePhone, model);
-  assert.deepEqual(narrowed.rules.map(r => r.id), ['converted_lock', 'keyman_mobile']);
+  assert.deepEqual(narrowed.rules.map(r => r.id), ['converted_lock', 'keyman_name']);
   assert.ok(!narrowed.rules.find(r => r.id === 'converted_lock').effects.some(e => e.target === 'phone'));
 });
