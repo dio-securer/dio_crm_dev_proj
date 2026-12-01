@@ -4,7 +4,7 @@
 // In the transaction the record is locked first, then the request (the one order every approval path takes), and all is
 // checked again. Anything that no longer holds is 409 with its code and nothing is written; the request stays PENDING.
 import { applyDecision, conditionHolds, matchesPredicate, readableValues, transitionFor, userKey } from '@dio-crm/engine';
-import type { DecisionError, DecisionKind } from '@dio-crm/engine';
+import type { DecisionError, DecisionKind, DecisionOutcome, RecordValue } from '@dio-crm/engine';
 import type { StoredApproval } from '../../database/crm-approvals';
 import { tableOf } from '../../database/crm-obj-names';
 import { prepareAction, runActionSteps } from './engine-action-steps';
@@ -13,6 +13,7 @@ import { staleToHttp } from './engine-actions';
 import { ApprovalView, approvalView } from './engine-approval-read';
 import type { Caller, EngineRecords } from './engine-records';
 import { EngineApiError } from './engine-records';
+import { NotifyEvent, notify, ownerOf } from './engine-notify';
 
 const ID = /^[1-9][0-9]{0,17}$/;
 const DECISION_STATUS: Record<DecisionError, number> = { APPROVAL_NOT_PENDING: 409, NOT_APPROVER: 403, SELF_APPROVAL: 403, NOT_REQUESTER: 403, INVALID_DECISION_INPUT: 400 };
@@ -51,6 +52,18 @@ export async function readsRecord(records: EngineRecords, caller: Caller, r: Sto
     const row = await records.store.get(o.shape, o.scope, o.predicate, r.recordId);
     return !!row && matchesPredicate(o.predicate, row.values);
   } catch { return false; }
+}
+
+/**
+ * F5-4: who hears of a decision. ADVANCED: the next approver. APPROVED: the requester, then the record owner of the
+ * transition (once per person). REJECTED: the requester. CANCELLED: the approver of the step that was open.
+ */
+function decisionNotice(outcome: DecisionOutcome, after: StoredApproval, values: Record<string, RecordValue>, prepared?: PreparedAction): Pick<NotifyEvent, 'events' | 'people'> {
+  const at = (n: number) => after.steps.find(s => s.stepNo === n)?.approver;
+  if (outcome === 'ADVANCED') return { events: ['APPROVAL_REQUESTED'], people: { approver: at(after.currentStep) } };
+  if (outcome === 'APPROVED') return { events: ['APPROVAL_APPROVED', 'RECORD_STATE_CHANGED'], people: { requester: after.requesterToken.userId, owner: prepared ? ownerOf(prepared.self.current.model, after.objectKey, values) : undefined } };
+  if (outcome === 'REJECTED') return { events: ['APPROVAL_REJECTED'], people: { requester: after.requesterToken.userId } };
+  return { events: ['APPROVAL_CANCELLED'], people: { approver: at(after.currentStep) } };
 }
 
 export async function decideApproval(records: EngineRecords, caller: Caller, rawId: string, kind: DecisionKind, body: unknown): Promise<DecisionAnswer> {
@@ -94,6 +107,8 @@ export async function decideApproval(records: EngineRecords, caller: Caller, raw
       record = { id: ran.id, values: readableValues(ran.values, decider?.access) };
     }
     const saved = await tx.approvals.save(scope, locked, decided.state);
+    await notify(tx, { model: (prepared?.self ?? decider ?? { current }).current.model, objectKey: request.objectKey, shape, recordId: request.recordId, requestId: Number(request.id),
+      companyId: caller.companyId, actor: caller.actor.userId, action: request.actionKey, state: request.toState, ...decisionNotice(decided.outcome, saved, row.values, prepared) });
     return { request: approvalView(saved), ...(record ? { record } : {}) };
   }, check).catch(staleToHttp);
 }

@@ -98,6 +98,13 @@ export class EngineRecords {
     return { current, shape, rules, scope, predicate, access, caller };
   }
 
+  /** Internal (F5-4 texts): the published model, without any access check. */
+  async model() {
+    const current = await this.published.current();
+    if (!current) throw new EngineApiError(503, 'NO_PUBLISHED_METADATA');
+    return current.model;
+  }
+
   /** Internal (F5-3 cancel): the published model and one object's shape, without any access check. */
   async shapeOf(objectKey: string) {
     const current = await this.published.current();

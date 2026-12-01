@@ -5,11 +5,13 @@
 // Under an active workflow (F4-2) the transition (from-state and guard) is checked there too, after the lock.
 // F5-3: a record with an open approval request is locked (409 APPROVAL_PENDING); an action whose approval policy holds on
 // the locked row writes a request instead of running (engine-approval-request.ts) and the record stays as it is.
+// F5-4: the request tells its approver, a transition the record owner (engine-notify.ts), in the same transaction.
 import { actionAvailable, conditionHolds, engineAction, matchesPredicate, objectApproval, pickPolicy, transitionFor, userKey } from '@dio-crm/engine';
 import { tableOf } from '../../database/crm-obj-names';
 import { StaleVersionError } from '../../database/crm-meta-published';
 import { ActionAnswer, prepareAction, runActionSteps } from './engine-action-steps';
 import { ApprovalAnswer, approvalChart, assertNotPending, requestApproval } from './engine-approval-request';
+import { notify, ownerOf } from './engine-notify';
 import type { Caller, EngineRecords } from './engine-records';
 import { EngineApiError } from './engine-records';
 
@@ -30,11 +32,19 @@ export async function runEngineAction(records: EngineRecords, caller: Caller, ob
     const flow = transitionFor(self.current.model, objectKey, action, before.values);
     if (!flow.ok) throw new EngineApiError(400, flow.code);
     const pick = pickPolicy(approval, action.key, before.values);
-    if (!pick) return runActionSteps(p, tx, before, flow.transition);
+    const event = { model: self.current.model, objectKey, shape: self.shape, recordId: id, companyId: caller.companyId, actor: self.caller.actor.userId, action: action.key, state: flow.transition?.to ?? null };
+    if (!pick) {
+      const ran = await runActionSteps(p, tx, before, flow.transition);
+      // F5-4: a transition tells the record owner (not when the owner did it).
+      if (flow.transition) await notify(tx, { ...event, events: ['RECORD_STATE_CHANGED'], people: { owner: ownerOf(self.current.model, objectKey, before.values) } });
+      return ran;
+    }
     // A winning policy without its route (B02 at load time) fails closed: never run without the approval it asks for.
     if (!pick.route) throw new EngineApiError(409, 'APPROVER_NOT_FOUND');
     await runActionSteps(p, tx, before, flow.transition, true);
-    return requestApproval(p, caller, tx, before, flow.transition, { policy: pick.policy, route: pick.route }, chart);
+    const asked = await requestApproval(p, caller, tx, before, flow.transition, { policy: pick.policy, route: pick.route }, chart);
+    await notify(tx, { ...event, requestId: Number(asked.approval.requestId), events: ['APPROVAL_REQUESTED'], people: { approver: asked.approval.approver } });
+    return asked;
   }, self.current.check).catch(staleToHttp);
 }
 

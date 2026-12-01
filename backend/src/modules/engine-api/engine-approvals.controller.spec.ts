@@ -1,4 +1,4 @@
-// HTTP layer of approval (F5-3): the real AuthGuard and both controllers over the engine records on the SQLite fake, with the
+// HTTP layer of approval (F5-3) and notifications (F5-4): the real AuthGuard and both controllers over the engine records on the SQLite fake, with the
 // virtual org chart of company -1 as the approved chart. Status codes and error codes as the screens will see them.
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -11,6 +11,7 @@ import { engineFixture, readMetadata } from '../../../test/support/engine-fixtur
 import { EngineApiController } from './engine-api.controller';
 import { EngineApiService } from './engine-api.service';
 import { EngineApprovalsController } from './engine-approvals.controller';
+import { EngineNotificationsController } from './engine-notifications.controller';
 
 const chart = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../../metadata/security/org/virtual_domestic_sales.json'), 'utf8'));
 let app: INestApplication;
@@ -26,7 +27,7 @@ async function call(method: string, url: string, auth?: string, body?: unknown) 
 
 beforeAll(async () => {
   const { api } = await engineFixture(readMetadata({ security: true }), { approved: async () => chart });
-  const moduleRef = await Test.createTestingModule({ imports: [JwtModule.register({})], controllers: [EngineApiController, EngineApprovalsController], providers: [AuthGuard, EngineApiService] })
+  const moduleRef = await Test.createTestingModule({ imports: [JwtModule.register({})], controllers: [EngineApiController, EngineApprovalsController, EngineNotificationsController], providers: [AuthGuard, EngineApiService] })
     .overrideProvider(EngineApiService).useValue({ records: api }).compile();
   app = moduleRef.createNestApplication();
   await app.listen(0);
@@ -56,5 +57,26 @@ describe('approval over HTTP (F5-3)', () => {
     const done = await call('POST', `${A}/approve`, head, { comment: 'ok' });
     expect(done).toMatchObject({ status: 201, body: { request: { status: 'APPROVED' }, record: { values: { status: 'CONTACT_EXCLUDED' } } } });
     expect(await call('POST', `${A}/approve`, head, {})).toMatchObject({ status: 409, body: { error: 'APPROVAL_NOT_PENDING' } });
+  });
+
+  it('notifications: my list in my language, the count, read marks; another user\'s id is 404; the screen texts', async () => {
+    const rep = token('v-sales-gangnam-1', 'SALES_REP'), head = token('v-br-gangnam-head', 'BRANCH_MANAGER');
+    expect((await call('GET', '/api/engine/notifications/count')).status).toBe(401);
+    const lead = (await call('POST', '/api/engine/objects/lead/records', rep, { hospital_name: 'HTTP notice' })).body;
+    await call('POST', `/api/engine/objects/lead/records/${lead.id}/actions/exclude`, rep, { reason: 'dup' });
+    const list = await call('GET', '/api/engine/notifications?locale=en-US&unread=true', head);
+    expect(list.status).toBe(200);
+    const mine = list.body.items.find((n: any) => n.recordId === lead.id);
+    expect(mine).toMatchObject({ eventKey: 'APPROVAL_REQUESTED', readAt: null });
+    expect(await call('GET', '/api/engine/notifications', head)).toMatchObject({ status: 400, body: { error: 'BAD_LOCALE' } });
+    const before = (await call('GET', '/api/engine/notifications/count', head)).body.count;
+    expect(await call('POST', `/api/engine/notifications/${mine.id}/read`, rep)).toMatchObject({ status: 404, body: { error: 'NOTIFICATION_NOT_FOUND' } });
+    expect(await call('POST', `/api/engine/notifications/${mine.id}/read`, head)).toMatchObject({ status: 201, body: { id: mine.id, read: true } });
+    expect((await call('GET', '/api/engine/notifications/count', head)).body).toEqual({ count: before - 1, more: false });
+    expect((await call('POST', '/api/engine/notifications/read-all', head)).status).toBe(201);
+    expect((await call('GET', '/api/engine/notifications/count', head)).body).toEqual({ count: 0, more: false });
+    const ui = await call('GET', '/api/engine/inbox/ui?locale=ko-KR', head);
+    expect(ui).toMatchObject({ status: 200, body: { locale: 'ko-KR' } });
+    expect(Object.keys(ui.body.texts)).toContain('engine.notification.title');
   });
 });
