@@ -79,7 +79,7 @@ export function RuleForm({ rule, fields, actions, onChange, onRename }: RuleForm
       </fieldset>
       <fieldset>
         <legend>{t('ruleEditor.message')}</legend>
-        {LOCALES.map(l => <label key={l}>{t(`screenEditor.title_${l}`)} <input maxLength={300} value={rule.messages[l]} onChange={e => set({ messages: { ...rule.messages, [l]: e.target.value } })} /></label>)}
+        {LOCALES.map(l => <label key={l}>{t(`ruleEditor.text_${l}`)} <input maxLength={300} value={rule.messages[l]} onChange={e => set({ messages: { ...rule.messages, [l]: e.target.value } })} /></label>)}
       </fieldset>
     </div>
   );
