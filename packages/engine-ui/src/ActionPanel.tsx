@@ -6,6 +6,7 @@ import type { UiAction } from '@dio-crm/engine';
 import type { EngineUiModel, Failure } from './types';
 import { TEXT, errorText, failureOf, textOf } from './text';
 import { APPROVAL_TEXT, say } from './approval-text';
+import { ruleMessages } from './rules';
 
 export interface ActionPanelProps {
   model: EngineUiModel;
@@ -15,6 +16,8 @@ export interface ActionPanelProps {
   available?: readonly string[];
   /** F5-3: the actions that would go to approval now (marked, with the approval confirmation). */
   approvalActions?: readonly string[];
+  /** F7: actions an admin rule turns off now; shown off, with the rules' messages. */
+  ruleOff?: readonly { action: string; rules: readonly string[] }[];
   /** The action whose form is open first (tests). */
   initialOpen?: string;
 }
@@ -30,12 +33,13 @@ export function actionInputsFrom(form: { elements: { namedItem(name: string): un
   return out;
 }
 
-export function ActionPanel({ model, run, onDone, available, approvalActions = [], initialOpen }: ActionPanelProps) {
+export function ActionPanel({ model, run, onDone, available, approvalActions = [], ruleOff = [], initialOpen }: ActionPanelProps) {
   const [open, setOpen] = useState<string | undefined>(initialOpen);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | undefined>();
   const actions = available ? model.actions.filter(a => available.includes(a.key)) : model.actions;
-  if (!actions.length) return null;
+  const off = model.actions.filter(a => !actions.includes(a) && ruleOff.some(o => o.action === a.key));
+  if (!actions.length && !off.length) return null;
   const current = actions.find(a => a.key === open);
   return (
     <section className="engine-section engine-action-panel" data-engine="actions">
@@ -45,7 +49,11 @@ export function ActionPanel({ model, run, onDone, available, approvalActions = [
             {a.label}{approvalActions.includes(a.key) && <span className="engine-count" data-approval-mark>{say(model, APPROVAL_TEXT.badge)}</span>}
           </button>
         ))}
+        {off.map(a => (
+          <button key={a.key} type="button" className="engine-button" data-action={a.key} data-rule-off="true" disabled title={ruleMessages(model, ruleOff.find(o => o.action === a.key)?.rules).join(' ')}>{a.label}</button>
+        ))}
       </div>
+      {off.length > 0 && <p className="engine-rule-hint" data-rule-off-hint>{off.map(a => `${a.label}: ${ruleMessages(model, ruleOff.find(o => o.action === a.key)?.rules).join(' ')}`).join(' · ')}</p>}
       {current && (
         <form className="engine-form" data-action-form={current.key} onSubmit={async e => {
           e.preventDefault();

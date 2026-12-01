@@ -36,7 +36,8 @@ export interface EngineClient {
   update(object: string, id: string, values: Record<string, FieldValue>): Promise<RecordData>;
 }
 
-export interface FieldError { code: string; field?: string }
+/** `rule` (F7): the admin rule that refused it. */
+export interface FieldError { code: string; field?: string; rule?: string }
 /** A refused request: the HTTP status, the engine's code and, for INVALID_RECORD, one entry per wrong field. */
 export interface Failure { status: number; code: string; errors: FieldError[] }
 

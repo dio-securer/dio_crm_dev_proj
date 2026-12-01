@@ -72,7 +72,7 @@ async function actionState(client: EngineClient, objectKey: string, id: string):
 function ActionArea({ client, model, id, state, onDone, display }: { client: EngineClient; model: EngineUiModel; id: string; state: ActionState; onDone: () => void; display?: DisplayOptions }) {
   return (
     <>
-      <ActionPanel model={model} available={state.available?.actions} approvalActions={state.available?.approvalActions}
+      <ActionPanel model={model} available={state.available?.actions} approvalActions={state.available?.approvalActions} ruleOff={state.available?.ruleOff}
         run={(action, inputs) => client.action!(model.object.key, id, action, inputs)} onDone={onDone} />
       {client.decide && <ApprovalPanel model={model} pending={state.available?.pending} items={state.approvals} decide={client.decide} onDone={onDone} display={display} />}
     </>
