@@ -9,6 +9,8 @@ import '@dio-crm/engine-ui/engine-ui.css';
 import { apiGet, apiPatch, apiPost } from '../api';
 import { normalizeLocale, DEFAULT_LOCALE } from '../i18n/locale-resolver';
 import { ENGINE_NOTIFICATIONS_PATH, engineApi, enginePath, parseEngineRoute } from './engine-route';
+import { useHqMock } from '../hq-mock/HqMockProvider';
+import { isGlobalExecutiveDemoMode } from '../demo/demo-mode';
 
 const client: EngineClient = {
   model: (object, locale) => apiGet(engineApi.model(object, locale)),
@@ -46,7 +48,9 @@ export function NotificationListScreen() {
 
 /** The header badge: my unread notifications, read again on every route change; it opens the notification list. */
 export function EngineUnreadBadge({ label }: { label: string }) {
-  const go = useNavigate(), where = useLocation();
+  const go = useNavigate(), where = useLocation(), hq = useHqMock();
+  // Not in the HQ mock or the executive demo: those run without an engine sign-in and must send no other token.
+  if (hq.enabled || isGlobalExecutiveDemoMode()) return null;
   return <UnreadBadge client={inbox} label={label} stamp={where.pathname} onOpen={() => go(ENGINE_NOTIFICATIONS_PATH)} />;
 }
 
