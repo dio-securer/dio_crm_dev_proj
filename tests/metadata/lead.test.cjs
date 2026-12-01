@@ -21,10 +21,11 @@ const fieldKey = id => id.replace(/^lead\./, '').replace(/[A-Z]/g, c => `_${c.to
 /**
  * Fields the engine lead has beyond the old lead grid contract, each decided by dio (F3-5): the HIRA sync exclusion flag
  * is a common read-only field; the converted_* references are filled only by the conversion action (F3-6 design); inflow_source is
- * the F8 sample field added with `pnpm crm add-field` (F8 design, 2026-12-01). Everything else must still match the contracts in both directions.
+ * the F8 sample field added with `pnpm crm add-field` (F8 design, 2026-12-01); lead_source, eupmyeondong and open_date
+ * carry old lead columns for the F9 migration (F9 design, 2026-12-01). Everything else must still match the contracts in both directions.
  */
 const ENGINE_ONLY = { hira_sync_exclude_yn: 'boolean', converted_account: 'reference', converted_contact: 'reference', converted_opportunity: 'reference', status_change_reason: 'text',
-  inflow_source: 'enum' };
+  inflow_source: 'enum', lead_source: 'enum', eupmyeondong: 'text', open_date: 'date' };
 
 const loaded = m.bundleFromFiles(metadataFiles());
 const lead = () => loaded.bundle.objects.find(o => o.object.key === 'lead');

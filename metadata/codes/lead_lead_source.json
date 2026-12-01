@@ -1,0 +1,17 @@
+{
+  "key": "lead_lead_source",
+  "values": [
+    {
+      "active": true,
+      "code": "HIRA",
+      "labelKey": "lead.lead_source.HIRA",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "CRM",
+      "labelKey": "lead.lead_source.CRM",
+      "order": 1
+    }
+  ]
+}

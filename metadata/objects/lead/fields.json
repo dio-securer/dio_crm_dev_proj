@@ -205,6 +205,32 @@
       "required": false,
       "system": false,
       "type": "enum"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "lead_lead_source",
+      "key": "lead_source",
+      "labelKey": "lead.field.lead_source",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "eupmyeondong",
+      "labelKey": "lead.field.eupmyeondong",
+      "maxLength": 80,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "open_date",
+      "labelKey": "lead.field.open_date",
+      "required": false,
+      "system": false,
+      "type": "date"
     }
   ]
 }
