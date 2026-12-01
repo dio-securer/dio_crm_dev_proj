@@ -1,5 +1,5 @@
 // The F8 real-database check's flow (scripts/meta-db/run-f8-check.mjs) on the SQLite fake, with the virtual org chart of
-// company -1 and the repository settings: the field editor adds a field, the publish adds its column, the engine writes and
+// company -1 and the repository settings: the repository field inflow_source takes a value; the field editor adds a field, the publish adds its column, the engine writes and
 // reads it; hiding it refuses a new value (FIELD_RETIRED) and keeps the old one, showing it takes values again; a rollback returns the repository fields
 // and adding the same key again starts a new column: the retired one keeps its old values out of sight. SYNTHETIC.
 import * as fs from 'node:fs';
@@ -19,6 +19,9 @@ describe('F8 flow on company -1 (synthetic twin of run-f8-check.mjs)', () => {
     const rep = caller('v-sales-gangnam-1', -1, { roles: ['SALES_REP'] });
     const repo = (await versions.published())!.id;
     const stage = async (changes: unknown[]) => (await fields.stage('lead', { changes, baseVersionId: (await versions.published())!.id, note: 'F8' }, ADMIN)).id;
+    const sample = await api.create(rep, 'lead', { hospital_name: 'F8 sample', inflow_source: 'WEB' });
+    expect((await api.get(rep, 'lead', sample.id)).values.inflow_source).toBe('WEB');
+    await expect(api.update(rep, 'lead', sample.id, { inflow_source: 'NOPE' })).rejects.toMatchObject({ status: 400, code: 'INVALID_RECORD' });
     await expect(api.create(rep, 'lead', { hospital_name: 'F8', f8_check_note: 'x' })).rejects.toMatchObject({ status: 400, code: 'INVALID_RECORD' });
     await admin.publish(await stage([ADD]), ADMIN);
     const lead = await api.create(rep, 'lead', { hospital_name: 'F8', f8_check_note: 'first' });
