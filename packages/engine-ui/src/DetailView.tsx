@@ -8,11 +8,13 @@ export interface DetailViewProps {
   model: EngineUiModel; record: RecordData; navigate: Navigate; display?: DisplayOptions;
   /** The tab shown first (default: the first tab). */
   initialTab?: string;
+  /** F5-5: false hides the edit button (a record locked by an open approval request). Default true. */
+  editable?: boolean;
   /** Related lists, rendered under the fields. */
   children?: ReactNode;
 }
 
-export function DetailView({ model, record, navigate, display, initialTab, children }: DetailViewProps) {
+export function DetailView({ model, record, navigate, display, initialTab, editable = true, children }: DetailViewProps) {
   const screen = detailScreen(model);
   const tabs = screen ? placeScreen(model, screen) : [];
   const [chosen, setChosen] = useState(initialTab);
@@ -28,7 +30,7 @@ export function DetailView({ model, record, navigate, display, initialTab, child
         </div>
         <div className="engine-actions">
           <button type="button" className="engine-button" onClick={() => navigate({ mode: 'list' })}>{textOf(model, TEXT.back)}</button>
-          <button type="button" className="engine-button engine-primary" onClick={() => navigate({ mode: 'edit', id: record.id })}>{textOf(model, TEXT.edit)}</button>
+          {editable && <button type="button" className="engine-button engine-primary" data-edit onClick={() => navigate({ mode: 'edit', id: record.id })}>{textOf(model, TEXT.edit)}</button>}
         </div>
       </header>
       {tabs.length > 1 && (

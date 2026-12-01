@@ -17,7 +17,8 @@ import { useHqMock } from './hq-mock/HqMockProvider';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from './api';
 import type { ScreenKey } from './app/screen-profile';
-import { EngineScreen } from './app/engine-screen';
+import { ApprovalInboxScreen, EngineScreen, NotificationListScreen } from './app/engine-screen';
+import { ENGINE_APPROVALS_PATH, ENGINE_NOTIFICATIONS_PATH } from './app/engine-route';
 import { WorkflowEditorScreen } from './admin/workflow/WorkflowEditorScreen';
 
 type HqMenu = { screenKey?: string; path?: string; label: string; labelKey: string };
@@ -65,6 +66,8 @@ export default function App() {
 
   if(navigation.managed)for(const route of MANAGED_EXTRA_ROUTES.filter(r=>navigation.allowed(r.screen)))links.push({to:route.path,labelKey:route.screen,label:navigation.label(route.screen),icon:route.icon,mobilePrimary:false,end:false});
   if(navigation.managed){const screenFor=(to:string)=>MANAGED_EXTRA_ROUTES.find(r=>r.path===to)?.screen??screenProfile.screens[APP_ROUTES.find(r=>r.to===to)!.slot]!;links.sort((a,b)=>navigation.order(screenFor(a.to))-navigation.order(screenFor(b.to)));}
+  // F5-5: the engine's approval box and notifications, for every signed-in user (each sees only their own).
+  if(!hq.enabled)links.push({to:ENGINE_APPROVALS_PATH,labelKey:'nav.engineApprovals',icon:'contract',mobilePrimary:false,end:false},{to:ENGINE_NOTIFICATIONS_PATH,labelKey:'nav.engineNotifications',icon:'report',mobilePrimary:false,end:false});
   if(navigation.pending)return <main role="status">{text('loading')}</main>;
   if(navigation.error)return <main role="alert">{text('error')} <button onClick={navigation.refresh}>{text('retry')}</button></main>;
   if (hq.enabled && menu.isPending) return <main role="status">메뉴를 불러오는 중…</main>;
@@ -74,6 +77,8 @@ export default function App() {
     <AppShell links={links}>
       <HqMockControls />
       <Routes>
+        <Route path={ENGINE_APPROVALS_PATH} element={<ApprovalInboxScreen />} />
+        <Route path={ENGINE_NOTIFICATIONS_PATH} element={<NotificationListScreen />} />
         <Route path="/engine/:object/*" element={<EngineScreen />} />
         <Route path="/engine-admin/workflow/:object" element={<WorkflowEditorScreen />} />
         {navigation.managed&&MANAGED_EXTRA_ROUTES.filter(r=>navigation.allowed(r.screen)).map(r=><Route key={r.path} path={r.path} element={r.element}/>)}

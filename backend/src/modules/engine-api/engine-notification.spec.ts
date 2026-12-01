@@ -128,6 +128,10 @@ describe('engine API: in-app notifications (F5-4)', () => {
     const en = await inboxTexts(api, EN), ko = await inboxTexts(api, { locale: 'ko-KR' });
     expect(Object.keys(en.texts).sort()).toEqual(Object.keys(ko.texts).sort());
     expect(en.texts['engine.notification.approval_requested']).toContain('{actor}');
-    expect(Object.keys(en.texts).every(k => k.startsWith('engine.approval.') || k.startsWith('engine.notification.'))).toBe(true);
+    expect(Object.keys(en.texts).every(k => k.startsWith('engine.'))).toBe(true);
+    expect(en.texts['engine.approval.approve']).toBe('Approve');
+    expect(en.objects.lead.label).toBe('Lead');
+    expect(Object.keys(en.objects.lead.actions)).toContain('exclude');
+    expect(ko.objects.lead.label).not.toBe(en.objects.lead.label);
   });
 });

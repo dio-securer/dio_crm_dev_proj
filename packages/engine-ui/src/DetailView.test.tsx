@@ -54,4 +54,9 @@ describe('generic detail: fixture object with every field type', () => {
     expect(cells(markup)).toEqual(['name', 'account_ref', 'grade', 'visits']);
     expect(markup.indexOf('id="slot"')).toBeGreaterThan(markup.indexOf('role="tabpanel"'));
   });
+
+  it('F5-5: a record locked by an open approval request has no edit button', () => {
+    expect(html(<DetailView model={contact} record={CONTACT} navigate={noop} />)).toContain('data-edit');
+    expect(html(<DetailView model={contact} record={CONTACT} navigate={noop} editable={false} />)).not.toContain('data-edit');
+  });
 });

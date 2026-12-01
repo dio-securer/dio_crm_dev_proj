@@ -1,13 +1,14 @@
 // The route entry of the generic engine screens (F2-5). It only connects: the URL to a route, the shared API client to
 // the engine API, the app's language to the model. Every screen is drawn by @dio-crm/engine-ui from published metadata.
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+// F5-5: the approval box, the notification list and the header's unread badge are connected here too.
+import { useLocation, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { EngineObjectPage } from '@dio-crm/engine-ui';
-import type { EngineClient } from '@dio-crm/engine-ui';
+import { ApprovalInbox, BOX_PAGE, EngineObjectPage, NotificationList, UnreadBadge } from '@dio-crm/engine-ui';
+import type { EngineClient, InboxClient } from '@dio-crm/engine-ui';
 import '@dio-crm/engine-ui/engine-ui.css';
 import { apiGet, apiPatch, apiPost } from '../api';
 import { normalizeLocale, DEFAULT_LOCALE } from '../i18n/locale-resolver';
-import { engineApi, enginePath, parseEngineRoute } from './engine-route';
+import { ENGINE_NOTIFICATIONS_PATH, engineApi, enginePath, parseEngineRoute } from './engine-route';
 
 const client: EngineClient = {
   model: (object, locale) => apiGet(engineApi.model(object, locale)),
@@ -17,9 +18,37 @@ const client: EngineClient = {
   history: (object, id) => apiGet(engineApi.history(object, id)),
   action: (object, id, action, inputs) => apiPost(engineApi.action(object, id, action), inputs),
   available: (object, id) => apiGet(engineApi.available(object, id)),
+  approvals: (object, id) => apiGet(engineApi.approvals(object, id)),
+  decide: (requestId, kind, body) => apiPost(engineApi.decide(requestId, kind), body),
   create: (object, values) => apiPost(engineApi.records(object), values),
   update: (object, id, values) => apiPatch(engineApi.record(object, id), values),
 };
+
+const inbox: InboxClient = {
+  texts: locale => apiGet(engineApi.inboxTexts(locale)),
+  box: (box, offset) => apiGet(engineApi.box(box, { limit: BOX_PAGE, offset })),
+  notifications: (locale, query) => apiGet(engineApi.notifications(locale, { ...query, limit: BOX_PAGE })),
+  unreadCount: () => apiGet(engineApi.unreadCount()),
+  markRead: id => apiPost(engineApi.markRead(id)),
+  markAllRead: () => apiPost(engineApi.markAllRead()),
+};
+const useLocale = () => normalizeLocale(useTranslation().i18n.language) ?? DEFAULT_LOCALE;
+
+export function ApprovalInboxScreen() {
+  const go = useNavigate(), locale = useLocale();
+  return <main><ApprovalInbox client={inbox} locale={locale} open={(object, id) => go(enginePath(object, { mode: 'detail', id }))} /></main>;
+}
+
+export function NotificationListScreen() {
+  const go = useNavigate(), locale = useLocale();
+  return <main><NotificationList client={inbox} locale={locale} open={(object, id) => go(enginePath(object, { mode: 'detail', id }))} /></main>;
+}
+
+/** The header badge: my unread notifications, read again on every route change; it opens the notification list. */
+export function EngineUnreadBadge({ label }: { label: string }) {
+  const go = useNavigate(), where = useLocation();
+  return <UnreadBadge client={inbox} label={label} stamp={where.pathname} onOpen={() => go(ENGINE_NOTIFICATIONS_PATH)} />;
+}
 
 export function EngineScreen() {
   const params = useParams(), [search] = useSearchParams(), go = useNavigate(), { i18n } = useTranslation();

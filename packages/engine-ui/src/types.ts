@@ -1,6 +1,7 @@
 // Shapes the generic screens work with (F2-5). The screens know nothing about the network or the router: the host
 // application gives them an EngineClient (how to reach the engine API) and a navigate callback.
 import type { UiField, UiModel } from '@dio-crm/engine';
+import type { ApprovalRequestView, AvailableActions, DecisionKind } from './approval-types';
 
 export type FieldValue = string | number | boolean | null;
 export interface RecordData { id: string; values: Record<string, FieldValue> }
@@ -26,7 +27,11 @@ export interface EngineClient {
   /** Optional (F3-6): a host without it shows no action buttons. */
   action?(object: string, id: string, action: string, inputs: Record<string, string>): Promise<ActionAnswer>;
   /** Optional (F4-4): the action keys the actor may run on the record now; a host without it shows every offered action. */
-  available?(object: string, id: string): Promise<{ id: string; actions: string[] }>;
+  available?(object: string, id: string): Promise<AvailableActions>;
+  /** Optional (F5-3): the record's approval requests, newest first; a host without it shows no approval panel. */
+  approvals?(object: string, id: string): Promise<{ id: string; items: ApprovalRequestView[] }>;
+  /** Optional (F5-3): approve (`comment`), reject (`reason`) or withdraw (`reason`) a request. */
+  decide?(requestId: string, kind: DecisionKind, body: Record<string, string>): Promise<unknown>;
   create(object: string, values: Record<string, FieldValue>): Promise<RecordData>;
   update(object: string, id: string, values: Record<string, FieldValue>): Promise<RecordData>;
 }

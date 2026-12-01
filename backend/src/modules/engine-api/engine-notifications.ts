@@ -16,7 +16,7 @@ export const NOTIFICATION_PAGE_MAX = 50;
 export const UNREAD_COUNT_MAX = 99;
 const SCAN_PAGE = 50, SCAN_PAGES = 20;
 const ID = /^[1-9][0-9]{0,17}$/;
-const TEXT_PREFIXES = ['engine.approval.', 'engine.notification.'];
+const TEXT_PREFIX = 'engine.';
 
 export interface NotificationView {
   id: string; eventKey: string; objectKey: string; recordId: string; requestId: string | null;
@@ -125,11 +125,21 @@ export async function markAllNotificationsRead(records: EngineRecords, caller: C
   return { read: true };
 }
 
-/** The texts of the approval box and notification screens in one locale (`engine.approval.*`, `engine.notification.*`). */
-export async function inboxTexts(records: EngineRecords, query: Record<string, unknown>): Promise<{ locale: string; texts: Record<string, string> }> {
+export interface InboxLabels { label: string; actions: Record<string, string> }
+/**
+ * The texts of the approval box and notification screens in one locale: `engine.*` terms (approval, notification and the
+ * shared buttons and errors), and every object's name and action names, for the box columns. No record data.
+ */
+export async function inboxTexts(records: EngineRecords, query: Record<string, unknown>): Promise<{ locale: string; texts: Record<string, string>; objects: Record<string, InboxLabels> }> {
   const locale = localeOf(query);
   const model = await records.model();
   const texts: Record<string, string> = {};
-  for (const t of model.bundle.terms?.translations ?? []) if (t.locale === locale && TEXT_PREFIXES.some(p => t.termKey.startsWith(p))) texts[t.termKey] = t.text;
-  return { locale, texts };
+  for (const t of model.bundle.terms?.translations ?? []) if (t.locale === locale && t.termKey.startsWith(TEXT_PREFIX)) texts[t.termKey] = t.text;
+  const term = (key: string) => model.term(key, locale) ?? key;
+  const objects: Record<string, InboxLabels> = {};
+  for (const key of model.objectKeys()) {
+    const ob = model.object(key)!;
+    objects[key] = { label: term(ob.object.labelKey), actions: Object.fromEntries((ob.actions?.actions ?? []).map(a => [a.key, term(a.labelKey)])) };
+  }
+  return { locale, texts, objects };
 }

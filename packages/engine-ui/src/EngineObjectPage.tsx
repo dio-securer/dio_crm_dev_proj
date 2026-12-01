@@ -2,6 +2,7 @@
 // through the EngineClient it is given and moves through the navigate callback; it knows no URL and no fetch.
 import { ReactNode, useState } from 'react';
 import type { UiRelated } from '@dio-crm/engine';
+import type { ApprovalRequestView, AvailableActions } from './approval-types';
 import type { EngineClient, EngineRoute, EngineUiModel, Failure, FieldValue, Navigate, RecordData } from './types';
 import { DetailView } from './DetailView';
 import { ListView } from './ListView';
@@ -9,6 +10,7 @@ import { RecordForm } from './RecordForm';
 import { RelatedList } from './RelatedList';
 import { HistoryList } from './HistoryList';
 import { ActionPanel } from './ActionPanel';
+import { ApprovalPanel } from './ApprovalPanel';
 import { FormErrors, NO_ERRORS } from './form-values';
 import { columnsOf, viewOf } from './layout';
 import { saveRecord } from './save';
@@ -58,20 +60,38 @@ function HistoryLoader({ client, model, id, stamp, display }: { client: EngineCl
   return <Pending loaded={loaded}>{() => loaded.state === 'ready' && loaded.data ? <HistoryList model={model} changes={loaded.data.changes} display={display} /> : null}</Pending>;
 }
 
-/** The action buttons, narrowed to what may run in the record's current state when the host can ask (F4-4). */
-function ActionLoader({ client, model, id, stamp, onDone }: { client: EngineClient; model: EngineUiModel; id: string; stamp: string; onDone: () => void }) {
-  const loaded = useLoad(`${model.object.key}/${id}/actions/${stamp}`, async () => (client.available ? (await client.available(model.object.key, id)).actions : undefined));
-  return <Pending loaded={loaded}>{() => loaded.state === 'ready' && <ActionPanel model={model} available={loaded.data} run={(action, inputs) => client.action!(model.object.key, id, action, inputs)} onDone={onDone} />}</Pending>;
+interface ActionState { available?: AvailableActions; approvals: ApprovalRequestView[] }
+/** What the detail screen asks besides the record (F4-4, F5-3): the actions that may run now and the record's requests. */
+async function actionState(client: EngineClient, objectKey: string, id: string): Promise<ActionState | undefined> {
+  if (!client.action) return undefined;
+  const available = client.available ? await client.available(objectKey, id) : undefined;
+  return { available, approvals: client.approvals ? (await client.approvals(objectKey, id)).items : [] };
+}
+
+/** The action buttons, narrowed to what may run now (F4-4), and under them the approval panel (F5-5). */
+function ActionArea({ client, model, id, state, onDone, display }: { client: EngineClient; model: EngineUiModel; id: string; state: ActionState; onDone: () => void; display?: DisplayOptions }) {
+  return (
+    <>
+      <ActionPanel model={model} available={state.available?.actions} approvalActions={state.available?.approvalActions}
+        run={(action, inputs) => client.action!(model.object.key, id, action, inputs)} onDone={onDone} />
+      {client.decide && <ApprovalPanel model={model} pending={state.available?.pending} items={state.approvals} decide={client.decide} onDone={onDone} display={display} />}
+    </>
+  );
 }
 
 function DetailScreen({ client, model, locale, id, navigate, display }: { client: EngineClient; model: EngineUiModel; locale: string; id: string; navigate: Navigate; display?: DisplayOptions }) {
   const record = useLoad(`${model.object.key}/${id}`, () => client.get(model.object.key, id));
+  const stamp = record.state === 'ready' ? String(record.data.values.updated_at ?? '') : '';
+  const actions = useLoad(`${model.object.key}/${id}/actions/${stamp}`, () => actionState(client, model.object.key, id));
+  const refresh = () => { record.reload(); actions.reload(); };
+  // F5-5: while a request is open the record is locked; the edit button is hidden (the server refuses the write anyway).
+  const locked = actions.state === 'ready' && !!actions.data?.available?.pending;
   return (
     <Pending loaded={record} model={model}>
       {() => record.state === 'ready' && (
-        <DetailView model={model} record={record.data} navigate={navigate} display={display}>
+        <DetailView model={model} record={record.data} navigate={navigate} display={display} editable={!locked}>
           {model.related.map(r => <RelatedLoader key={`${r.object}.${r.field}`} client={client} locale={locale} parentId={record.data.id} related={r} navigate={navigate} display={display} />)}
-          {client.action && <ActionLoader client={client} model={model} id={record.data.id} stamp={String(record.data.values.updated_at ?? '')} onDone={record.reload} />}
+          {client.action && <Pending loaded={actions} model={model}>{() => actions.state === 'ready' && actions.data && <ActionArea client={client} model={model} id={record.data.id} state={actions.data} onDone={refresh} display={display} />}</Pending>}
           {client.history && <HistoryLoader client={client} model={model} id={record.data.id} stamp={String(record.data.values.updated_at ?? '')} display={display} />}
         </DetailView>
       )}

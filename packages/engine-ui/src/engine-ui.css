@@ -47,3 +47,11 @@
   .engine-page { padding: 16px; }
   .engine-grid { grid-template-columns: minmax(0, 1fr) !important; }
 }
+/* F5-5: approval panel, approval box, notifications, unread badge. */
+.engine-approval-open { background: var(--surface-soft); border-color: var(--border-strong); color: var(--text); margin-bottom: 12px; }
+.engine-approval-open .engine-actions { margin-top: 8px; }
+.engine-ui textarea { background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font: inherit; padding: 8px; width: 100%; }
+.engine-notifications { list-style: none; margin: 0; padding: 0; }
+.engine-notification { align-items: baseline; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; padding: 10px 4px; }
+.engine-unread { background: var(--dio-blue-100); }
+.engine-unread-badge { align-items: center; background: none; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); cursor: pointer; display: inline-flex; font: inherit; gap: 6px; padding: 4px 10px; }
