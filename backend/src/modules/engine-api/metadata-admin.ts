@@ -1,7 +1,7 @@
 // Admin work on metadata versions over HTTP (F2-7): stage, publish, rollback, discard. Only admins (engine AdminVersions);
 // the future screen editor (F6) goes through these routes. A refused or wrong request is an HTTP answer, never a 500.
 import { HttpException } from '@nestjs/common';
-import { ADMIN_PERMISSIONS, VersionError } from '@dio-crm/engine';
+import { ADMIN_PERMISSIONS, VersionError, isUiLocale } from '@dio-crm/engine';
 import type { AdminVersions, VersionActor, WorkflowAdmin } from '@dio-crm/engine';
 import type { Widening } from '@dio-crm/contracts/metadata';
 import type { JwtPayload } from '../../security/security';
@@ -10,7 +10,7 @@ const STATUS: Record<string, number> = { FORBIDDEN: 403, NOT_FOUND: 404, BAD_STA
 export function versionHttp(error: unknown): unknown {
   if (!(error instanceof VersionError)) return error;
   const status = STATUS[error.code] ?? 400;
-  return new HttpException({ statusCode: status, error: error.code, issues: error.issues, ...(error.widenings.length ? { widenings: error.widenings } : {}) }, status);
+  return new HttpException({ statusCode: status, error: error.code, issues: error.issues, details: error.issues, ...(error.widenings.length ? { widenings: error.widenings } : {}) }, status);
 }
 const bad = (code: string) => new HttpException({ statusCode: 400, error: code, issues: [] }, 400);
 
@@ -68,7 +68,7 @@ export class MetadataAdmin {
   /** F4-4: the object's workflow map and what the editor may choose from (admins only). */
   workflow(user: JwtPayload | undefined, object: string, locale?: unknown) {
     return this.run(async () => { const actor = versionActorOf(user); if (!this.workflows) throw new VersionError('NOT_FOUND');
-      return this.workflows.read(object, actor, locale === 'en-US' ? 'en-US' : 'ko-KR'); });
+      return this.workflows.read(object, actor, isUiLocale(locale) ? locale : undefined); });
   }
   /** F4-4: stages the published files with only `body.workflow` as the object's workflow.json; load checks first (422). */
   stageWorkflow(user: JwtPayload | undefined, object: string, body: unknown) {
