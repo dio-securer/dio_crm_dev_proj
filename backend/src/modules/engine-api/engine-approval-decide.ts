@@ -45,14 +45,14 @@ export async function readRequest(records: EngineRecords, caller: Caller, rawId:
   return found;
 }
 
-/** Whether the caller can read the request's record now (object grant, row access, company). */
-export async function readsRecord(records: EngineRecords, caller: Caller, r: StoredApproval): Promise<boolean> {
+/** The opened object when the caller can read the request's record now (object grant, row access, company), else undefined. */
+export async function readsRecord(records: EngineRecords, caller: Caller, r: StoredApproval) {
   try {
     const o = await records.open(caller, r.objectKey);
-    if (tableOf(o.shape) !== r.recordTable) return false;
+    if (tableOf(o.shape) !== r.recordTable) return undefined;
     const row = await records.store.get(o.shape, o.scope, o.predicate, r.recordId);
-    return !!row && matchesPredicate(o.predicate, row.values);
-  } catch { return false; }
+    return row && matchesPredicate(o.predicate, row.values) ? o : undefined;
+  } catch { return undefined; }
 }
 
 /**
@@ -81,6 +81,8 @@ export async function decideApproval(records: EngineRecords, caller: Caller, raw
   // The approver must be able to read the record; the requester cancels even after losing it (the row is locked, not read).
   const decider = kind === 'cancel' ? undefined : await records.open(caller, request.objectKey).catch(() => { throw new EngineApiError(409, 'ACTION_DENIED'); });
   const { current, shape } = decider ?? await records.shapeOf(request.objectKey);
+  // What the answer may show of the record: the decider's access; a withdrawing requester's, if they can still open it.
+  const reader = decider ?? await records.open(caller, request.objectKey).catch(() => undefined);
   if (tableOf(shape) !== request.recordTable) throw new EngineApiError(409, 'APPROVAL_NOT_PENDING');
   const last = kind === 'approve' && !request.steps.some(s => s.stepNo > request.currentStep);
   const t = request.requesterToken;
@@ -98,6 +100,8 @@ export async function decideApproval(records: EngineRecords, caller: Caller, raw
     if (!decided.ok) throw new EngineApiError(DECISION_STATUS[decided.error], decided.error);
     if (decider && !matchesPredicate(decider.predicate, row.values)) throw new EngineApiError(409, 'ACTION_DENIED');
     let record: DecisionAnswer['record'];
+    // The last approval was prepared from the request read before the lock; a request that ends otherwise closes nothing.
+    if (decided.outcome === 'APPROVED' && !prepared) throw new EngineApiError(409, 'APPROVAL_NOT_PENDING');
     if (decided.outcome === 'APPROVED' && prepared) {
       const self = prepared.self;
       if (!conditionHolds(prepared.action.condition, row.values)) throw new EngineApiError(409, 'ACTION_CONDITION');
@@ -110,6 +114,6 @@ export async function decideApproval(records: EngineRecords, caller: Caller, raw
     const saved = await tx.approvals.save(scope, locked, decided.state);
     await notify(tx, { model: (prepared?.self ?? decider ?? { current }).current.model, objectKey: request.objectKey, shape, recordId: request.recordId, requestId: Number(request.id),
       companyId: caller.companyId, actor: caller.actor.userId, action: request.actionKey, state: request.toState, ...decisionNotice(decided.outcome, saved, row.values, prepared) });
-    return { request: approvalView(saved), ...(record ? { record } : {}) };
+    return { request: approvalView(saved, reader), ...(record ? { record } : {}) };
   }, check).catch(staleToHttp).then(async a => ({ ...a, request: (await withNames(records, caller.companyId, [a.request]))[0] }));
 }
