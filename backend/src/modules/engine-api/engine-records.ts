@@ -1,6 +1,7 @@
 // The automatic API (F2-4): list / read / create / update of any object in the published metadata.
 // Field checks and row access come from the engine; the store runs parameterised SQL inside the company and access condition.
 // Closed by default: no rules means no rows and no create; a row outside the actor's access is "not found".
+import type { PeopleSource } from '../../database/crm-people';
 import type { OrgChart } from '@dio-crm/engine';
 import type { RecordChange } from '../../database/crm-record-changes';
 import { availableEngineActions, runEngineAction } from './engine-actions';
@@ -77,7 +78,7 @@ const secured = (caller: Caller, model: RuntimeModel, chart?: OrgChart): Caller 
 export interface OrgChartSource { approved(companyId: number): Promise<OrgChart | undefined> }
 
 export class EngineRecords {
-  constructor(private readonly published: PublishedSource, readonly store: RecordStore, readonly now: () => Date = () => new Date(), readonly charts?: OrgChartSource) {}
+  constructor(private readonly published: PublishedSource, readonly store: RecordStore, readonly now: () => Date = () => new Date(), readonly charts?: OrgChartSource, readonly people?: PeopleSource) {}
 
   /** Internal (engine-actions.ts, engine-history.ts): model, secured caller, shape and access of one object. */
   async open(given: Caller, objectKey: string, action: ObjectAction = 'read') {

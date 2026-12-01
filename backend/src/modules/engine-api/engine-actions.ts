@@ -12,6 +12,7 @@ import { StaleVersionError } from '../../database/crm-meta-published';
 import { ActionAnswer, prepareAction, runActionSteps } from './engine-action-steps';
 import { ApprovalAnswer, approvalChart, assertNotPending, requestApproval } from './engine-approval-request';
 import { notify, ownerOf } from './engine-notify';
+import { namesFor } from './engine-people';
 import type { Caller, EngineRecords } from './engine-records';
 import { EngineApiError } from './engine-records';
 
@@ -48,7 +49,7 @@ export async function runEngineAction(records: EngineRecords, caller: Caller, ob
   }, self.current.check).catch(staleToHttp);
 }
 
-export interface PendingInfo { requestId: string; actionKey: string; requester: string; approver: string; requestedAt: string; isApprover: boolean; isRequester: boolean }
+export interface PendingInfo { requestId: string; actionKey: string; requester: string; requesterName: string; approver: string; approverName: string; requestedAt: string; isApprover: boolean; isRequester: boolean }
 
 /**
  * The engine actions the caller may run on a record now (F4-4): the actions the screen offers them (permission, feature),
@@ -68,7 +69,8 @@ export async function availableEngineActions(records: EngineRecords, caller: Cal
   if (open) {
     const step = open.steps.find(s => s.stepNo === open.currentStep);
     const me = userKey(caller.actor.userId);
-    const pending = { requestId: open.id, actionKey: open.actionKey, requester: open.requester, approver: step?.approver ?? '', requestedAt: open.requestedAt,
+    const name = await namesFor(records, caller.companyId, [open.requester, step?.approver]);
+    const pending = { requestId: open.id, actionKey: open.actionKey, requester: open.requester, requesterName: name(open.requester), approver: step?.approver ?? '', approverName: step ? name(step.approver) : '', requestedAt: open.requestedAt,
       isApprover: step?.approver === me, isRequester: open.requester === me };
     return { id: row.id, actions: [], approvalActions: [], pending };
   }

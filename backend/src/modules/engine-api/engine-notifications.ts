@@ -1,7 +1,7 @@
 // Reading in-app notifications (F5-4, docs/framework/design/F5-approval.md): my list, my unread count, read marks, and the
 // texts of the approval box and notification screens. A notification shows only while its reader can read the record now
 // (object grant, row access, company, the same table); losing access hides it, record name included. The text is made
-// here, in the reader's locale, from the published terms: {object} and {action} labels, {actor} the id of who acted, and
+// here, in the reader's locale, from the published terms: {object} and {action} labels, {actor} the name of who acted, and
 // {state} only when the reader may read the status field. Record field values are never put in.
 import { fillNotificationText, isUiLocale, matchesPredicate } from '@dio-crm/engine';
 import type { NotificationParams, RuntimeModel } from '@dio-crm/engine';
@@ -9,6 +9,7 @@ import type { StoredEngineNotification } from '../../database/crm-engine-notific
 import { tableOf } from '../../database/crm-obj-names';
 import type { Caller, EngineRecords } from './engine-records';
 import { EngineApiError, pageOf } from './engine-records';
+import { namesFor } from './engine-people';
 
 export const NOTIFICATION_PAGE_MAX = 50;
 /** The unread count stops here; the screen shows "99+" when `more` is true. */
@@ -19,7 +20,7 @@ const TEXT_PREFIXES = ['engine.approval.', 'engine.notification.'];
 
 export interface NotificationView {
   id: string; eventKey: string; objectKey: string; recordId: string; requestId: string | null;
-  actor: string; createdAt: string; readAt: string | null; text: string;
+  actor: string; actorName: string; createdAt: string; readAt: string | null; text: string;
 }
 
 type Opened = Awaited<ReturnType<EngineRecords['open']>>;
@@ -45,11 +46,11 @@ function visibility(records: EngineRecords, caller: Caller) {
 }
 
 /** The text of one notification in `locale`, under the published model; places without a value stay empty. */
-export function notificationText(model: RuntimeModel, o: Opened, n: StoredEngineNotification, locale: string): string {
+export function notificationText(model: RuntimeModel, o: Opened, n: StoredEngineNotification, locale: string, actorName = n.actor): string {
   const ob = model.object(n.objectKey);
   const conf = model.bundle.notifications?.events.find(e => e.eventKey === n.eventKey);
   const term = (key: string | undefined) => (key ? model.term(key, locale) ?? key : '');
-  const params: NotificationParams = { actor: n.actor, object: term(ob?.object.labelKey) };
+  const params: NotificationParams = { actor: actorName, object: term(ob?.object.labelKey) };
   const action = n.params.action;
   if (action) params.action = term(ob?.actions?.actions.find(a => a.key === action)?.labelKey) || action;
   const status = model.field(n.objectKey, 'status');
@@ -79,12 +80,13 @@ export async function myNotifications(records: EngineRecords, caller: Caller, qu
   const scope = { companyId: caller.companyId, actor: caller.actor.userId };
   const list = await records.store.transact(records.now(), tx => tx.notifications.list(scope, { recipient: caller.actor.userId, unread, ...page }));
   const v = visibility(records, caller);
+  const seen: [StoredEngineNotification, Opened][] = [];
+  for (const n of list) { const o = await v.sees(n); if (o) seen.push([n, o]); }
+  const name = await namesFor(records, caller.companyId, seen.map(([n]) => n.actor));
   const items: NotificationView[] = [];
-  for (const n of list) {
-    const o = await v.sees(n);
-    if (!o) continue;
+  for (const [n, o] of seen) {
     items.push({ id: n.id, eventKey: n.eventKey, objectKey: n.objectKey, recordId: String(n.recordId), requestId: n.requestId === null ? null : String(n.requestId),
-      actor: n.actor, createdAt: n.createdAt, readAt: n.readAt, text: notificationText(o.current.model, o, n, locale) });
+      actor: n.actor, actorName: name(n.actor), createdAt: n.createdAt, readAt: n.readAt, text: notificationText(o.current.model, o, n, locale, name(n.actor)) });
   }
   return { items, ...page };
 }

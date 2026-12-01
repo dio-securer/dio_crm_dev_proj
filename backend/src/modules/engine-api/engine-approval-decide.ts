@@ -10,10 +10,11 @@ import { tableOf } from '../../database/crm-obj-names';
 import { prepareAction, runActionSteps } from './engine-action-steps';
 import type { PreparedAction } from './engine-action-steps';
 import { staleToHttp } from './engine-actions';
-import { ApprovalView, approvalView } from './engine-approval-read';
+import { approvalView } from './engine-approval-read';
 import type { Caller, EngineRecords } from './engine-records';
 import { EngineApiError } from './engine-records';
 import { NotifyEvent, notify, ownerOf } from './engine-notify';
+import { NamedApprovalView, withNames } from './engine-people';
 
 const ID = /^[1-9][0-9]{0,17}$/;
 const DECISION_STATUS: Record<DecisionError, number> = { APPROVAL_NOT_PENDING: 409, NOT_APPROVER: 403, SELF_APPROVAL: 403, NOT_REQUESTER: 403, INVALID_DECISION_INPUT: 400 };
@@ -24,7 +25,7 @@ const recheck = (error: unknown): never => {
   throw error;
 };
 
-export interface DecisionAnswer { request: ApprovalView; record?: { id: string; values: Record<string, unknown> } }
+export interface DecisionAnswer { request: NamedApprovalView; record?: { id: string; values: Record<string, unknown> } }
 
 /** The text of a decision: `comment` to approve, `reason` to reject or cancel. Any other body is refused. */
 function textOf(kind: DecisionKind, body: unknown): unknown {
@@ -110,5 +111,5 @@ export async function decideApproval(records: EngineRecords, caller: Caller, raw
     await notify(tx, { model: (prepared?.self ?? decider ?? { current }).current.model, objectKey: request.objectKey, shape, recordId: request.recordId, requestId: Number(request.id),
       companyId: caller.companyId, actor: caller.actor.userId, action: request.actionKey, state: request.toState, ...decisionNotice(decided.outcome, saved, row.values, prepared) });
     return { request: approvalView(saved), ...(record ? { record } : {}) };
-  }, check).catch(staleToHttp);
+  }, check).catch(staleToHttp).then(async a => ({ ...a, request: (await withNames(records, caller.companyId, [a.request]))[0] }));
 }
