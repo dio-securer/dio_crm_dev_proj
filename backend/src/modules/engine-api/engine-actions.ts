@@ -3,103 +3,80 @@
 // edit the record, and may create every object a step creates. All steps run in one transaction: the record is read
 // with an update lock and the action's condition is checked again there, so the same action cannot run twice at once.
 // Under an active workflow (F4-2) the transition (from-state and guard) is checked there too, after the lock.
-import { actionAvailable, actionFeatureOn, canAction, checkActionInputs, conditionHolds, engineAction, flowCreatedState, flowStepSources, fromInput, matchesPredicate, readableValues, selfFieldsRead, stepValues, transitionFor, transitionLanded, withOwnerDefault } from '@dio-crm/engine';
-import type { RecordValue } from '@dio-crm/engine';
-import { trimAccessValues } from './access-values';
+// F5-3: a record with an open approval request is locked (409 APPROVAL_PENDING); an action whose approval policy holds on
+// the locked row writes a request instead of running (engine-approval-request.ts) and the record stays as it is.
+// F5-4: the request tells its approver, a transition the record owner (engine-notify.ts), in the same transaction.
+import { actionAvailable, conditionHolds, engineAction, matchesPredicate, objectApproval, pickPolicy, transitionFor, userKey } from '@dio-crm/engine';
+import { tableOf } from '../../database/crm-obj-names';
 import { StaleVersionError } from '../../database/crm-meta-published';
+import { ActionAnswer, prepareAction, runActionSteps } from './engine-action-steps';
+import { ApprovalAnswer, approvalChart, assertNotPending, requestApproval } from './engine-approval-request';
+import { notify, ownerOf } from './engine-notify';
+import { namesFor } from './engine-people';
 import type { Caller, EngineRecords } from './engine-records';
 import { EngineApiError } from './engine-records';
 
-export interface ActionAnswer { id: string; values: Record<string, RecordValue>; created: Record<string, string | null> }
+export type { ActionAnswer };
+export const staleToHttp = (error: unknown): never => { throw error instanceof StaleVersionError ? new EngineApiError(503, 'PUBLISHED_METADATA_CHANGED') : error; };
 
-export async function runEngineAction(records: EngineRecords, caller: Caller, objectKey: string, id: number, actionKey: string, body: unknown): Promise<ActionAnswer> {
-  const self = await records.open(caller, objectKey, 'edit');
-  const action = engineAction(self.current.model, objectKey, actionKey);
-  if (!action) throw new EngineApiError(404, 'ACTION_NOT_FOUND');
-  // The action's feature must be on (features.json); a feature that is off or missing closes the action.
-  if (!actionFeatureOn(self.current.model, action)) throw new EngineApiError(403, 'ACTION_DISABLED');
-  const actor = self.caller.actor;
-  const allowed = actor.grants ? canAction(actor.grants, action.permission) : actor.permissions.includes(action.permission);
-  if (!allowed) throw new EngineApiError(403, 'ACTION_DENIED');
-  const checked = checkActionInputs(action, body);
-  if (!checked.ok) throw new EngineApiError(400, 'INVALID_ACTION_INPUT', checked.errors.map(e => ({ code: e.code as any, field: e.input })));
-  // A step that copies a field of the record needs read access to that field: the action must not copy what the actor cannot see.
-  if (self.access && selfFieldsRead(action).some(f => !self.access!(f).read)) throw new EngineApiError(403, 'ACTION_DENIED');
-  // A record id the user typed is checked like a get of that object (read grant, row access, company) inside the transaction.
-  const refs = new Map<string, Awaited<ReturnType<EngineRecords['open']>>>();
-  const refOpen = async (object: string) => { if (!refs.has(object)) refs.set(object, await records.open(caller, object, 'read')); return refs.get(object)!; };
-  for (const input of action.inputs ?? []) if (input.type === 'reference' && input.referenceObject) await refOpen(input.referenceObject).catch(() => { throw new EngineApiError(403, 'ACTION_DENIED'); });
-  // Each object a step creates is opened like a create (object grant, row access, field access) before anything is written.
-  const targets = new Map<string, Awaited<ReturnType<EngineRecords['open']>>>();
-  for (const step of action.steps ?? []) if (step.kind === 'create' && !targets.has(step.object)) targets.set(step.object, await records.open(caller, step.object, 'create'));
-  if (!records.store.transact) throw new EngineApiError(503, 'ACTIONS_UNAVAILABLE');
-
-  return records.store.transact(records.now(), async tx => {
+export async function runEngineAction(records: EngineRecords, caller: Caller, objectKey: string, id: number, actionKey: string, body: unknown): Promise<ActionAnswer & { approval?: ApprovalAnswer }> {
+  const p = await prepareAction(records, caller, objectKey, actionKey, body);
+  const { self, action } = p;
+  const approval = objectApproval(self.current.model, objectKey);
+  const chart = approval ? await approvalChart(records, self.current.model, caller.companyId) : undefined;
+  return records.store.transact!(records.now(), async tx => {
     const before = await tx.getForUpdate(self.shape, self.scope, self.predicate, id);
     if (!before || !matchesPredicate(self.predicate, before.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
+    await assertNotPending(self.shape, self.scope, tx, id);
     if (!conditionHolds(action.condition, before.values)) throw new EngineApiError(409, 'ACTION_CONDITION');
     // An active workflow (F4-2): the action must sit on a transition from the locked row's state whose guard holds.
     const flow = transitionFor(self.current.model, objectKey, action, before.values);
     if (!flow.ok) throw new EngineApiError(400, flow.code);
-    const visible = async (object: string, value: unknown, input: string) => {
-      const r = await refOpen(object).catch(() => undefined);
-      const found = r && /^[1-9][0-9]{0,17}$/.test(String(value)) ? await tx.getForUpdate(r.shape, r.scope, r.predicate, Number(value)) : undefined;
-      if (!r || !found || !matchesPredicate(r.predicate, found.values)) throw new EngineApiError(400, 'INVALID_ACTION_INPUT', [{ code: 'NOT_FOUND' as any, field: input }]);
-    };
-    for (const input of action.inputs ?? []) {
-      const v = checked.inputs[input.key];
-      if (input.type === 'reference' && input.referenceObject && v !== null) await visible(input.referenceObject, v, input.key);
+    const pick = pickPolicy(approval, action.key, before.values);
+    const event = { model: self.current.model, objectKey, shape: self.shape, recordId: id, companyId: caller.companyId, actor: self.caller.actor.userId, action: action.key, state: flow.transition?.to ?? null };
+    if (!pick) {
+      const ran = await runActionSteps(p, tx, before, flow.transition);
+      // F5-4: a transition tells the record owner (not when the owner did it).
+      if (flow.transition) await notify(tx, { ...event, events: ['RECORD_STATE_CHANGED'], people: { owner: ownerOf(self.current.model, objectKey, before.values) } });
+      return ran;
     }
-    // Any reference field a step fills from an input (also a text input) must point at a record the actor can see.
-    const typedRefs = async (object: string, sources: Record<string, any>, values: Record<string, RecordValue>) => {
-      for (const [name, src] of Object.entries(sources)) {
-        const field = self.current.model.field(object, name);
-        if (field?.type === 'reference' && field.referenceObject && values[field.key] != null && fromInput(src, checked.inputs)) await visible(field.referenceObject, values[field.key], src.input);
-      }
-    };
-    const steps = new Map<string, string | null>();
-    let current = before;
-    for (const step of action.steps ?? []) {
-      const ctx = { self: current.values, selfId: current.id, steps, inputs: checked.inputs };
-      if (step.kind === 'create') {
-        const t = targets.get(step.object)!;
-        const skip = step.onlyIfEmpty !== undefined && checked.inputs[step.onlyIfEmpty] !== null;
-        if (skip) { steps.set(step.key, null); continue; }
-        // A created record of an object whose workflow is on starts in its start state (F4-2), as a create would.
-        const sources = flowStepSources(t.current.model, step.object, step.values);
-        const made = stepValues(t.current.model, step.object, sources, ctx, 'create', t.access);
-        if (!made.ok) throw new EngineApiError(400, 'INVALID_RECORD', made.errors);
-        if (!flowCreatedState(t.current.model, step.object, made.values)) throw new EngineApiError(400, 'STATE_CHANGE_NEEDS_ACTION', [{ code: 'STATE_CHANGE_NEEDS_ACTION', field: 'status' }]);
-        await typedRefs(step.object, step.values, made.values);
-        const values = withOwnerDefault(t.rules, t.caller.actor, trimAccessValues(t.rules, made.values));
-        if (!matchesPredicate(t.predicate, values)) throw new EngineApiError(403, 'ACCESS_DENIED');
-        steps.set(step.key, (await tx.insert(t.shape, t.scope, values)).id);
-      } else {
-        const made = stepValues(self.current.model, objectKey, step.values, ctx, 'update', self.access);
-        if (!made.ok) throw new EngineApiError(400, 'INVALID_RECORD', made.errors);
-        await typedRefs(objectKey, step.values, made.values);
-        const values = trimAccessValues(self.rules, made.values);
-        if (!matchesPredicate(self.predicate, { ...current.values, ...values })) throw new EngineApiError(403, 'ACCESS_DENIED');
-        current = await tx.update(self.shape, self.scope, current, values);
-      }
-    }
-    if (!transitionLanded(flow.transition, current.values)) throw new EngineApiError(400, 'TRANSITION_NOT_ALLOWED');
-    return { id: current.id, values: readableValues(current.values, self.access), created: Object.fromEntries(steps) };
-  }, self.current.check).catch(error => { throw error instanceof StaleVersionError ? new EngineApiError(503, 'PUBLISHED_METADATA_CHANGED') : error; });
+    // A winning policy without its route (B02 at load time) fails closed: never run without the approval it asks for.
+    if (!pick.route) throw new EngineApiError(409, 'APPROVER_NOT_FOUND');
+    await runActionSteps(p, tx, before, flow.transition, true);
+    const asked = await requestApproval(p, caller, tx, before, flow.transition, { policy: pick.policy, route: pick.route }, chart);
+    await notify(tx, { ...event, requestId: Number(asked.approval.requestId), events: ['APPROVAL_REQUESTED'], people: { approver: asked.approval.approver } });
+    return asked;
+  }, self.current.check).catch(staleToHttp);
 }
+
+export interface PendingInfo { requestId: string; actionKey: string; requester: string; requesterName: string; approver: string; approverName: string; requestedAt: string; isApprover: boolean; isRequester: boolean }
 
 /**
  * The engine actions the caller may run on a record now (F4-4): the actions the screen offers them (permission, feature),
  * on a record they can see and edit, whose condition holds and, under an active workflow, whose transition starts at the
  * record's state. The run checks everything again; this list only decides which buttons the screen shows.
+ * F5-3: `approvalActions` are those of `actions` that would go to approval now; a record with an open request has no
+ * actions and its request as `pending`.
  */
-export async function availableEngineActions(records: EngineRecords, caller: Caller, objectKey: string, id: number): Promise<{ id: string; actions: string[] }> {
+export async function availableEngineActions(records: EngineRecords, caller: Caller, objectKey: string, id: number):
+  Promise<{ id: string; actions: string[]; approvalActions: string[]; pending: PendingInfo | null }> {
   const { current, shape, scope, predicate } = await records.open(caller, objectKey);
   const row = await records.store.get(shape, scope, predicate, id);
   if (!row || !matchesPredicate(predicate, row.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
+  const approval = objectApproval(current.model, objectKey);
+  // An open request is shown (and locks) whatever the approval settings say now (F5-3).
+  const open = records.store.transact ? await records.store.transact(records.now(), tx => tx.approvals.pendingFor(scope, tableOf(shape), id)) : undefined;
+  if (open) {
+    const step = open.steps.find(s => s.stepNo === open.currentStep);
+    const me = userKey(caller.actor.userId);
+    const name = await namesFor(records, caller.companyId, [open.requester, step?.approver]);
+    const pending = { requestId: open.id, actionKey: open.actionKey, requester: open.requester, requesterName: name(open.requester), approver: step?.approver ?? '', approverName: step ? name(step.approver) : '', requestedAt: open.requestedAt,
+      isApprover: step?.approver === me, isRequester: open.requester === me };
+    return { id: row.id, actions: [], approvalActions: [], pending };
+  }
   const editable = await records.open(caller, objectKey, 'edit').then(() => true, () => false);
-  if (!editable) return { id: row.id, actions: [] };
+  if (!editable) return { id: row.id, actions: [], approvalActions: [], pending: null };
   const offered = (await records.ui(caller, objectKey, 'en-US')).actions.map(a => a.key);
   const actions = offered.filter(key => { const a = engineAction(current.model, objectKey, key); return !!a && actionAvailable(current.model, objectKey, a, row.values); });
-  return { id: row.id, actions };
+  return { id: row.id, actions, approvalActions: actions.filter(key => !!pickPolicy(approval, key, row.values)), pending: null };
 }

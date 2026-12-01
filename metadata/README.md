@@ -35,8 +35,10 @@
 | `objects/<개체>/rules.json` | admin `RULE` |
 | `objects/<개체>/workflow.json` | admin `WORKFLOW` |
 | `objects/<개체>/access.json` | 행 권한 규칙 `ObjectAccess` (없으면 아무 행도 보이지 않음) |
+| `objects/<개체>/approval.json` | 결재 `ObjectApproval` (admin `APPROVAL` 을 넓힘, F5. 없으면 결재 없음) |
 | `menu.json` | admin `MENU` |
 | `features.json` | admin `FEATURE` |
+| `notifications.json` | admin `NOTIFICATION` (앱 안 알림, F5. 없으면 알림 없음) |
 | `codes/<그룹 키>.json` | admin `CODE` 의 그룹 하나. 파일 이름은 그룹 `key` 와 같아야 합니다. |
 | `terms/<언어>/<앞부분>.json` | `{ "문구 키": "번역" }`. 언어는 admin `TERM` 의 언어(`ko-KR`, `en-US`)만 됩니다. 문구 키는 `<앞부분>.` 으로 시작해야 하고, 점이 없는 키는 `_root.json` 에 둡니다. |
 | `terms/semantic.json` | `{ "terms": [...] }` admin `TERM` 의 의미 키 연결. |

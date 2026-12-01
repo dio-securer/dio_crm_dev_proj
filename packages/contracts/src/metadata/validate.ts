@@ -1,6 +1,7 @@
 // validateBundle: the pure cross-reference validator (no fs, no I/O). Deterministic output order (sortIssues).
 import { resolveOverrides, validateResolved } from '../admin/resolver';
 import { configDocumentSchema } from '../admin/versions';
+import { checkApproval, checkNotifications } from './check-approval';
 import { checkGlobal } from './check-global';
 import { checkObject } from './check-object';
 import { checkSecurity } from './check-security';
@@ -16,6 +17,8 @@ function checkBase(bundle: MetadataBundle): Context {
   const ctx = createContext(bundle);
   checkGlobal(ctx);
   bundle.objects.forEach((ob, i) => checkObject(ctx, ob, i));
+  bundle.objects.forEach((ob, i) => checkApproval(ctx, ob, i));
+  checkNotifications(ctx);
   checkSecurity(ctx);
   return ctx;
 }

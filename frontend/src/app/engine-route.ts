@@ -63,4 +63,33 @@ export const engineApi = {
   history(object: string, id: string) {
     return `${engineApi.record(object, id)}/history`;
   },
+  /** F5-3: a record's approval requests, my approval box, and the three decisions. */
+  approvals(object: string, id: string) {
+    return `${engineApi.record(object, id)}/approvals`;
+  },
+  box(box: 'todo' | 'mine', query: { limit?: number; offset?: number } = {}) {
+    const q = new URLSearchParams({ box });
+    if (query.limit !== undefined) q.set('limit', String(query.limit));
+    if (query.offset) q.set('offset', String(query.offset));
+    return `/api/engine/approvals?${q}`;
+  },
+  decide(requestId: string, kind: 'approve' | 'reject' | 'cancel') {
+    return `/api/engine/approvals/${encodeURIComponent(requestId)}/${kind}`;
+  },
+  /** F5-4: my notifications, the unread count, read marks, and the texts of both inbox screens. */
+  notifications(locale: string, query: { unread?: boolean; limit?: number; offset?: number } = {}) {
+    const q = new URLSearchParams({ locale });
+    if (query.unread) q.set('unread', 'true');
+    if (query.limit !== undefined) q.set('limit', String(query.limit));
+    if (query.offset) q.set('offset', String(query.offset));
+    return `/api/engine/notifications?${q}`;
+  },
+  unreadCount: () => '/api/engine/notifications/count',
+  markRead: (id: string) => `/api/engine/notifications/${encodeURIComponent(id)}/read`,
+  markAllRead: () => '/api/engine/notifications/read-all',
+  inboxTexts: (locale: string) => `/api/engine/inbox/ui?${new URLSearchParams({ locale })}`,
 };
+
+/** F5-5: the approval box and notification screens (a fixed path each, ahead of /engine/:object). */
+export const ENGINE_APPROVALS_PATH = `${ENGINE_BASE}/approvals`;
+export const ENGINE_NOTIFICATIONS_PATH = `${ENGINE_BASE}/notifications`;

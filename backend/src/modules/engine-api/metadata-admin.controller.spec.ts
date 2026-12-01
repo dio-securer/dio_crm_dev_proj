@@ -1,4 +1,5 @@
 // F2-7 over HTTP: only admins stage, publish, roll back and discard metadata versions (memory store, real AuthGuard).
+import { configureMetadataBody } from '../../ops/metadata-body';
 import { INestApplication } from '@nestjs/common';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -29,6 +30,8 @@ beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({ imports: [JwtModule.register({})], controllers: [MetadataAdminController], providers: [AuthGuard, MetadataAdminService] })
     .overrideProvider(MetadataAdminService).useValue({ admin }).compile();
   app = moduleRef.createNestApplication();
+  // As main.ts: the staging route takes the whole metadata folder in one body.
+  configureMetadataBody(app, 300 * 1024);
   await app.listen(0);
   base = await app.getUrl();
   jwt = moduleRef.get(JwtService);
@@ -38,6 +41,13 @@ afterAll(() => app.close());
 describe('metadata versions are admin work', () => {
   it('needs a signed-in user', async () => {
     expect((await call('POST', V, undefined, { files: readMetadata() })).status).toBe(401);
+  });
+
+  it('takes the whole repository metadata in one body, and refuses a body over the staging limit with 413', async () => {
+    expect(Buffer.byteLength(JSON.stringify({ files: readMetadata({ security: true }) }))).toBeGreaterThan(100 * 1024);
+    expect((await call('POST', V, token('admin', ADMIN), { files: readMetadata({ security: true }) })).status).toBe(201);
+    const huge = [{ path: 'metadata/terms/en-US/x.json', content: 'x'.repeat(310 * 1024) }];
+    expect(await call('POST', V, token('admin', ADMIN), { files: huge })).toMatchObject({ status: 413, body: { error: 'PAYLOAD_TOO_LARGE' } });
   });
 
   it('a non-admin gets 403 on stage, publish, rollback and discard, even with a broken body', async () => {

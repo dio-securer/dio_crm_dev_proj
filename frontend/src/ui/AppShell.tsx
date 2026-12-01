@@ -5,6 +5,7 @@ import { changeLocale } from '../i18n';
 import { SUPPORTED_LOCALES, type SupportedLocale } from '../i18n/locale-resolver';
 import { useGlobalization } from '../market/globalization-context';
 import { InstallPrompt } from './InstallPrompt';
+import { EngineUnreadBadge } from '../app/engine-screen';
 
 export type ShellNavItem = {
   to: string;
@@ -113,6 +114,7 @@ export function AppShell({ links, children }: Props) {
           </div>
           <div className="topbar-actions">
             <OnlineState />
+            <EngineUnreadBadge label={t('nav.engineNotifications')} />
             <InstallPrompt />
             <LocaleSelect compact />
             <div className="profile-chip" aria-label={t('app.profile')}><span>SR</span><div><strong>{t('app.salesRep')}</strong><small>{globalization.countryCode}</small></div></div>

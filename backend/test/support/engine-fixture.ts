@@ -7,6 +7,7 @@ import type { PublishedCheck, PublishedPointer } from '../../src/database/crm-me
 import { syncPublishedNames } from '../../src/database/crm-obj-name-sync';
 import { applyObjectSchema } from '../../src/database/crm-obj-schema';
 import { SqlObjectRecords } from '../../src/database/crm-obj-store';
+import type { PeopleSource } from '../../src/database/crm-people';
 import { Caller, EngineRecords } from '../../src/modules/engine-api/engine-records';
 import type { OrgChartSource } from '../../src/modules/engine-api/engine-records';
 import { PublishedModels } from '../../src/modules/engine-api/published-model';
@@ -37,7 +38,7 @@ export const caller = (userId: string, companyId = 1, more: Partial<Caller['acto
   ({ companyId, actor: { userId, permissions: [], roles: ['BRANCH_MANAGER'], memberIds: [], unitIds: [], ...more } });
 export const NOW = new Date('2026-11-28T01:02:03.000Z');
 
-export async function engineFixture(files: File[] | null = readMetadata(), charts?: OrgChartSource) {
+export async function engineFixture(files: File[] | null = readMetadata(), charts?: OrgChartSource, people?: PeopleSource) {
   const db = sqliteDb();
   // The memory version store, with the same step the SQL store takes when the pointer moves: the names of record
   // tables and columns are synchronised with the newly published files (crm-obj-name-sync.ts).
@@ -60,7 +61,7 @@ export async function engineFixture(files: File[] | null = readMetadata(), chart
     // The same check the SQL ports give, answered by the memory version store (there is no pointer row in the fake database).
     check: (expected: PublishedPointer): PublishedCheck => ({ expected, read: () => ports.readPointer(), files: async (_query, id) => (await ports.readFiles(id))?.files }),
   };
-  const api = new EngineRecords(new PublishedModels(ports), new SqlObjectRecords(db), () => NOW, charts);
+  const api = new EngineRecords(new PublishedModels(ports), new SqlObjectRecords(db), () => NOW, charts, people);
   return { db, versions, publish, api, ports };
 }
 export const LEAD = { hospital_name: 'H1', status: 'NEW' };
@@ -69,4 +70,14 @@ export const LEAD = { hospital_name: 'H1', status: 'NEW' };
  * counts, views, history, the action machinery) and set lead states directly. The workflow itself is tested on, in
  * engine-lead-workflow.spec.ts and engine-workflow.spec.ts.
  */
-export const leadWorkflowOff = (files: File[]): File[] => editJson(files, 'metadata/objects/lead/workflow.json', doc => { doc.enabled = false; });
+export const leadWorkflowOff = (files: File[]): File[] =>
+  editJson(leadApprovalOff(files), 'metadata/objects/lead/workflow.json', doc => { doc.enabled = false; });
+export const LEAD_APPROVAL = 'metadata/objects/lead/approval.json';
+/**
+ * The files as F4 had them (F5-3 adds both): no lead approval.json, and the sales permission set without the revert
+ * grant. For the F4 tests of the workflow itself, which run exclusion and reverts at once. Approval is tested on, in
+ * engine-approval.spec.ts and engine-f5-flow.spec.ts. (A workflow that is off cannot carry approval: B01.)
+ */
+export const leadApprovalOff = (files: File[]): File[] => editJson(files.filter(f => f.path !== LEAD_APPROVAL), 'metadata/security/permission-sets.json', doc => {
+  for (const set of doc.items) if (set.key === 'lead_sales') delete set.actions['lead.status.revert'];
+});

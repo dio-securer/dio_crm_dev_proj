@@ -4,7 +4,7 @@ import { CODE_TABLE_HEADER, ISSUE_MESSAGES } from './messages';
 
 export type Severity = 'error' | 'warning';
 export type IssueCode = keyof typeof ISSUE_MESSAGES;
-/** `data` carries the structured values of a widening (D07 / D08), so a declaration never has to be read out of the message. */
+/** `data` carries the structured values of a widening (D07 / D08 / D09), so a declaration never has to be read out of the message. */
 export type IssueData = Record<string, string | number | string[]>;
 export interface Issue { code: IssueCode; severity: Severity; path: string; message: string; data?: IssueData }
 
@@ -13,6 +13,14 @@ export const ISSUE_CODES: Record<IssueCode, { severity: Severity; check: string 
   A02_ACTION_UNKNOWN_STEP: { severity: 'error', check: 'validateBundle' },
   A03_ACTION_VALUE_TYPE: { severity: 'error', check: 'validateBundle' },
   A04_ACTION_SYSTEM_FIELD: { severity: 'error', check: 'validateBundle' },
+  B01_APPROVAL_NOT_TRANSITION: { severity: 'error', check: 'validateBundle' },
+  B02_APPROVAL_UNKNOWN_ROUTE: { severity: 'error', check: 'validateBundle' },
+  B03_APPROVAL_UNSUPPORTED: { severity: 'error', check: 'validateBundle' },
+  B04_APPROVAL_PRIORITY_TIE: { severity: 'error', check: 'validateBundle' },
+  B05_APPROVAL_FIRST_STEP: { severity: 'error', check: 'validateBundle' },
+  N01_NOTIFICATION_UNKNOWN_EVENT: { severity: 'error', check: 'validateBundle' },
+  N02_NOTIFICATION_RECIPIENT: { severity: 'error', check: 'validateBundle' },
+  N03_NOTIFICATION_UNSUPPORTED: { severity: 'error', check: 'validateBundle' },
   W01_WORKFLOW_ACTION_STATE: { severity: 'error', check: 'validateBundle' },
   W02_WORKFLOW_NO_STATE_FIELD: { severity: 'error', check: 'validateBundle' },
   W03_WORKFLOW_STATES_CODES: { severity: 'error', check: 'validateBundle' },
@@ -71,6 +79,7 @@ export const ISSUE_CODES: Record<IssueCode, { severity: Severity; check: string 
   D06_ALIAS_MERGES_FIELDS: { severity: 'error', check: 'diffBundles' },
   D07_ORG_WIDENED: { severity: 'error', check: 'diffBundles' },
   D08_GRANT_WIDENED: { severity: 'error', check: 'diffBundles' },
+  D09_APPROVAL_REMOVED: { severity: 'error', check: 'diffBundles' },
 };
 
 export function issue(code: IssueCode, path: string, params: Record<string, string | number | undefined> = {}, data?: IssueData): Issue {

@@ -6,6 +6,7 @@ import type { RecordError, RecordValue, RuntimeModel } from '@dio-crm/engine';
 import { StaleVersionError } from '../../database/crm-meta-published';
 import type { RecordTx, StoredRecord } from '../../database/crm-obj-store';
 import { trimAccessValues } from './access-values';
+import { assertNotPending } from './engine-approval-request';
 import type { Caller, EngineRecords } from './engine-records';
 import { EngineApiError } from './engine-records';
 
@@ -55,6 +56,8 @@ export async function updateRecord(records: EngineRecords, caller: Caller, objec
   return transact(records, async tx => {
     const row = await tx.getForUpdate(shape, scope, predicate, id);
     if (!row || !matchesPredicate(predicate, row.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
+    // F5-3: a record waiting for approval is locked against every change until the request closes.
+    await assertNotPending(shape, scope, tx, id);
     // An active workflow (F4-2): the state changes only through a transition's action, checked against the locked row.
     const flow = flowUpdateValues(current.model, objectKey, sent, row.values);
     if (!flow.ok) throw new EngineApiError(400, 'STATE_CHANGE_NEEDS_ACTION', flow.errors);

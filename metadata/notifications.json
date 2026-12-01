@@ -1,0 +1,10 @@
+{
+  "events": [
+    { "eventKey": "APPROVAL_REQUESTED", "recipientSelector": "APPROVER", "channels": ["IN_APP"], "templateKey": "engine.notification.approval_requested" },
+    { "eventKey": "APPROVAL_APPROVED", "recipientSelector": "REQUESTER", "channels": ["IN_APP"], "templateKey": "engine.notification.approval_approved" },
+    { "eventKey": "APPROVAL_REJECTED", "recipientSelector": "REQUESTER", "channels": ["IN_APP"], "templateKey": "engine.notification.approval_rejected" },
+    { "eventKey": "APPROVAL_CANCELLED", "recipientSelector": "APPROVER", "channels": ["IN_APP"], "templateKey": "engine.notification.approval_cancelled" },
+    { "eventKey": "RECORD_STATE_CHANGED", "recipientSelector": "RECORD_OWNER", "channels": ["IN_APP"], "templateKey": "engine.notification.record_state_changed" }
+  ],
+  "templates": []
+}

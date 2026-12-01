@@ -5,6 +5,7 @@ import { ZodError } from 'zod';
 import { AppModule } from './app.module';
 import { env } from './config/env';
 import { configureHttpHardening } from './ops/hardening';
+import { configureMetadataBody } from './ops/metadata-body';
 
 @Catch(ZodError)
 class ZodValidationFilter implements ExceptionFilter {
@@ -18,6 +19,7 @@ class ZodValidationFilter implements ExceptionFilter {
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   configureHttpHardening(app);
+  configureMetadataBody(app);
   app.enableShutdownHooks();
   app.useGlobalFilters(new ZodValidationFilter());
   await app.listen(env.PORT);

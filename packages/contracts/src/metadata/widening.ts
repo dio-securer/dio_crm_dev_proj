@@ -1,6 +1,7 @@
-// The identity of one widening of access (D05 row rule, D07 org chart, D08 role grant): the file it is declared for and
+// The identity of one widening of access (D05 row rule, D07 org chart, D08 role grant, D09 approval removed): the file it is declared for and
 // the exact value that widens. The guard's P6 declaration (guard-raises.json) and the acknowledgement a publish takes
 // use this same identity, so what a person approved in review is what a publish can be told to accept.
+// D09 (F5-1) has the identity here; the guard P6 (scripts/guard) does not yet build a declaration for it.
 import { sortKeys } from './canonical';
 import type { Issue } from './issues';
 import { ROOT } from './layout';
@@ -11,7 +12,7 @@ export interface Widening { file: string; to: Record<string, string> }
 const WIDENED = /^objects\[([a-z][a-z0-9_]*)\]\/access\/rules\[#(\d+)\]$/;
 const SAFE = /^[A-Za-z0-9._-]+$/;
 const GAINED = /^[A-Za-z0-9._:*-]+$/;
-const FILE = /^metadata\/(objects\/[a-z][a-z0-9_]*\/access\.json|security\/org\/[a-z][a-z0-9_]*\.json|security\/profiles\.json)$/;
+const FILE = /^metadata\/(objects\/[a-z][a-z0-9_]*\/(access|approval)\.json|security\/org\/[a-z][a-z0-9_]*\.json|security\/profiles\.json)$/;
 const texts = (list: unknown, pattern: RegExp): list is string[] =>
   Array.isArray(list) && list.length > 0 && list.every(text => typeof text === 'string' && pattern.test(text));
 
@@ -25,6 +26,11 @@ export function wideningOf(issue: Issue, head: MetadataBundle): Widening | null 
     return { file: `${ROOT}objects/${hit[1]}/access.json`, to: { ...(rule as Record<string, string>) } };
   }
   const data = issue.data;
+  if (issue.code === 'D09_APPROVAL_REMOVED') {
+    if (!data || [data.entity, data.action, data.policy].some(v => typeof v !== 'string' || !SAFE.test(v))) return null;
+    if (!/^[a-z][a-z0-9_]*$/.test(data.entity as string)) return null;
+    return { file: `${ROOT}objects/${data.entity}/approval.json`, to: { kind: 'approval-removed', action: data.action as string, policy: data.policy as string } };
+  }
   if (!data || !texts(data.gained, GAINED)) return null;
   const gained = data.gained.join(', ');
   if (issue.code === 'D07_ORG_WIDENED') {

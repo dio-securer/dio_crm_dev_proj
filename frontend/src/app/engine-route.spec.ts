@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { engineApi, enginePath, parseEngineRoute } from './engine-route';
+import { ENGINE_APPROVALS_PATH, ENGINE_NOTIFICATIONS_PATH, engineApi, enginePath, parseEngineRoute } from './engine-route';
 
 const q = (text = '') => new URLSearchParams(text);
 
@@ -40,5 +40,22 @@ describe('engine API paths: history (F3-5)', () => {
   it('asks for the change history of one record', () => {
     expect(engineApi.history('lead', '12')).toBe('/api/engine/objects/lead/records/12/history');
     expect(engineApi.action('lead', '12', 'convert')).toBe('/api/engine/objects/lead/records/12/actions/convert');
+  });
+
+  it('F5-5: approval and notification API paths, values encoded', () => {
+    expect(engineApi.approvals('lead', '7')).toBe('/api/engine/objects/lead/records/7/approvals');
+    expect(engineApi.box('todo', { limit: 20, offset: 40 })).toBe('/api/engine/approvals?box=todo&limit=20&offset=40');
+    expect(engineApi.box('mine')).toBe('/api/engine/approvals?box=mine');
+    expect(engineApi.decide('5', 'reject')).toBe('/api/engine/approvals/5/reject');
+    expect(engineApi.decide('a/b', 'approve')).toBe('/api/engine/approvals/a%2Fb/approve');
+    expect(engineApi.notifications('ko-KR', { unread: true, limit: 20 })).toBe('/api/engine/notifications?locale=ko-KR&unread=true&limit=20');
+    expect(engineApi.notifications('en-US')).toBe('/api/engine/notifications?locale=en-US');
+    expect(engineApi.unreadCount()).toBe('/api/engine/notifications/count');
+    expect(engineApi.markRead('3')).toBe('/api/engine/notifications/3/read');
+    expect(engineApi.markAllRead()).toBe('/api/engine/notifications/read-all');
+    expect(engineApi.inboxTexts('en-US')).toBe('/api/engine/inbox/ui?locale=en-US');
+    // The two screens have fixed paths, which are not read as an object's list.
+    expect(ENGINE_APPROVALS_PATH).toBe('/engine/approvals');
+    expect(ENGINE_NOTIFICATIONS_PATH).toBe('/engine/notifications');
   });
 });

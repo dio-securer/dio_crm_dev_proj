@@ -1,0 +1,42 @@
+{
+  "entity": "lead",
+  "policies": [
+    {
+      "actionKeys": [
+        "exclude",
+        "revert_to_new",
+        "revert_to_first_visit",
+        "revert_to_keyman_meeting"
+      ],
+      "condition": {
+        "arg": {
+          "field": "status",
+          "op": "isEmpty"
+        },
+        "op": "not"
+      },
+      "id": "lead_exclude_revert",
+      "priority": 10,
+      "routeKey": "unit_head"
+    }
+  ],
+  "routes": [
+    {
+      "key": "unit_head",
+      "steps": [
+        {
+          "approvers": [
+            {
+              "key": "requester",
+              "type": "ORG_HEAD"
+            }
+          ],
+          "dueBusinessDays": 0,
+          "id": "head",
+          "mode": "SEQUENTIAL",
+          "order": 1
+        }
+      ]
+    }
+  ]
+}
