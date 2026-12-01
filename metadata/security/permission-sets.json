@@ -3,7 +3,8 @@
     {
       "actions": {
         "lead.convert": true,
-        "lead.status.change": true
+        "lead.status.change": true,
+        "lead.status.revert": true
       },
       "fields": {
         "account": {

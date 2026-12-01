@@ -1,7 +1,7 @@
 // The engine's last word under a workflow (F4-2 review): if a published bundle ever let an action land on a state other
 // than its transition's `to`, or create a record outside the start state, the transaction rolls back and nothing is written.
 // The load checks (W01, W06) stop such bundles, so the engine functions are replaced here to get past them. Synthetic.
-import { LEAD, caller, engineFixture, readMetadata } from '../../../test/support/engine-fixture';
+import { LEAD, caller, engineFixture, leadApprovalOff, readMetadata } from '../../../test/support/engine-fixture';
 
 const mockState: { wrongTo?: boolean; createAs?: string } = {};
 jest.mock('@dio-crm/engine', () => {
@@ -32,7 +32,7 @@ const spawn = { ...act('spawn', [{ kind: 'create', key: 'lead', object: 'lead', 
 const set = (to: string) => [{ kind: 'update-self', key: 'done', values: { status: { from: 'value', value: to } } }];
 function files() {
   const drop = new Set(['metadata/features.json', 'metadata/objects/lead/actions.json', 'metadata/objects/lead/workflow.json']);
-  return [...readMetadata().filter(f => !drop.has(f.path) && !f.path.startsWith('metadata/objects/lead/actions/')),
+  return [...leadApprovalOff(readMetadata()).filter(f => !drop.has(f.path) && !f.path.startsWith('metadata/objects/lead/actions/')),
     { path: 'metadata/features.json', content: JSON.stringify({ items: [{ key: 'lead_conversion', enabled: true }] }) },
     { path: 'metadata/objects/lead/actions.json', content: JSON.stringify({ entity: 'lead', actions: [visit, act('meet', set('KEYMAN_MEETING')), act('finish', set('CONVERTED')), act('out', set('CONTACT_EXCLUDED'))] }) },
     { path: 'metadata/objects/account/actions.json', content: JSON.stringify({ entity: 'account', actions: [spawn] }) },

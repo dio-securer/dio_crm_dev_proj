@@ -1,6 +1,6 @@
 // Workflow enforcement (F4-2) on the SQLite fake: the state changes only through a transition's action, checked after the
 // lock inside the transaction; a workflow that is off behaves exactly as before. Synthetic: no SQL Server is involved.
-import { LEAD, caller, engineFixture, readMetadata } from '../../../test/support/engine-fixture';
+import { LEAD, caller, engineFixture, leadApprovalOff, readMetadata } from '../../../test/support/engine-fixture';
 
 type File = { path: string; content: string };
 const set = (to: string, more: Record<string, unknown> = {}) => [{ kind: 'update-self', key: 'done', values: { status: { from: 'value', value: to }, ...more } }];
@@ -23,7 +23,7 @@ const WORKFLOW = { enabled: true, entity: 'lead', startState: 'NEW', states: ['N
 ] };
 function files(enabled = true, workflow: unknown = WORKFLOW): File[] {
   const drop = new Set(['metadata/features.json', 'metadata/objects/lead/actions.json', 'metadata/objects/lead/workflow.json']);
-  const out = [...readMetadata().filter(f => !drop.has(f.path) && !f.path.startsWith('metadata/objects/lead/actions/')),
+  const out = [...leadApprovalOff(readMetadata()).filter(f => !drop.has(f.path) && !f.path.startsWith('metadata/objects/lead/actions/')),
     { path: 'metadata/features.json', content: JSON.stringify({ items: [{ key: 'lead_conversion', enabled: true }] }) },
     { path: 'metadata/objects/lead/actions.json', content: JSON.stringify({ entity: 'lead', actions: ACTIONS }) }];
   out.push({ path: 'metadata/objects/account/actions.json', content: JSON.stringify({ entity: 'account', actions: [act('spawn', [{ kind: 'create', key: 'lead', object: 'lead', values: { hospital_name: { from: 'self', field: 'name' } } }], { condition: { op: 'not', arg: { op: 'isEmpty', field: 'name' } } })] }) });

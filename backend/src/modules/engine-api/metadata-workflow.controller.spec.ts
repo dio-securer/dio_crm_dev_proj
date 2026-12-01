@@ -6,7 +6,7 @@ import { Test } from '@nestjs/testing';
 import { AdminVersions, MetadataVersions, WorkflowAdmin, memoryVersionStore } from '@dio-crm/engine';
 import { env } from '../../config/env';
 import { AuthGuard } from '../../security/security';
-import { readMetadata } from '../../../test/support/engine-fixture';
+import { leadApprovalOff, readMetadata } from '../../../test/support/engine-fixture';
 import { MetadataAdmin } from './metadata-admin';
 import { MetadataAdminController, MetadataAdminService, MetadataWorkflowController } from './metadata-admin.controller';
 
@@ -35,7 +35,8 @@ beforeAll(async () => {
   await app.listen(0);
   base = await app.getUrl();
   jwt = moduleRef.get(JwtService);
-  await versions.publish(await versions.stage(readMetadata(), 'seed'), 'seed');
+  // F4 settings (no lead approval): this suite switches the lead workflow off, which an approval on it forbids (B01, below).
+  await versions.publish(await versions.stage(leadApprovalOff(readMetadata()), 'seed'), 'seed');
 });
 afterAll(() => app.close());
 

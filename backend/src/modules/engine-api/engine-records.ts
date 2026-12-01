@@ -77,7 +77,7 @@ const secured = (caller: Caller, model: RuntimeModel, chart?: OrgChart): Caller 
 export interface OrgChartSource { approved(companyId: number): Promise<OrgChart | undefined> }
 
 export class EngineRecords {
-  constructor(private readonly published: PublishedSource, readonly store: RecordStore, readonly now: () => Date = () => new Date(), private readonly charts?: OrgChartSource) {}
+  constructor(private readonly published: PublishedSource, readonly store: RecordStore, readonly now: () => Date = () => new Date(), readonly charts?: OrgChartSource) {}
 
   /** Internal (engine-actions.ts, engine-history.ts): model, secured caller, shape and access of one object. */
   async open(given: Caller, objectKey: string, action: ObjectAction = 'read') {
@@ -96,6 +96,14 @@ export class EngineRecords {
     const shape = await current.shape(object.object.key);
     const scope: RecordScope = { companyId: caller.companyId, actor: caller.actor.userId };
     return { current, shape, rules, scope, predicate, access, caller };
+  }
+
+  /** Internal (F5-3 cancel): the published model and one object's shape, without any access check. */
+  async shapeOf(objectKey: string) {
+    const current = await this.published.current();
+    if (!current) throw new EngineApiError(503, 'NO_PUBLISHED_METADATA');
+    if (!current.model.object(objectKey)) throw new EngineApiError(404, 'OBJECT_NOT_FOUND');
+    return { current, shape: await current.shape(objectKey) };
   }
 
   /** The view named by `view` (its filter, sort and page size) and at most one `ref.<field>=<value>` condition. */

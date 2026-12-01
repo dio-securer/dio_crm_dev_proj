@@ -69,4 +69,14 @@ export const LEAD = { hospital_name: 'H1', status: 'NEW' };
  * counts, views, history, the action machinery) and set lead states directly. The workflow itself is tested on, in
  * engine-lead-workflow.spec.ts and engine-workflow.spec.ts.
  */
-export const leadWorkflowOff = (files: File[]): File[] => editJson(files, 'metadata/objects/lead/workflow.json', doc => { doc.enabled = false; });
+export const leadWorkflowOff = (files: File[]): File[] =>
+  editJson(leadApprovalOff(files), 'metadata/objects/lead/workflow.json', doc => { doc.enabled = false; });
+export const LEAD_APPROVAL = 'metadata/objects/lead/approval.json';
+/**
+ * The files as F4 had them (F5-3 adds both): no lead approval.json, and the sales permission set without the revert
+ * grant. For the F4 tests of the workflow itself, which run exclusion and reverts at once. Approval is tested on, in
+ * engine-approval.spec.ts and engine-f5-flow.spec.ts. (A workflow that is off cannot carry approval: B01.)
+ */
+export const leadApprovalOff = (files: File[]): File[] => editJson(files.filter(f => f.path !== LEAD_APPROVAL), 'metadata/security/permission-sets.json', doc => {
+  for (const set of doc.items) if (set.key === 'lead_sales') delete set.actions['lead.status.revert'];
+});

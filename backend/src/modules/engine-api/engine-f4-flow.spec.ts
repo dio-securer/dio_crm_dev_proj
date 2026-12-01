@@ -1,14 +1,15 @@
 // The F4 real-database check's flow (scripts/meta-db/run-f4-check.mjs) on the SQLite fake, with the virtual org chart
 // of company -1 as the approved chart: the lead workflow through the engine API, step for step. SYNTHETIC.
+// Run on the F4 settings (leadApprovalOff); the same flow with approval is engine-approval.spec.ts.
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { caller, engineFixture, readMetadata } from '../../../test/support/engine-fixture';
+import { caller, engineFixture, leadApprovalOff, readMetadata } from '../../../test/support/engine-fixture';
 
 const chart = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../../metadata/security/org/virtual_domestic_sales.json'), 'utf8'));
 
 describe('F4 flow on company -1 (synthetic twin of run-f4-check.mjs)', () => {
   it('moves a lead along the workflow, refuses direct and wrong-state changes, reverts by the head only, excludes with a reason', async () => {
-    const { api } = await engineFixture(readMetadata({ security: true }), { approved: async () => chart });
+    const { api } = await engineFixture(leadApprovalOff(readMetadata({ security: true })), { approved: async () => chart });
     const who = (id: string, role: string) => caller(id, -1, { roles: [role] });
     const rep = who('v-sales-gangnam-1', 'SALES_REP'), head = who('v-br-gangnam-head', 'BRANCH_MANAGER');
     const keys = async (actor: any, id: string) => (await api.available(actor, 'lead', id)).actions.sort();
