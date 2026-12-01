@@ -14,3 +14,5 @@ export { ScreenAdmin, ScreenEditError, screenPath, termPath } from './screen-adm
 export type { EditorIndex, ScreenEditorModel, ScreenStageInput } from './screen-admin';
 export { checkScreenEdit, EDITABLE_FIELD_PROPS, NEW_ID, MAX_LABEL, titleKey } from './screen-edit-check';
 export type { ScreenRefusal, ScreenRefusalReason, NewLabel, ScreenEditCheck } from './screen-edit-check';
+export { RuleAdmin, RuleEditError, checkRuleEdit, rulesPath, ruleMessageKey } from './rule-admin';
+export type { RuleEditorModel, RuleEditorField, RuleEditRefusal, RuleEditRefusalReason, RuleStageInput } from './rule-admin';
