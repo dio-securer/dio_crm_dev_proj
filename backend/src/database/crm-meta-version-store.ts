@@ -10,7 +10,7 @@ export interface MetaTransactional { transaction<T>(work: (query: MetaQuery) => 
 
 type Status = 'staging' | 'published' | 'superseded' | 'rolled_back' | 'discarded';
 interface File { path: string; content: string }
-export interface MetaVersionRecord { id: number; status: Status; files: File[]; createdBy: string; createdAt: string; publishedAt?: string; previousId?: number; note?: string }
+export interface MetaVersionRecord { id: number; status: Status; files: File[]; createdBy: string; createdAt: string; publishedAt?: string; previousId?: number; note?: string; baseId?: number }
 type Change = Partial<Pick<MetaVersionRecord, 'status' | 'publishedAt' | 'previousId'>>;
 interface MetaEvent { versionId: number; action: string; actor: string; at: string; fromVersionId?: number; acknowledged?: unknown[] }
 export interface MetaVersionTx {
@@ -34,6 +34,8 @@ function toRecord(r: Row): MetaVersionRecord {
   if (publishedAt !== undefined) out.publishedAt = publishedAt;
   if (previousId !== undefined) out.previousId = previousId;
   if (r.note !== null && r.note !== undefined) out.note = String(r.note);
+  const baseId = num(r.base_id);
+  if (baseId !== undefined) out.baseId = baseId;
   return out;
 }
 
@@ -51,14 +53,14 @@ export function metaVersionTx(query: MetaQuery): MetaVersionTx {
       await syncPublishedNames(query, id === undefined ? undefined : (await tx.get(id))?.files ?? []);
     },
     async get(id) {
-      const r = await query('SELECT id, status, files_json, created_by, created_at, published_at, previous_id, note FROM dbo.crm_meta_version WHERE id = @id', { id });
+      const r = await query('SELECT id, status, files_json, created_by, created_at, published_at, previous_id, note, base_id FROM dbo.crm_meta_version WHERE id = @id', { id });
       return r.recordset.length ? toRecord(r.recordset[0]) : undefined;
     },
     async insert(v) {
       const r = await query(
-        `INSERT INTO dbo.crm_meta_version (status, files_json, created_by, created_at, published_at, previous_id, note)
-OUTPUT INSERTED.id VALUES (@status, @files, @createdBy, @createdAt, @publishedAt, @previousId, @note)`,
-        { status: v.status, files: JSON.stringify(v.files), createdBy: v.createdBy, createdAt: date(v.createdAt), publishedAt: date(v.publishedAt), previousId: v.previousId ?? null, note: v.note ?? null });
+        `INSERT INTO dbo.crm_meta_version (status, files_json, created_by, created_at, published_at, previous_id, note, base_id)
+OUTPUT INSERTED.id VALUES (@status, @files, @createdBy, @createdAt, @publishedAt, @previousId, @note, @baseId)`,
+        { status: v.status, files: JSON.stringify(v.files), createdBy: v.createdBy, createdAt: date(v.createdAt), publishedAt: date(v.publishedAt), previousId: v.previousId ?? null, note: v.note ?? null, baseId: v.baseId ?? null });
       return Number(r.recordset[0].id);
     },
     async update(id, change) {

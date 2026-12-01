@@ -32,7 +32,7 @@ import { EngineApiController } from './modules/engine-api/engine-api.controller'
 import { EngineApiService } from './modules/engine-api/engine-api.service';
 import { EngineApprovalsController } from './modules/engine-api/engine-approvals.controller';
 import { EngineNotificationsController } from './modules/engine-api/engine-notifications.controller';
-import { MetadataAdminController, MetadataAdminService, MetadataWorkflowController } from './modules/engine-api/metadata-admin.controller';
+import { MetadataAdminController, MetadataAdminService, MetadataScreenController, MetadataWorkflowController } from './modules/engine-api/metadata-admin.controller';
 import { OrgChartAdminController, OrgChartAdminService } from './modules/engine-api/org-chart-admin.controller';
 
 @Module({
@@ -66,6 +66,7 @@ import { OrgChartAdminController, OrgChartAdminService } from './modules/engine-
     EngineNotificationsController,
     MetadataAdminController,
     MetadataWorkflowController,
+    MetadataScreenController,
     OrgChartAdminController
   ],
   providers: [
