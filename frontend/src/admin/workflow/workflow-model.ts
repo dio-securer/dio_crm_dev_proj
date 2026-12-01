@@ -11,6 +11,8 @@ export interface EditorModel {
   actions: { key: string; label: string }[];
   fields: { key: string; type: string; label: string }[];
   canPublish: boolean;
+  /** F6-1: the published version this model was read from (sent back when staging). */
+  publishedVersionId?: number;
 }
 
 /** A guard that holds whenever the record is in `from`: the default of a new row. */

@@ -48,7 +48,7 @@
     {
       "id": "F6",
       "title": "화면 드래그 편집기",
-      "goal": "관리자가 화면 배치를 끌어서 바꾸고 올려 두기·게시·되돌리기 한다.",
+      "goal": "관리자가 화면 배치를 끌어서 바꾸고 올려 두기·게시·되돌리기 한다. 정의: docs/framework/design/F6-definition.md",
       "report": "docs/framework/stage-reports/F6.md"
     },
     {

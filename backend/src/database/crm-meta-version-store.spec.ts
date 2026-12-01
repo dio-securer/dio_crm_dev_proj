@@ -29,6 +29,7 @@ function fakeDb() {
       return { recordset: [] };
     }
     if (text.startsWith("IF COL_LENGTH(N'dbo.crm_meta_event', N'acknowledged_json') IS NULL\nALTER TABLE dbo.crm_meta_event ADD")) return { recordset: [] };
+    if (text.startsWith("IF COL_LENGTH(N'dbo.crm_meta_version', N'base_id') IS NULL\nALTER TABLE dbo.crm_meta_version ADD")) return { recordset: [] };
     if (text.startsWith('IF NOT EXISTS (SELECT 1 FROM dbo.crm_meta_pointer WHERE id = 1)\nINSERT')) {
       if (!s.pointerRow) { s.pointerRow = true; created.push('pointer row'); }
       return { recordset: [] };
@@ -38,7 +39,7 @@ function fakeDb() {
     if (text.startsWith('SELECT id, status')) { const r = s.versions.get(p.id); return { recordset: r ? [{ ...r }] : [] }; }
     if (text.startsWith('INSERT INTO dbo.crm_meta_version')) {
       const id = s.next++;
-      s.versions.set(id, { id, status: p.status, files_json: p.files, created_by: p.createdBy, created_at: p.createdAt, published_at: p.publishedAt, previous_id: p.previousId, note: p.note });
+      s.versions.set(id, { id, status: p.status, files_json: p.files, created_by: p.createdBy, created_at: p.createdAt, published_at: p.publishedAt, previous_id: p.previousId, note: p.note, base_id: p.baseId });
       return { recordset: [{ id }] };
     }
     if (text.startsWith('UPDATE dbo.crm_meta_version SET')) {
@@ -62,12 +63,13 @@ function readMetadata() {
 }
 
 describe('crm_meta schema', () => {
-  it('creates only crm_meta_* tables, idempotently, never drops or truncates, and alters only to add one nullable column', () => {
+  it('creates only crm_meta_* tables, idempotently, never drops or truncates, and alters only to add nullable columns', () => {
     const all = CRM_META_SCHEMA.join('\n');
     expect(all).not.toMatch(/\b(DROP|TRUNCATE|DELETE)\b/i);
-    // The only ALTER adds the acknowledged_json column to an existing crm_meta_event, guarded so it runs once.
+    // The ALTERs only add nullable columns to existing tables (acknowledged_json F2-7, base_id F6-1), each guarded so it runs once.
     expect(CRM_META_SCHEMA.filter(x => /\bALTER\b/i.test(x))).toEqual([
-      "IF COL_LENGTH(N'dbo.crm_meta_event', N'acknowledged_json') IS NULL\nALTER TABLE dbo.crm_meta_event ADD acknowledged_json NVARCHAR(MAX) NULL"]);
+      "IF COL_LENGTH(N'dbo.crm_meta_event', N'acknowledged_json') IS NULL\nALTER TABLE dbo.crm_meta_event ADD acknowledged_json NVARCHAR(MAX) NULL",
+      "IF COL_LENGTH(N'dbo.crm_meta_version', N'base_id') IS NULL\nALTER TABLE dbo.crm_meta_version ADD base_id INT NULL"]);
     const created = [...all.matchAll(/CREATE TABLE dbo\.(\w+)/g)].map(m => m[1]);
     expect(created.sort()).toEqual([...CRM_META_TABLES].sort());
     for (const t of [...all.matchAll(/(?:INTO|FROM|REFERENCES|TABLE) dbo\.(\w+)/g)].map(m => m[1])) expect(t.startsWith('crm_meta_')).toBe(true);
@@ -132,6 +134,19 @@ describe('SqlMetaVersionStore', () => {
     // Every pointer move (two publishes, one rollback) synchronised the names of record tables in the same transaction.
     expect(f.names.filter(t => t.startsWith('SELECT [scope]'))).toHaveLength(3);
     expect(f.names.filter(t => t.startsWith('DECLARE @lock'))).toHaveLength(3);
+  });
+  it('keeps the base version of an editor stage (base_id) and refuses its publish after another publish (F6-1)', async () => {
+    const f = fakeDb();
+    const svc = new engine.MetadataVersions(new SqlMetaVersionStore(f.db), () => '2026-12-01T00:00:00.000Z');
+    const files = readMetadata();
+    const v1 = await svc.stage(files, 'owner');
+    await svc.publish(v1, 'owner');
+    const edit = await svc.stage(files, 'editor', undefined, v1);
+    expect(f.state.versions.get(edit)!.base_id).toBe(v1);
+    expect(f.state.versions.get(v1)!.base_id).toBeNull();
+    await svc.publish(await svc.stage(files, 'owner'), 'owner');
+    await expect(svc.publish(edit, 'editor')).rejects.toMatchObject({ code: 'STALE_BASE' });
+    expect((await metaVersionTx(async () => ({ recordset: [{ ...f.state.versions.get(edit) }] })).get(edit))?.baseId).toBe(v1);
   });
   it('stores the acknowledged widenings of a publish with its event, and NULL for every other event', async () => {
     const f = fakeDb();

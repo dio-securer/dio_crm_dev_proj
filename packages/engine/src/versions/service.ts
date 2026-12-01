@@ -36,10 +36,11 @@ function unacknowledged(errors: Issue[], head: MetadataBundle, acknowledged: Wid
 export class MetadataVersions {
   constructor(private readonly store: VersionStore, private readonly clock: Clock = () => new Date().toISOString()) {}
 
-  stage(files: MetadataFile[], actor: string, note?: string): Promise<number> {
+  /** `baseId` (F6-1): the published version the staged files were made from; publish refuses once the pointer has moved. */
+  stage(files: MetadataFile[], actor: string, note?: string, baseId?: number): Promise<number> {
     return this.store.transaction(async tx => {
       const at = this.clock();
-      const id = await tx.insert({ status: 'staging', files: files.map(f => ({ path: f.path, content: f.content })), createdBy: actor, createdAt: at, ...(note ? { note } : {}) });
+      const id = await tx.insert({ status: 'staging', files: files.map(f => ({ path: f.path, content: f.content })), createdBy: actor, createdAt: at, ...(note ? { note } : {}), ...(baseId !== undefined ? { baseId } : {}) });
       await tx.addEvent({ versionId: id, action: 'stage', actor, at });
       return id;
     });
@@ -61,6 +62,7 @@ export class MetadataVersions {
       const currentId = await tx.lockPointer();
       const v = await must(tx, id);
       const status = nextStatus('publish', v.status);
+      if (v.baseId !== undefined && v.baseId !== currentId) throw new VersionError('STALE_BASE');
       const loaded = loadRuntimeModel(v.files);
       if (!loaded.model) throw new VersionError('INVALID_METADATA', loaded.issues.filter(i => i.severity === 'error'));
       const at = this.clock();
@@ -95,6 +97,11 @@ export class MetadataVersions {
       await tx.addEvent({ versionId: target.id, action: 'restore', actor, at, fromVersionId: currentId });
       return must(tx, target.id);
     });
+  }
+
+  /** One version by id (any status), or undefined. */
+  version(id: number): Promise<VersionRecord | undefined> {
+    return this.store.transaction(tx => tx.get(id));
   }
 
   /** The published version, or undefined before the first publish. */

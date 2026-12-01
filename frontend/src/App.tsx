@@ -19,6 +19,8 @@ import { apiGet } from './api';
 import type { ScreenKey } from './app/screen-profile';
 import { ApprovalInboxScreen, EngineScreen, NotificationListScreen } from './app/engine-screen';
 import { ENGINE_APPROVALS_PATH, ENGINE_NOTIFICATIONS_PATH } from './app/engine-route';
+import { EditorIndexScreen, ScreenEditorScreen } from './admin/screen/ScreenEditorScreen';
+import { useEditorAccess } from './admin/screen/use-editor-access';
 import { WorkflowEditorScreen } from './admin/workflow/WorkflowEditorScreen';
 
 type HqMenu = { screenKey?: string; path?: string; label: string; labelKey: string };
@@ -37,6 +39,7 @@ export default function App() {
   const hq = useHqMock();
   const navigation=useConfiguredNavigation(!hq.enabled&&!isGlobalExecutiveDemoMode());
   const {i18n}=useTranslation(),text=leadUiText(i18n.language);
+  const editors=useEditorAccess(!hq.enabled&&!isGlobalExecutiveDemoMode(),i18n.language);
   const menu = useQuery<HqMenu[]>({ queryKey: ['hq-menu', hq.session?.user.loginId], queryFn: () => apiGet('/api/hq/menu'), enabled: hq.enabled && !!hq.session });
 
   let screenProfileCode: string;
@@ -68,6 +71,8 @@ export default function App() {
   if(navigation.managed){const screenFor=(to:string)=>MANAGED_EXTRA_ROUTES.find(r=>r.path===to)?.screen??screenProfile.screens[APP_ROUTES.find(r=>r.to===to)!.slot]!;links.sort((a,b)=>navigation.order(screenFor(a.to))-navigation.order(screenFor(b.to)));}
   // F5-5: the engine's approval box and notifications, for every signed-in user (each sees only their own).
   if(!hq.enabled)links.push({to:ENGINE_APPROVALS_PATH,labelKey:'nav.engineApprovals',icon:'contract',mobilePrimary:false,end:false},{to:ENGINE_NOTIFICATIONS_PATH,labelKey:'nav.engineNotifications',icon:'report',mobilePrimary:false,end:false});
+  // F6-4: the settings editors, only for those the editor index answers (config.edit); the server checks every route again.
+  if(editors)links.push({to:'/engine-admin/screens',labelKey:'nav.engineScreens',icon:'ops',mobilePrimary:false,end:false},{to:'/engine-admin/workflow',labelKey:'nav.engineWorkflows',icon:'ops',mobilePrimary:false,end:true});
   if(navigation.pending)return <main role="status">{text('loading')}</main>;
   if(navigation.error)return <main role="alert">{text('error')} <button onClick={navigation.refresh}>{text('retry')}</button></main>;
   if (hq.enabled && menu.isPending) return <main role="status">메뉴를 불러오는 중…</main>;
@@ -81,6 +86,9 @@ export default function App() {
         <Route path={ENGINE_NOTIFICATIONS_PATH} element={<NotificationListScreen />} />
         <Route path="/engine/:object/*" element={<EngineScreen />} />
         <Route path="/engine-admin/workflow/:object" element={<WorkflowEditorScreen />} />
+        <Route path="/engine-admin/workflow" element={<EditorIndexScreen kind="workflow" />} />
+        <Route path="/engine-admin/screens" element={<EditorIndexScreen kind="screens" />} />
+        <Route path="/engine-admin/screens/:object/:screen" element={<ScreenEditorScreen />} />
         {navigation.managed&&MANAGED_EXTRA_ROUTES.filter(r=>navigation.allowed(r.screen)).map(r=><Route key={r.path} path={r.path} element={r.element}/>)}
         {hq.enabled ? hqRoutes.map(route => <Route key={route.path} path={route.path}
           element={permitted.has(route.screenKey) ? (route.path === '/collection-plans' ? <HqCollectionPlansPage /> : renderScreen(route.screenKey)) : <main role="alert">SCREEN_ACCESS_DENIED</main>} />) : activeRoutes.map(route => {

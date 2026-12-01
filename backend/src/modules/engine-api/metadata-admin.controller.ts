@@ -1,6 +1,6 @@
 // Routes of the admin work on metadata versions (F2-7). Signed-in users only; admin permission is checked by the engine.
 import { Body, Controller, Get, HttpCode, Injectable, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
-import { AdminVersions, MetadataVersions, WorkflowAdmin } from '@dio-crm/engine';
+import { AdminVersions, MetadataVersions, ScreenAdmin, WorkflowAdmin } from '@dio-crm/engine';
 import { AuthenticatedRequest, AuthGuard } from '../../security/security';
 import { DatabaseService } from '../../database/database.service';
 import { SqlMetaVersionStore } from '../../database/crm-meta-version-store';
@@ -11,7 +11,7 @@ export class MetadataAdminService {
   readonly admin: MetadataAdmin;
   constructor(db: DatabaseService) {
     const versions = new MetadataVersions(new SqlMetaVersionStore(db));
-    this.admin = new MetadataAdmin(new AdminVersions(versions), new WorkflowAdmin(versions));
+    this.admin = new MetadataAdmin(new AdminVersions(versions), new WorkflowAdmin(versions), new ScreenAdmin(versions));
   }
 }
 
@@ -47,4 +47,23 @@ export class MetadataWorkflowController {
 
   @Post(':object')
   stage(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Body() body: unknown) { return this.svc.admin.stageWorkflow(req.authUser, object, body); }
+}
+
+/** F6-1: the screen editor's routes. Staging only; publish and rollback are the version routes above. */
+@Controller('api/engine/metadata/screens')
+@UseGuards(AuthGuard)
+export class MetadataScreenController {
+  constructor(private readonly svc: MetadataAdminService) {}
+
+  @Get()
+  index(@Req() req: AuthenticatedRequest, @Query('locale') locale: unknown) { return this.svc.admin.editorIndex(req.authUser, locale); }
+
+  @Get(':object/:screen')
+  read(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Param('screen') screen: string, @Query('locale') locale: unknown) { return this.svc.admin.screen(req.authUser, object, screen, locale); }
+
+  @Post(':object/:screen')
+  stage(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Param('screen') screen: string, @Body() body: unknown) { return this.svc.admin.stageScreen(req.authUser, object, screen, body); }
+
+  @Get(':object/:screen/versions/:id/files')
+  files(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Param('screen') screen: string, @Param('id') id: string) { return this.svc.admin.screenFiles(req.authUser, object, screen, id); }
 }

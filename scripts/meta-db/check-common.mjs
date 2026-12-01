@@ -50,10 +50,11 @@ export function pickApprovalPeople(chart) {
 }
 
 /**
- * Connects and prepares a check; fills `ctx` as it goes (cfg, pool, db) so the caller's finally can clean up and close.
- * Returns the engine API with the approved chart and the people names source, the chart and the backend modules.
+ * The first half of every check (F6-5 split it out): settings, driver, connection, crm_meta schema, and the repository
+ * metadata published when it is not what is published. Fills `ctx` (cfg, pool, db). Returns the engine, the version store
+ * module and the database.
  */
-export async function openCheck(step, secrets, ctx, { actor, note }) {
+export async function connectAndPublish(step, secrets, ctx, { actor, note }) {
   let conn;
   ctx.cfg = await step('settings', async () => { conn = settingsFrom(process.env); secrets.push(...secretsOf(conn.config)); return { ...conn.summary, company: COMPANY }; });
   const sql = await step('load driver', async () => {
@@ -62,11 +63,6 @@ export async function openCheck(step, secrets, ctx, { actor, note }) {
   const steps = ctx.steps;
   delete steps[steps.length - 1].detail;
   const meta = dist('database/crm-meta-version-store.js');
-  const { SqlObjectRecords } = dist('database/crm-obj-store.js');
-  const { EngineRecords } = dist('modules/engine-api/engine-records.js');
-  const { PublishedModels, sqlPublishedPorts } = dist('modules/engine-api/published-model.js');
-  const { OrgChartSnapshots } = dist('database/org-chart-snapshots.js');
-  const { CrmPeople } = dist('database/crm-people.js');
   const engine = backendRequire('@dio-crm/engine');
   await step('connect', async () => { ctx.pool = await new sql.ConnectionPool(conn.config).connect(); });
   const db = ctx.db = transactional(sql, ctx.pool, dist('database/sql-params.js').bindParams);
@@ -84,13 +80,27 @@ export async function openCheck(step, secrets, ctx, { actor, note }) {
       return { id: (await svc.publish(id, actor, { acknowledged: e.widenings })).id, publishedHere: true, acknowledged: e.widenings.length };
     }
   });
+  return { engine, meta, db };
+}
+
+/**
+ * Connects and prepares a check; fills `ctx` as it goes (cfg, pool, db) so the caller's finally can clean up and close.
+ * Returns the engine API with the approved chart and the people names source, the chart and the backend modules.
+ */
+export async function openCheck(step, secrets, ctx, { actor, note }) {
+  const { engine, db } = await connectAndPublish(step, secrets, ctx, { actor, note });
+  const { SqlObjectRecords } = dist('database/crm-obj-store.js');
+  const { EngineRecords } = dist('modules/engine-api/engine-records.js');
+  const { PublishedModels, sqlPublishedPorts } = dist('modules/engine-api/published-model.js');
+  const { OrgChartSnapshots } = dist('database/org-chart-snapshots.js');
+  const { CrmPeople } = dist('database/crm-people.js');
   const charts = new OrgChartSnapshots(db);
   const chart = await step('approved org chart of company -1', async () => {
     const c = await charts.approved(COMPANY);
     must(c, 'no approved org chart snapshot for company -1: run seed-virtual-erp-org.mjs, then approve-org-chart.mjs <id>');
     return c;
   });
-  steps[steps.length - 1].detail = { units: chart.units.length, members: chart.members.length };
+  ctx.steps[ctx.steps.length - 1].detail = { units: chart.units.length, members: chart.members.length };
   const people = await step('pick a branch head, a salesperson of the branch, one outside it and the head above the branch', async () => {
     const p = pickApprovalPeople(chart); must(p, 'the chart has no branch with a head, a member, a head above and someone outside'); return p;
   });

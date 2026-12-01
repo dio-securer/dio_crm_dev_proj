@@ -10,3 +10,7 @@ export { AdminVersions } from './admin';
 export type { VersionActor } from './admin';
 export { WorkflowAdmin } from './workflow-admin';
 export type { WorkflowEditorModel } from './workflow-admin';
+export { ScreenAdmin, ScreenEditError, screenPath, termPath } from './screen-admin';
+export type { EditorIndex, ScreenEditorModel, ScreenStageInput } from './screen-admin';
+export { checkScreenEdit, EDITABLE_FIELD_PROPS, NEW_ID, MAX_LABEL, titleKey } from './screen-edit-check';
+export type { ScreenRefusal, ScreenRefusalReason, NewLabel, ScreenEditCheck } from './screen-edit-check';

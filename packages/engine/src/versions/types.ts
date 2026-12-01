@@ -14,6 +14,9 @@ export interface VersionRecord {
   /** The version that was published when this one was published; rollback returns to it. */
   previousId?: number;
   note?: string;
+  /** F6-1: the version that was published when an editor staged this one. Publishing it refuses (STALE_BASE) once another
+   * version has been published since, so an editor never silently drops what that publish changed. Absent: no such check. */
+  baseId?: number;
 }
 export type NewVersion = Omit<VersionRecord, 'id'>;
 
@@ -35,7 +38,7 @@ export interface VersionTx {
 }
 export interface VersionStore { transaction<T>(work: (tx: VersionTx) => Promise<T>): Promise<T> }
 
-export type VersionErrorCode = 'NOT_FOUND' | 'BAD_STATE' | 'INVALID_METADATA' | 'INCOMPATIBLE' | 'NO_PREVIOUS' | 'NO_PUBLISHED' | 'FORBIDDEN' | 'BAD_ACKNOWLEDGEMENT';
+export type VersionErrorCode = 'NOT_FOUND' | 'BAD_STATE' | 'INVALID_METADATA' | 'INCOMPATIBLE' | 'NO_PREVIOUS' | 'NO_PUBLISHED' | 'FORBIDDEN' | 'BAD_ACKNOWLEDGEMENT' | 'STALE_BASE' | 'SCREEN_EDIT_NOT_ALLOWED';
 export class VersionError extends Error {
   /** `widenings`: with INCOMPATIBLE, the widenings nobody acknowledged; with BAD_ACKNOWLEDGEMENT, the entries that match nothing. */
   constructor(readonly code: VersionErrorCode, readonly issues: Issue[] = [], readonly widenings: Widening[] = []) { super(code); this.name = 'VersionError'; }
