@@ -1,0 +1,41 @@
+/* Screen drag editor (F6-3). Colours come from the design tokens only. */
+.screen-editor { display: grid; gap: 12px; }
+.screen-editor-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; }
+.screen-editor-head h2 { margin: 0; }
+.screen-editor-buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.screen-editor-buttons button[aria-pressed="true"] { border-color: var(--dio-blue-600); color: var(--dio-blue-600); }
+.screen-editor-hint { color: var(--text-muted); font-size: 13px; margin: 0; }
+.screen-editor-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.screen-editor-board { display: grid; gap: 12px; }
+.screen-editor-tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.screen-editor-tab { display: inline-flex; gap: 2px; align-items: center; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 2px 4px; background: var(--surface); }
+.screen-editor-tab button[aria-selected="true"] { font-weight: 700; color: var(--dio-blue-600); }
+.screen-editor-section { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.screen-editor-section > header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--surface-muted); cursor: grab; }
+.screen-editor-section > header h3 { margin: 0; font-size: 15px; flex: 1; }
+.screen-editor-fields { list-style: none; margin: 0; padding: 8px; display: grid; gap: 6px; }
+.screen-editor-field { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); cursor: grab; }
+.screen-editor-field[data-hidden="true"] { opacity: 0.55; border-style: dashed; }
+.screen-editor-name { flex: 1; min-width: 120px; }
+.screen-editor-grip { color: var(--text-soft); user-select: none; }
+.screen-editor-tools { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.screen-editor-lock { font-size: 12px; color: var(--text-muted); background: var(--surface-muted); border-radius: var(--radius-sm); padding: 1px 6px; }
+.screen-editor-drop { padding: 6px; text-align: center; color: var(--text-soft); border: 1px dashed var(--border); border-radius: var(--radius-sm); font-size: 12px; }
+[data-changed="true"] { box-shadow: inset 3px 0 0 var(--warning); }
+[data-drop-over="true"] { outline: 2px solid var(--dio-blue-600); outline-offset: -2px; }
+.screen-editor-problems { margin: 4px 0 0; padding-left: 18px; color: var(--danger); font-size: 12px; width: 100%; }
+.screen-editor-empty { color: var(--text-muted); }
+.screen-editor-adds { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.screen-editor-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); }
+.screen-editor-stage { display: grid; gap: 8px; margin-top: 12px; }
+.screen-editor-issues { color: var(--danger); background: var(--danger-bg); border-radius: var(--radius-sm); padding: 8px 12px; }
+.screen-editor-ok { color: var(--success); background: var(--success-bg); border-radius: var(--radius-sm); padding: 8px 12px; }
+.screen-editor-files code { font-size: 12px; }
+.screen-editor-preview { position: sticky; top: 12px; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 8px; background: var(--surface-soft); max-height: 90vh; overflow: auto; }
+.screen-editor-index ul { display: grid; gap: 8px; padding-left: 18px; }
+.screen-editor-index a { margin-right: 8px; }
+@media (max-width: 900px) {
+  .screen-editor-layout { grid-template-columns: 1fr; }
+  .screen-editor-preview { position: static; max-height: none; }
+  .screen-editor-field, .screen-editor-section > header { cursor: default; }
+}

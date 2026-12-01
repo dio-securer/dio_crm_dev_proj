@@ -52,8 +52,24 @@ function withTerms(files: MetadataFile[], namespace: string, labels: NewLabel[])
   }, files);
 }
 
+/** F6-4: what the settings editors can open: every object with its screens (files at the editor's path) and its workflow. */
+export interface EditorIndex { objects: { object: string; label: string; screens: string[]; workflow: boolean }[] }
+
 export class ScreenAdmin {
   constructor(private readonly versions: MetadataVersions) {}
+
+  async index(actor: VersionActor, locale = 'ko-KR'): Promise<EditorIndex> {
+    needEdit(actor);
+    const base = await publishedBase(this.versions);
+    const model = loadRuntimeModel(base.files).model;
+    if (!model) throw new VersionError('NOT_FOUND');
+    const has = new Set(base.files.map(f => f.path));
+    return { objects: model.objectKeys().map(key => {
+      const ob = model.object(key)!;
+      return { object: key, label: model.term(ob.object.labelKey, locale) ?? key,
+        screens: ob.screens.map(s => s.screen.screenKey).filter(k => SCREEN.test(k) && has.has(screenPath(key, k))), workflow: ob.workflow !== undefined };
+    }).filter(o => KEY.test(o.object)) };
+  }
 
   async read(objectKey: string, screenKey: string, actor: VersionActor, locale = 'ko-KR'): Promise<ScreenEditorModel> {
     needEdit(actor);

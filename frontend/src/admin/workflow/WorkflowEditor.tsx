@@ -33,7 +33,7 @@ export function WorkflowEditor({ model, stage, publish, rollback }: WorkflowEdit
   const doStage = () => run(async () => {
     const r = await stage(w, note);
     if (r.ok) { setStaged(r.id); setMessage({ ok: true, text: t('workflowEditor.staged', { id: r.id }) }); }
-    else setMessage({ ok: false, text: r.code === 'INVALID_METADATA' ? t('workflowEditor.invalid') : t('workflowEditor.error', { code: r.code }), issues: r.issues });
+    else setMessage({ ok: false, text: r.code === 'INVALID_METADATA' ? t('workflowEditor.invalid') : r.code === 'STALE_BASE' ? t('workflowEditor.stale') : t('workflowEditor.error', { code: r.code }), issues: r.issues });
   });
   if (!codes.length) return <p role="alert">{t('workflowEditor.noStates')}</p>;
   return (

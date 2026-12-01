@@ -51,6 +51,13 @@ describe('screen editor routes (F6-1)', () => {
     expect((await call('POST', `${S}/lead/detail`, token('p', ['config.publish.scope']), {})).status).toBe(403);
   });
 
+  it('lists the objects, screens and workflows the editors can open (admins only)', async () => {
+    expect((await call('GET', S, token('u1', ['lead.read']))).status).toBe(403);
+    const r = await call('GET', `${S}?locale=en-US`, token('ad', ADMIN));
+    expect(r.status).toBe(200);
+    expect(r.body.objects.find((o: any) => o.object === 'lead')).toMatchObject({ workflow: true, label: 'Lead' });
+  });
+
   it('reads the screen, the UI model and the base version; unknown screen 404', async () => {
     const r = await call('GET', `${S}/lead/detail?locale=en-US`, token('ca', COMPANY_ADMIN));
     expect(r.status).toBe(200);

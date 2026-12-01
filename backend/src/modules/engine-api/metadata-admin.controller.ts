@@ -55,6 +55,9 @@ export class MetadataWorkflowController {
 export class MetadataScreenController {
   constructor(private readonly svc: MetadataAdminService) {}
 
+  @Get()
+  index(@Req() req: AuthenticatedRequest, @Query('locale') locale: unknown) { return this.svc.admin.editorIndex(req.authUser, locale); }
+
   @Get(':object/:screen')
   read(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Param('screen') screen: string, @Query('locale') locale: unknown) { return this.svc.admin.screen(req.authUser, object, screen, locale); }
 

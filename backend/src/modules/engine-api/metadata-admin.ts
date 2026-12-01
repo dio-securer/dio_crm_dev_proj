@@ -90,6 +90,11 @@ export class MetadataAdmin {
       if (!b || typeof b !== 'object' || Array.isArray(b) || Object.keys(b).some(k => k !== 'workflow' && k !== 'note' && k !== 'baseVersionId')) throw bad('BAD_WORKFLOW');
       return { id: await this.workflows.stage(object, b.workflow, actor, noteOf(b.note), baseOf(b.baseVersionId, false)) }; });
   }
+  /** F6-4: the objects, screens and workflows the editors can open (admins only). */
+  editorIndex(user: JwtPayload | undefined, locale?: unknown) {
+    return this.run(async () => { const actor = versionActorOf(user); if (!this.screens) throw new VersionError('NOT_FOUND');
+      return this.screens.index(actor, isUiLocale(locale) ? locale : undefined); });
+  }
   /** F6-1: one screen of the object, the UI model for the preview and the published version id (admins only). */
   screen(user: JwtPayload | undefined, object: string, screen: string, locale?: unknown) {
     return this.run(async () => { const actor = versionActorOf(user); if (!this.screens) throw new VersionError('NOT_FOUND');

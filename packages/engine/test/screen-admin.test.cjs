@@ -144,3 +144,14 @@ test('changed files: admins only, unknown version 404, a version without a base 
   await rejects(screens.changedFiles('lead', 'detail', 999, ADMIN), 'NOT_FOUND');
   assert.deepEqual((await screens.changedFiles('lead', 'detail', v1, ADMIN)).map(f => f.path), [DETAIL, 'metadata/terms/ko-KR/lead.json', 'metadata/terms/en-US/lead.json']);
 });
+
+test('index: every object with its screens and whether it has a workflow; admins only', async () => {
+  const { screens } = await setup();
+  const idx = await screens.index(ADMIN, 'en-US');
+  const lead = idx.objects.find(o => o.object === 'lead');
+  assert.deepEqual(lead.screens.sort(), ['create', 'detail']);
+  assert.equal(lead.workflow, true);
+  assert.equal(lead.label, 'Lead');
+  assert.equal(idx.objects.find(o => o.object === 'account').workflow, false);
+  await rejects(screens.index({ userId: 'u', permissions: [] }), 'FORBIDDEN');
+});
