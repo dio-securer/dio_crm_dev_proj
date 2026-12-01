@@ -1,0 +1,35 @@
+{
+  "key": "lead_inflow_source",
+  "values": [
+    {
+      "active": true,
+      "code": "REFERRAL",
+      "labelKey": "lead.inflow_source.REFERRAL",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "PHONE",
+      "labelKey": "lead.inflow_source.PHONE",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "CONFERENCE",
+      "labelKey": "lead.inflow_source.CONFERENCE",
+      "order": 2
+    },
+    {
+      "active": true,
+      "code": "WEB",
+      "labelKey": "lead.inflow_source.WEB",
+      "order": 3
+    },
+    {
+      "active": true,
+      "code": "OTHER",
+      "labelKey": "lead.inflow_source.OTHER",
+      "order": 4
+    }
+  ]
+}

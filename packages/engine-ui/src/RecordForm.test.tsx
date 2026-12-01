@@ -13,14 +13,15 @@ describe('generic form: the real lead create screen', () => {
     expect(markup).toContain('data-engine="form" data-mode="create" data-object="lead"');
     expect(markup).toContain('<h1>Lead · New</h1>');
     expect(all(markup, /<h2>([^<]+)<\/h2>/g)).toEqual(['General', 'Region']);
-    expect(all(markup, /data-field="(\w+)"/g)).toEqual(['hospital_name', 'status', 'owner_name', 'phone', 'business_no', 'sido', 'sigungu', 'address']);
+    expect(all(markup, /data-field="(\w+)"/g)).toEqual(['hospital_name', 'status', 'owner_name', 'phone', 'business_no', 'inflow_source', 'sido', 'sigungu', 'address']);
     expect(markup).toMatch(/<label for="engine-field-hospital_name">Hospital name<span class="engine-required" title="required"> \*<\/span><\/label>/);
     expect(markup).toContain('<label for="engine-field-phone">Phone</label>');
     expect(input(markup, 'hospital_name')).toMatch(/type="text"/);
     expect(input(markup, 'hospital_name')).toContain('required=""');
     expect(input(markup, 'phone')).not.toContain('required');
     expect(input(markup, 'status')).toMatch(/^<select/);
-    expect(all(markup, /<option value="([^"]*)"/g)).toEqual(['', 'NEW', 'FIRST_VISIT', 'KEYMAN_MEETING', 'CONTACT_EXCLUDED', 'CONVERTED']);
+    expect(all(markup, /<option value="([^"]*)"/g)).toEqual(['', 'NEW', 'FIRST_VISIT', 'KEYMAN_MEETING', 'CONTACT_EXCLUDED', 'CONVERTED',
+      '', 'REFERRAL', 'PHONE', 'CONFERENCE', 'WEB', 'OTHER']);
     expect(markup).toContain('<option value="NEW">New</option>');
     expect(markup).not.toContain('role="alert"');
     expect(markup).not.toContain('<legend>');

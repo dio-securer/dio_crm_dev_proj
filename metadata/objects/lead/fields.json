@@ -196,6 +196,15 @@
       "required": false,
       "system": false,
       "type": "text"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "lead_inflow_source",
+      "key": "inflow_source",
+      "labelKey": "lead.field.inflow_source",
+      "required": false,
+      "system": false,
+      "type": "enum"
     }
   ]
 }

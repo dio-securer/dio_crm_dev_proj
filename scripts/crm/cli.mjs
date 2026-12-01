@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { classifyData, renderClassify } from './lib/classify.mjs';
 import { notPassedLine, stepLine } from './lib/report.mjs';
 import { runCommand } from './lib/run.mjs';
-import { NOT_IMPLEMENTED_EXIT, notImplementedMessage, planAddField, planNewObject } from './lib/scaffold.mjs';
+import { ADD_FIELD_USAGE, runAddField } from './lib/add-field.mjs';
+import { NOT_IMPLEMENTED_EXIT, notImplementedMessage, planNewObject } from './lib/scaffold.mjs';
 import { runVerify } from './lib/verify.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -21,8 +22,8 @@ const COMMANDS = [
   ['check', '가드를 돌리고 결과를 보여 준다. 종료 코드는 가드와 같다.'],
   ['verify [--base <ref>]', '가드, 보호 검사, 가드 테스트, 빌드, 테스트, HQ 검사를 차례로 돌리고 증거 꾸러미를 만든다.'],
   ['classify', '요청 분류서(유형 A/B/C/D)를 출력한다. 코드를 쓰기 전에 채운다.'],
-  ['new-object <이름>', '(F1에서 구현) 새 개체. 지금은 인자만 검사하고 종료 코드 3.'],
-  ['add-field <개체> <필드> <종류>', '(F1에서 구현) 새 필드. 지금은 인자만 검사하고 종료 코드 3.'],
+  ['new-object <이름>', '(아직) 새 개체. 지금은 인자만 검사하고 종료 코드 3.'],
+  ['add-field <개체> <필드> <종류>', '엔진 개체에 필드를 더해 metadata/ 파일을 고친다(필드 편집기와 같은 검사). --label-ko, --label-en 필수. --dry-run 은 쓰지 않고 보고만.'],
   ['help', '이 도움말.'],
 ];
 
@@ -96,9 +97,22 @@ function placeholder(planOf, rest, json) {
   const planned = planOf(rest);
   if (!planned.ok) return usage(planned.error, json);
   const message = notImplementedMessage(planned.plan);
-  if (json) print({ ok: false, exitCode: NOT_IMPLEMENTED_EXIT, implemented: false, plannedIn: 'F1', plan: planned.plan, filesCreated: [] });
+  if (json) print({ ok: false, exitCode: NOT_IMPLEMENTED_EXIT, implemented: false, plan: planned.plan, filesCreated: [] });
   else console.error(`[crm] ${message}`);
   return NOT_IMPLEMENTED_EXIT;
+}
+
+function addField(args, json) {
+  const r = runAddField(root, args);
+  if (r.error) return usage(`${r.error}\n${ADD_FIELD_USAGE}`, json);
+  if (json) { print({ ok: r.exitCode === 0, ...r }); return r.exitCode; }
+  if (r.exitCode === 0) console.log(`[crm] ${r.dryRun ? '쓸 파일(--dry-run, 쓰지 않음)' : '고친 파일'}:\n${r.files.map(f => `  ${f}`).join('\n')}`);
+  else {
+    const refusals = (r.refusals ?? []).map(x => `  ${x.reason} ${x.path}${x.detail ? ` ${x.detail}` : ''}`);
+    const lines = [...refusals, ...(r.issues ?? []).map(x => `  ${x.code} ${x.path}`)];
+    console.error(`[crm] 더할 수 없습니다:\n${lines.join('\n')}`);
+  }
+  return r.exitCode;
 }
 
 function main(argv) {
@@ -106,6 +120,8 @@ function main(argv) {
   const parsed = parse(args, command === 'verify' ? ['--base'] : []);
   const json = args.includes('--json');
   if (command === undefined) return usage('명령이 없습니다.', json);
+  // add-field reads its own options (add-field.mjs).
+  if (command === 'add-field') return addField(args, json);
   if (parsed.error) return usage(parsed.error, json);
   const { flags, rest } = parsed;
   const noArgs = () => (rest.length ? usage(`${command} 은 인자를 받지 않습니다: ${rest.join(' ')}`, json) : null);
@@ -117,7 +133,6 @@ function main(argv) {
   if (command === 'verify') return noArgs() ?? verify(flags);
   if (command === 'classify') return noArgs() ?? (print(json ? classifyData() : renderClassify()), 0);
   if (command === 'new-object') return placeholder(planNewObject, rest, json);
-  if (command === 'add-field') return placeholder(planAddField, rest, json);
   return usage(`알 수 없는 명령: ${command}`, json);
 }
 

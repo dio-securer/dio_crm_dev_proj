@@ -8,7 +8,7 @@ const { readMetadata } = require('./metadata-files.cjs');
 
 const ADMIN = { userId: 'ad', permissions: ['config.edit', 'config.publish.scope'] };
 const L = (ko, en) => ({ 'ko-KR': ko, 'en-US': en });
-const SOURCE = { op: 'add', field: { key: 'inflow_source', type: 'enum' }, labels: L('source ko', 'Inflow source'),
+const SOURCE = { op: 'add', field: { key: 'visit_source', type: 'enum' }, labels: L('source ko', 'Inflow source'),
   options: [{ code: 'REFERRAL', labels: L('ref ko', 'Referral') }, { code: 'WEB', labels: L('web ko', 'Web') }],
   place: [{ screen: 'create', section: 'info' }, { screen: 'detail', section: 'info' }] };
 async function setup() {
@@ -46,21 +46,21 @@ test('add: a choice field with its code group, labels and places; publish; the e
   assert.deepEqual(notes, []);
   const v = await s.versions.version(id);
   assert.equal(v.baseId, s.v1);
-  const def = json(v.files, 'metadata/objects/lead/fields.json').fields.find(f => f.key === 'inflow_source');
-  assert.deepEqual(def, { aliases: [], enumCodeGroup: 'lead_inflow_source', key: 'inflow_source', labelKey: 'lead.field.inflow_source', required: false, system: false, type: 'enum' });
-  assert.deepEqual(json(v.files, 'metadata/codes/lead_inflow_source.json').values.map(x => [x.code, x.order, x.labelKey]), [['REFERRAL', 0, 'lead.inflow_source.REFERRAL'], ['WEB', 1, 'lead.inflow_source.WEB']]);
-  assert.equal(json(v.files, 'metadata/terms/en-US/lead.json')['lead.inflow_source.WEB'], 'Web');
+  const def = json(v.files, 'metadata/objects/lead/fields.json').fields.find(f => f.key === 'visit_source');
+  assert.deepEqual(def, { aliases: [], enumCodeGroup: 'lead_visit_source', key: 'visit_source', labelKey: 'lead.field.visit_source', required: false, system: false, type: 'enum' });
+  assert.deepEqual(json(v.files, 'metadata/codes/lead_visit_source.json').values.map(x => [x.code, x.order, x.labelKey]), [['REFERRAL', 0, 'lead.visit_source.REFERRAL'], ['WEB', 1, 'lead.visit_source.WEB']]);
+  assert.equal(json(v.files, 'metadata/terms/en-US/lead.json')['lead.visit_source.WEB'], 'Web');
   const placed = json(v.files, 'metadata/objects/lead/screens/detail.json').fields.fields.filter(f => f.sectionId === 'info');
-  assert.equal(placed.at(-1).key, 'inflow_source');
+  assert.equal(placed.at(-1).key, 'visit_source');
   assert.equal(placed.at(-1).order, Math.max(...placed.slice(0, -1).map(f => f.order)) + 1);
   const files = await s.admin.changedFiles('lead', id, ADMIN);
-  assert.deepEqual(files.map(f => f.path), ['metadata/codes/lead_inflow_source.json', 'metadata/objects/lead/fields.json', 'metadata/objects/lead/screens/create.json',
+  assert.deepEqual(files.map(f => f.path), ['metadata/codes/lead_visit_source.json', 'metadata/objects/lead/fields.json', 'metadata/objects/lead/screens/create.json',
     'metadata/objects/lead/screens/detail.json', 'metadata/terms/en-US/lead.json', 'metadata/terms/ko-KR/lead.json']);
   await s.versions.publish(id, 'ad');
   const model = await modelOf(s.versions);
-  assert.equal(buildUiModel(model, 'lead', 'en-US').fields.find(f => f.key === 'inflow_source').label, 'Inflow source');
-  assert.deepEqual(validateWrite(model, 'lead', { hospital_name: 'h', status: 'NEW', inflow_source: 'WEB' }, 'create'), { ok: true, values: { hospital_name: 'h', status: 'NEW', inflow_source: 'WEB' } });
-  assert.deepEqual(validateWrite(model, 'lead', { inflow_source: 'NOPE' }, 'update').errors, [{ code: 'BAD_ENUM', field: 'inflow_source' }]);
+  assert.equal(buildUiModel(model, 'lead', 'en-US').fields.find(f => f.key === 'visit_source').label, 'Inflow source');
+  assert.deepEqual(validateWrite(model, 'lead', { hospital_name: 'h', status: 'NEW', visit_source: 'WEB' }, 'create'), { ok: true, values: { hospital_name: 'h', status: 'NEW', visit_source: 'WEB' } });
+  assert.deepEqual(validateWrite(model, 'lead', { visit_source: 'NOPE' }, 'update').errors, [{ code: 'BAD_ENUM', field: 'visit_source' }]);
 });
 
 test('add: refusals for keys, types, labels, options, places and lengths; nothing is staged', async () => {
@@ -77,7 +77,7 @@ test('add: refusals for keys, types, labels, options, places and lengths; nothin
     'LABEL changes[#4]/labels', 'OPTIONS_EMPTY changes[#5]/options', 'OPTION_CODE changes[#6]/options[#0] a', 'LENGTH changes[#7]/field/maxLength',
     'PLACE changes[#8]/place[#0]', 'NOT_ENUM changes[#9]/options']);
   assert.equal((await versions.published()).id, v1);
-  assert.deepEqual(await reasons(admin.stage('lead', { baseVersionId: v1, changes: [SOURCE, SOURCE] }, ADMIN)), ['KEY_TAKEN changes[#1]/field/key inflow_source']);
+  assert.deepEqual(await reasons(admin.stage('lead', { baseVersionId: v1, changes: [SOURCE, SOURCE] }, ADMIN)), ['KEY_TAKEN changes[#1]/field/key visit_source']);
   assert.deepEqual(await reasons(admin.stage('lead', { baseVersionId: v1, changes: [] }, ADMIN)), ['SCHEMA /']);
 });
 
@@ -116,22 +116,22 @@ test('label, optional, length and options: what keeps stored values valid; the r
   const got = await reasons(s.admin.stage('lead', { baseVersionId: base, changes: [
     { op: 'optional', key: 'phone' }, { op: 'length', key: 'status_change_reason', maxLength: 100 }, { op: 'length', key: 'hira_sync_exclude_yn', maxLength: 10 },
     { op: 'options', key: 'status', options: [{ code: 'NEW', labels: L('k', 'e') }] }, { op: 'options', key: 'phone', options: [] },
-    { op: 'options', key: 'inflow_source', options: [{ code: 'WEB', labels: L('k', 'e') }] }, { op: 'label', key: 'sido', labels: L('', 'e') },
+    { op: 'options', key: 'visit_source', options: [{ code: 'WEB', labels: L('k', 'e') }] }, { op: 'label', key: 'sido', labels: L('', 'e') },
     { op: 'label', key: 'sido', labels: L('k', 'e') }, { op: 'label', key: 'sido', labels: L('k', 'e') },
   ] }, ADMIN));
   assert.deepEqual(got, ['NOT_REQUIRED changes[#0] phone', 'LENGTH changes[#1]/maxLength status_change_reason', 'LENGTH changes[#2]/maxLength hira_sync_exclude_yn',
     'OPTIONS_WORKFLOW changes[#3] status', 'NOT_ENUM changes[#4] phone', 'OPTION_REMOVED changes[#5]/options REFERRAL', 'LABEL changes[#6]/labels', 'TWICE changes[#7] sido', 'TWICE changes[#8] sido']);
   await stagePublish(s, [
     { op: 'label', key: 'sido', labels: L('sido ko', 'Province') }, { op: 'optional', key: 'hospital_name' }, { op: 'length', key: 'status_change_reason', maxLength: 800 },
-    { op: 'options', key: 'inflow_source', options: [{ code: 'WEB', labels: L('web ko', 'Website') }, { code: 'REFERRAL', labels: L('ref ko', 'Referral'), active: false }, { code: 'EXPO', labels: L('expo ko', 'Expo') }] },
+    { op: 'options', key: 'visit_source', options: [{ code: 'WEB', labels: L('web ko', 'Website') }, { code: 'REFERRAL', labels: L('ref ko', 'Referral'), active: false }, { code: 'EXPO', labels: L('expo ko', 'Expo') }] },
   ]);
   const model = await modelOf(s.versions);
   assert.equal(model.term('lead.field.sido', 'en-US'), 'Province');
   assert.equal(model.field('lead', 'hospital_name').required, false);
   assert.ok(model.object('lead').screens.every(e => e.fields.fields.filter(f => f.key === 'hospital_name').every(f => !f.required)));
   assert.equal(model.field('lead', 'status_change_reason').maxLength, 800);
-  assert.deepEqual(model.codeValues('lead_inflow_source').map(c => [c.code, c.order, c.active]), [['WEB', 0, true], ['REFERRAL', 1, false], ['EXPO', 2, true]]);
-  assert.equal(model.term('lead.inflow_source.WEB', 'en-US'), 'Website');
+  assert.deepEqual(model.codeValues('lead_visit_source').map(c => [c.code, c.order, c.active]), [['WEB', 0, true], ['REFERRAL', 1, false], ['EXPO', 2, true]]);
+  assert.equal(model.term('lead.visit_source.WEB', 'en-US'), 'Website');
 });
 
 test('stage: STALE_BASE after another publish; the comparison with the published version still applies', async () => {

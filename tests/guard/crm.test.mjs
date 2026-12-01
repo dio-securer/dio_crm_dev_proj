@@ -202,16 +202,13 @@ test('classify prints the four types as a form and as data', () => {
   assert.ok(classifyData().types.every(type => type.zonePath && type.evidence.length > 0));
 });
 
-test('new-object and add-field check their arguments, exit 3 and create no file', () => {
+test('new-object checks its arguments, exits 3 and creates no file; add-field refuses bad arguments with 2', () => {
   const snapshot = () => execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: root, encoding: 'utf8' })
     + fs.readdirSync(path.join(root, 'metadata'), { recursive: true }).sort().join('\n');
   const before = snapshot();
   const made = cli('new-object', 'visit_plan');
   assert.equal(made.status, 3);
-  assert.match(made.stderr, /F1에서 구현/);
-  const field = cli('add-field', 'visit_plan', 'planned_on', 'date', '--json');
-  assert.equal(field.status, 3);
-  assert.deepEqual(JSON.parse(field.stdout).filesCreated, []);
+  assert.match(made.stderr, /아직 구현하지 않았습니다/);
   for (const args of [['new-object'], ['new-object', 'Visit'], ['new-object', 'visit-plan'], ['new-object', '../x'], ['new-object', 'a', 'b'],
     ['add-field', 'visit_plan', 'planned_on'], ['add-field', 'visit_plan', 'planned_on', 'money'], ['add-field', 'visit_plan', 'Planned', 'date']]) {
     assert.equal(cli(...args).status, 2, args.join(' '));
@@ -220,3 +217,4 @@ test('new-object and add-field check their arguments, exit 3 and create no file'
   assert.equal(planNewObject(['visit_plan']).ok, true);
   assert.deepEqual(FIELD_TYPES.map(type => planAddField(['a_b', 'c_d', type]).ok), FIELD_TYPES.map(() => true));
 });
+
