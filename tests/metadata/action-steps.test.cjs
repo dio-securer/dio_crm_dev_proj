@@ -26,6 +26,8 @@ function withAction(action) {
   lead.actions = { entity: 'lead', actions: [action] };
   // The lead workflow (F4-3) names the repository's lead actions; these tests are about one action alone.
   delete lead.workflow;
+  // The lead approval (F5-3) names them too (B01/R07); it is tested in approval.test.cjs.
+  delete lead.approval;
   return b;
 }
 const issues = b => m.validateBundle(b).filter(i => i.severity === 'error').map(i => `${i.code} ${i.path.replace('objects[lead]/actions/actions[convert]/', '')}`);
