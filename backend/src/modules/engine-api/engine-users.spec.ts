@@ -3,7 +3,7 @@
 // SQLite fake and a stub people source. SYNTHETIC.
 import type { PeopleSource } from '../../database/crm-people';
 import { caller, editJson, engineFixture, readMetadata } from '../../../test/support/engine-fixture';
-import { MAX_USERS, searchUsers } from './engine-users';
+import { MAX_USERS, searchUsers } from './engine-user-check';
 
 const FIELDS = 'metadata/objects/lead/fields.json';
 const GUID = '6F9619FF-8B86-D011-B42D-00C04FC964FF';

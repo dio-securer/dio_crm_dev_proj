@@ -66,6 +66,22 @@ describe('scripts/meta-db', () => {
       fs.rmSync(tmp, { recursive: true });`);
     expect(result).toEqual({ none: [], some: [{ file: 'metadata/objects/lead/access.json', to: { kind: 'subtree', ownerField: 'owner_name' } }], broken: [] });
   });
+  it('also counts the declarations of earlier committed versions of guard-raises.json (removed after their PR merged)', () => {
+    const result = run(`import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
+      import { declaredWidenings } from './db.mjs';
+      const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'raises-git-'));
+      const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...a], { cwd: tmp, stdio: 'ignore' });
+      const write = raises => fs.writeFileSync(path.join(tmp, 'guard-raises.json'), JSON.stringify({ raises }));
+      const grant = role => ({ rule: 'P6', file: 'metadata/security/profiles.json', from: null, to: { kind: 'grant-widened', role, gained: 'lead:delete' }, reason: 'r', changeId: 'REQ-4' });
+      git('init', '-q'); write([grant('SALES_REP')]); git('add', '.'); git('commit', '-q', '-m', 'a');
+      write([]); git('commit', '-q', '-am', 'b');
+      write([grant('CRM_ADMIN')]);
+      const roles = declaredWidenings(tmp).map(w => w.to.role);
+      fs.rmSync(tmp, { recursive: true, force: true });
+      console.log(JSON.stringify({ roles }));`);
+    expect(result).toEqual({ roles: ['CRM_ADMIN', 'SALES_REP'] });
+  });
+
   it('migrate-legacy-leads: a dry run for any company, --apply only for company -1 (F9); the report shows no phone or e-mail', () => {
     const result = run(`import { parseMigrateArgs, reportMarkdown } from './migrate-legacy-leads.mjs';
       const tried = [['--company', '1'], ['--company', '-1', '--apply'], ['--company', '1', '--apply'], ['--apply'], ['--company', '0'], ['--company', 'x'], ['--company', '1', '--company', '2'], ['--more']];

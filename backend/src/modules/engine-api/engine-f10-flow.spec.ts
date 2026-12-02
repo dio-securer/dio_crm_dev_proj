@@ -6,7 +6,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { PeopleSource } from '../../database/crm-people';
 import { caller, engineFixture, readMetadata } from '../../../test/support/engine-fixture';
-import { searchUsers } from './engine-users';
+import { searchUsers } from './engine-user-check';
 import { changeOwners } from './engine-owner';
 
 const chart = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../../metadata/security/org/virtual_domestic_sales.json'), 'utf8'));
