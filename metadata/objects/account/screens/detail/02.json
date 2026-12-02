@@ -1,0 +1,212 @@
+{
+  "fields": {
+    "entity": "account",
+    "extensionDefinitions": [],
+    "fields": [
+      {
+        "key": "institution_code",
+        "labelKey": "account.field.institution_code",
+        "order": 22,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "manage",
+        "visible": true
+      },
+      {
+        "key": "rep_name",
+        "labelKey": "account.field.rep_name",
+        "order": 23,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "manage",
+        "visible": true
+      },
+      {
+        "key": "license_number",
+        "labelKey": "account.field.license_number",
+        "order": 24,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "manage",
+        "visible": true
+      },
+      {
+        "key": "tax_email",
+        "labelKey": "account.field.tax_email",
+        "order": 25,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "manage",
+        "visible": true
+      },
+      {
+        "key": "address1",
+        "labelKey": "account.field.address1",
+        "order": 26,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "address",
+        "visible": true
+      },
+      {
+        "key": "postal_code",
+        "labelKey": "account.field.postal_code",
+        "order": 27,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "address",
+        "visible": true
+      },
+      {
+        "key": "address2",
+        "labelKey": "account.field.address2",
+        "order": 28,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "address",
+        "visible": true
+      },
+      {
+        "key": "erp_integration",
+        "labelKey": "account.field.erp_integration",
+        "order": 29,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "erp",
+        "visible": true
+      },
+      {
+        "key": "integration_status",
+        "labelKey": "account.field.integration_status",
+        "order": 30,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "erp",
+        "visible": true
+      },
+      {
+        "key": "erp_code",
+        "labelKey": "account.field.erp_code",
+        "order": 31,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "erp",
+        "visible": true
+      },
+      {
+        "key": "integration_fail_reason",
+        "labelKey": "account.field.integration_fail_reason",
+        "order": 32,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "erp",
+        "visible": true
+      },
+      {
+        "key": "erp_approval_status",
+        "labelKey": "account.field.erp_approval_status",
+        "order": 33,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "erp",
+        "visible": true
+      },
+      {
+        "key": "erp_emp_no",
+        "labelKey": "account.field.erp_emp_no",
+        "order": 34,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "erp",
+        "visible": true
+      },
+      {
+        "key": "erp_in_use",
+        "labelKey": "account.field.erp_in_use",
+        "order": 35,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "erp",
+        "visible": true
+      },
+      {
+        "key": "hira_account_type",
+        "labelKey": "account.field.hira_account_type",
+        "order": 36,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "hira",
+        "visible": true
+      },
+      {
+        "key": "dental_clinic_type_code",
+        "labelKey": "account.field.dental_clinic_type_code",
+        "order": 37,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "hira",
+        "visible": true
+      },
+      {
+        "key": "sido_code",
+        "labelKey": "account.field.sido_code",
+        "order": 38,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "hira",
+        "visible": true
+      },
+      {
+        "key": "sigungu_code",
+        "labelKey": "account.field.sigungu_code",
+        "order": 39,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "hira",
+        "visible": true
+      },
+      {
+        "key": "eup_myeon_dong",
+        "labelKey": "account.field.eup_myeon_dong",
+        "order": 40,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "hira",
+        "visible": true
+      },
+      {
+        "key": "beopjeongdong_code",
+        "labelKey": "account.field.beopjeongdong_code",
+        "order": 41,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "hira",
+        "visible": true
+      },
+      {
+        "key": "encrypted_institution_code",
+        "labelKey": "account.field.encrypted_institution_code",
+        "order": 42,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "hira",
+        "visible": true
+      },
+      {
+        "key": "monthly_revenue",
+        "labelKey": "account.field.monthly_revenue",
+        "order": 43,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "clinic",
+        "visible": true
+      }
+    ]
+  },
+  "screen": {
+    "entity": "account",
+    "screenKey": "detail",
+    "sections": [],
+    "tabs": []
+  }
+}

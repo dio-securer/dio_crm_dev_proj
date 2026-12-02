@@ -1,0 +1,254 @@
+{
+  "fields": {
+    "entity": "activity",
+    "extensionDefinitions": [],
+    "fields": [
+      {
+        "key": "lead",
+        "labelKey": "activity.field.lead",
+        "order": 0,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "activity_type",
+        "labelKey": "activity.field.activity_type",
+        "order": 1,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "activity_date",
+        "labelKey": "activity.field.activity_date",
+        "order": 2,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "subject",
+        "labelKey": "activity.field.subject",
+        "order": 3,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "content",
+        "labelKey": "activity.field.content",
+        "order": 4,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "owner_name",
+        "labelKey": "activity.field.owner_name",
+        "order": 5,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "account",
+        "labelKey": "activity.field.account",
+        "order": 6,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "opportunity",
+        "labelKey": "activity.field.opportunity",
+        "order": 7,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "account_status_activity_time",
+        "labelKey": "activity.field.account_status_activity_time",
+        "order": 8,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "business_items",
+        "labelKey": "activity.field.business_items",
+        "order": 9,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "has_next_activity",
+        "labelKey": "activity.field.has_next_activity",
+        "order": 10,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "next_plan",
+        "labelKey": "activity.field.next_plan",
+        "order": 11,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "feedback",
+        "labelKey": "activity.field.feedback",
+        "order": 12,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "planned_at",
+        "labelKey": "activity.field.planned_at",
+        "order": 13,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "plan",
+        "visible": true
+      },
+      {
+        "key": "visit_purpose",
+        "labelKey": "activity.field.visit_purpose",
+        "order": 14,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "result",
+        "visible": true
+      },
+      {
+        "key": "in_at",
+        "labelKey": "activity.field.in_at",
+        "order": 15,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "result",
+        "visible": true
+      },
+      {
+        "key": "out_at",
+        "labelKey": "activity.field.out_at",
+        "order": 16,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "result",
+        "visible": true
+      },
+      {
+        "key": "support_staff",
+        "labelKey": "activity.field.support_staff",
+        "order": 17,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "result",
+        "visible": true
+      },
+      {
+        "key": "stay_minutes",
+        "labelKey": "activity.field.stay_minutes",
+        "order": 18,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "result",
+        "visible": true
+      },
+      {
+        "key": "distance",
+        "labelKey": "activity.field.distance",
+        "order": 19,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "result",
+        "visible": true
+      },
+      {
+        "key": "go_with_semi",
+        "labelKey": "activity.field.go_with_semi",
+        "order": 20,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "report",
+        "visible": true
+      },
+      {
+        "key": "go_with_final",
+        "labelKey": "activity.field.go_with_final",
+        "order": 21,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "report",
+        "visible": true
+      }
+    ]
+  },
+  "screen": {
+    "entity": "activity",
+    "screenKey": "create",
+    "sections": [
+      {
+        "columns": 2,
+        "id": "info",
+        "order": 0,
+        "tabId": "basic",
+        "titleKey": "activity.section.info"
+      },
+      {
+        "columns": 2,
+        "id": "plan",
+        "order": 1,
+        "tabId": "basic",
+        "titleKey": "activity.section.plan"
+      },
+      {
+        "columns": 2,
+        "id": "result",
+        "order": 2,
+        "tabId": "basic",
+        "titleKey": "activity.section.result"
+      },
+      {
+        "columns": 2,
+        "id": "report",
+        "order": 3,
+        "tabId": "basic",
+        "titleKey": "activity.section.report"
+      },
+      {
+        "columns": 2,
+        "id": "direct",
+        "order": 4,
+        "tabId": "basic",
+        "titleKey": "activity.section.direct"
+      }
+    ],
+    "tabs": [
+      {
+        "id": "basic",
+        "labelKey": "activity.tab.basic",
+        "order": 0
+      }
+    ]
+  }
+}

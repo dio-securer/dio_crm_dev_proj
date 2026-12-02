@@ -1,0 +1,68 @@
+{
+  "fields": {
+    "entity": "activity",
+    "extensionDefinitions": [],
+    "fields": [
+      {
+        "key": "semi_comment",
+        "labelKey": "activity.field.semi_comment",
+        "order": 22,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "report",
+        "visible": true
+      },
+      {
+        "key": "final_comment",
+        "labelKey": "activity.field.final_comment",
+        "order": 23,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "report",
+        "visible": true
+      },
+      {
+        "key": "direct_visiting",
+        "labelKey": "activity.field.direct_visiting",
+        "order": 24,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "direct",
+        "visible": true
+      },
+      {
+        "key": "direct_visiting_reason",
+        "labelKey": "activity.field.direct_visiting_reason",
+        "order": 25,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "direct",
+        "visible": true
+      },
+      {
+        "key": "direct_get_off",
+        "labelKey": "activity.field.direct_get_off",
+        "order": 26,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "direct",
+        "visible": true
+      },
+      {
+        "key": "direct_get_off_reason",
+        "labelKey": "activity.field.direct_get_off_reason",
+        "order": 27,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "direct",
+        "visible": true
+      }
+    ]
+  },
+  "screen": {
+    "entity": "activity",
+    "screenKey": "create",
+    "sections": [],
+    "tabs": []
+  }
+}

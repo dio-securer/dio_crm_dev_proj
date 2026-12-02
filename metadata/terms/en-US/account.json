@@ -72,7 +72,18 @@
   "account.field.website": "Website",
   "account.label": "Account",
   "account.plural": "Accounts",
+  "account.section.address": "Address",
+  "account.section.clinic": "Clinic status",
+  "account.section.dio_usage": "DIO usage",
+  "account.section.equipment": "Equipment",
+  "account.section.erp": "ERP integration",
+  "account.section.hira": "HIRA integration",
   "account.section.info": "Details",
+  "account.section.leave": "Churn",
+  "account.section.manage": "Account management",
+  "account.section.trade": "Trade status",
   "account.tab.basic": "Basic",
+  "account.tab.erp": "ERP / HIRA",
+  "account.tab.status": "Clinic status",
   "account.view.all": "All accounts"
 }

@@ -1,0 +1,149 @@
+{
+  "fields": {
+    "entity": "account",
+    "extensionDefinitions": [],
+    "fields": [
+      {
+        "key": "have_lab",
+        "labelKey": "account.field.have_lab",
+        "order": 44,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "equipment",
+        "visible": true
+      },
+      {
+        "key": "sales_item_full_arch",
+        "labelKey": "account.field.sales_item_full_arch",
+        "order": 45,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "sales_item_uf3",
+        "labelKey": "account.field.sales_item_uf3",
+        "order": 46,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "sales_item_eco",
+        "labelKey": "account.field.sales_item_eco",
+        "order": 47,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "sales_item_cementless",
+        "labelKey": "account.field.sales_item_cementless",
+        "order": 48,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "sales_item_trios",
+        "labelKey": "account.field.sales_item_trios",
+        "order": 49,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "sales_item_sos_pk",
+        "labelKey": "account.field.sales_item_sos_pk",
+        "order": 50,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "sales_item_navi",
+        "labelKey": "account.field.sales_item_navi",
+        "order": 51,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "sales_item_all_in_pk",
+        "labelKey": "account.field.sales_item_all_in_pk",
+        "order": 52,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "sales_item_imp",
+        "labelKey": "account.field.sales_item_imp",
+        "order": 53,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "sales_item_dda",
+        "labelKey": "account.field.sales_item_dda",
+        "order": 54,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "sales_item_uv",
+        "labelKey": "account.field.sales_item_uv",
+        "order": 55,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "sales_item_text",
+        "labelKey": "account.field.sales_item_text",
+        "order": 56,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "parent_account",
+        "labelKey": "account.field.parent_account",
+        "order": 57,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "description",
+        "labelKey": "account.field.description",
+        "order": 58,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      }
+    ]
+  },
+  "screen": {
+    "entity": "account",
+    "screenKey": "create",
+    "sections": [],
+    "tabs": []
+  }
+}
