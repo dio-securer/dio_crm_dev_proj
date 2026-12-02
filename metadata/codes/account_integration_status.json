@@ -1,0 +1,29 @@
+{
+  "key": "account_integration_status",
+  "values": [
+    {
+      "active": true,
+      "code": "V01",
+      "labelKey": "code.account_integration_status.V01",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "V02",
+      "labelKey": "code.account_integration_status.V02",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "V03",
+      "labelKey": "code.account_integration_status.V03",
+      "order": 2
+    },
+    {
+      "active": true,
+      "code": "V04",
+      "labelKey": "code.account_integration_status.V04",
+      "order": 3
+    }
+  ]
+}

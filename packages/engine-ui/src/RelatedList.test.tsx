@@ -5,7 +5,7 @@ import { CONTACT, uiModel } from './testing/fixtures';
 import { all, hostElements, html, textOfElement } from './testing/render';
 
 const account = uiModel('account'), contact = uiModel('contact');
-const related = account.related[0];
+const related = account.related.find(r => r.object === 'contact')!;
 const rows = [CONTACT, { id: '8', values: { name: 'Lee', account_ref: '3', grade: 'A', vip: false, amount: null } }];
 
 describe('generic related list (relation derived from a reference field)', () => {

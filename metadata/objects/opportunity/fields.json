@@ -59,6 +59,157 @@
       "required": false,
       "system": false,
       "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "description",
+      "labelKey": "opportunity.field.description",
+      "maxLength": 4000,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "create_contract",
+      "labelKey": "opportunity.field.create_contract",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "probability",
+      "labelKey": "opportunity.field.probability",
+      "precision": 3,
+      "required": false,
+      "scale": 0,
+      "system": false,
+      "type": "decimal"
+    },
+    {
+      "aliases": [],
+      "key": "interest_item",
+      "labelKey": "opportunity.field.interest_item",
+      "maxLength": 255,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "using_other_system",
+      "labelKey": "opportunity.field.using_other_system",
+      "maxLength": 255,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "about_equipment",
+      "labelKey": "opportunity.field.about_equipment",
+      "maxLength": 255,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "about_amount_of_charge",
+      "labelKey": "opportunity.field.about_amount_of_charge",
+      "maxLength": 255,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "payment_status",
+      "labelKey": "opportunity.field.payment_status",
+      "maxLength": 255,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "stock",
+      "labelKey": "opportunity.field.stock",
+      "maxLength": 255,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "opportunity_payment_type",
+      "key": "payment_type",
+      "labelKey": "opportunity.field.payment_type",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "special_condition",
+      "labelKey": "opportunity.field.special_condition",
+      "maxLength": 4000,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "payment_date",
+      "labelKey": "opportunity.field.payment_date",
+      "required": false,
+      "system": false,
+      "type": "date"
+    },
+    {
+      "aliases": [],
+      "key": "installments",
+      "labelKey": "opportunity.field.installments",
+      "required": false,
+      "system": false,
+      "type": "integer"
+    },
+    {
+      "aliases": [],
+      "key": "next_step",
+      "labelKey": "opportunity.field.next_step",
+      "maxLength": 255,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "opportunity_lead_source",
+      "key": "lead_source",
+      "labelKey": "opportunity.field.lead_source",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "opportunity_loss_reason",
+      "key": "loss_reason",
+      "labelKey": "opportunity.field.loss_reason",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "loss_reason_long",
+      "labelKey": "opportunity.field.loss_reason_long",
+      "maxLength": 4000,
+      "required": false,
+      "system": false,
+      "type": "text"
     }
   ]
 }

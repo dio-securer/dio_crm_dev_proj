@@ -1,0 +1,224 @@
+{
+  "fields": [
+    {
+      "aliases": [],
+      "key": "tax_email",
+      "labelKey": "account.field.tax_email",
+      "maxLength": 255,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "address1",
+      "labelKey": "account.field.address1",
+      "maxLength": 255,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "postal_code",
+      "labelKey": "account.field.postal_code",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "address2",
+      "labelKey": "account.field.address2",
+      "maxLength": 255,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "erp_integration",
+      "labelKey": "account.field.erp_integration",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "account_integration_status",
+      "key": "integration_status",
+      "labelKey": "account.field.integration_status",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "erp_code",
+      "labelKey": "account.field.erp_code",
+      "maxLength": 20,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "integration_fail_reason",
+      "labelKey": "account.field.integration_fail_reason",
+      "maxLength": 4000,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "account_erp_approval_status",
+      "key": "erp_approval_status",
+      "labelKey": "account.field.erp_approval_status",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "erp_emp_no",
+      "labelKey": "account.field.erp_emp_no",
+      "maxLength": 20,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "erp_in_use",
+      "labelKey": "account.field.erp_in_use",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "account_hira_account_type",
+      "key": "hira_account_type",
+      "labelKey": "account.field.hira_account_type",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "dental_clinic_type_code",
+      "labelKey": "account.field.dental_clinic_type_code",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "sido_code",
+      "labelKey": "account.field.sido_code",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "sigungu_code",
+      "labelKey": "account.field.sigungu_code",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "eup_myeon_dong",
+      "labelKey": "account.field.eup_myeon_dong",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "beopjeongdong_code",
+      "labelKey": "account.field.beopjeongdong_code",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "encrypted_institution_code",
+      "labelKey": "account.field.encrypted_institution_code",
+      "maxLength": 255,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "monthly_revenue",
+      "labelKey": "account.field.monthly_revenue",
+      "precision": 18,
+      "required": false,
+      "scale": 0,
+      "system": false,
+      "type": "decimal"
+    },
+    {
+      "aliases": [],
+      "key": "monthly_implant_count",
+      "labelKey": "account.field.monthly_implant_count",
+      "required": false,
+      "system": false,
+      "type": "integer"
+    },
+    {
+      "aliases": [],
+      "key": "pay_doctor_count",
+      "labelKey": "account.field.pay_doctor_count",
+      "required": false,
+      "system": false,
+      "type": "integer"
+    },
+    {
+      "aliases": [],
+      "key": "other_system_ratio",
+      "labelKey": "account.field.other_system_ratio",
+      "maxLength": 255,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "staff_count",
+      "labelKey": "account.field.staff_count",
+      "required": false,
+      "system": false,
+      "type": "integer"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "account_main_system",
+      "key": "main_system",
+      "labelKey": "account.field.main_system",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "chair_count",
+      "labelKey": "account.field.chair_count",
+      "required": false,
+      "system": false,
+      "type": "integer"
+    }
+  ]
+}

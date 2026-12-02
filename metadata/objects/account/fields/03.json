@@ -1,0 +1,176 @@
+{
+  "fields": [
+    {
+      "aliases": [],
+      "enumCodeGroup": "account_sub_system",
+      "key": "sub_system",
+      "labelKey": "account.field.sub_system",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "have_ct",
+      "labelKey": "account.field.have_ct",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "have_scanner",
+      "labelKey": "account.field.have_scanner",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "have_3d_printer",
+      "labelKey": "account.field.have_3d_printer",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "have_milling_machine",
+      "labelKey": "account.field.have_milling_machine",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "have_activator",
+      "labelKey": "account.field.have_activator",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "have_lab",
+      "labelKey": "account.field.have_lab",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "sales_item_full_arch",
+      "labelKey": "account.field.sales_item_full_arch",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "sales_item_uf3",
+      "labelKey": "account.field.sales_item_uf3",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "sales_item_eco",
+      "labelKey": "account.field.sales_item_eco",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "sales_item_cementless",
+      "labelKey": "account.field.sales_item_cementless",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "sales_item_trios",
+      "labelKey": "account.field.sales_item_trios",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "sales_item_sos_pk",
+      "labelKey": "account.field.sales_item_sos_pk",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "sales_item_navi",
+      "labelKey": "account.field.sales_item_navi",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "sales_item_all_in_pk",
+      "labelKey": "account.field.sales_item_all_in_pk",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "sales_item_imp",
+      "labelKey": "account.field.sales_item_imp",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "sales_item_dda",
+      "labelKey": "account.field.sales_item_dda",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "sales_item_uv",
+      "labelKey": "account.field.sales_item_uv",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "sales_item_text",
+      "labelKey": "account.field.sales_item_text",
+      "maxLength": 255,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "parent_account",
+      "labelKey": "account.field.parent_account",
+      "referenceObject": "account",
+      "required": false,
+      "system": false,
+      "type": "reference"
+    },
+    {
+      "aliases": [],
+      "key": "description",
+      "labelKey": "account.field.description",
+      "maxLength": 4000,
+      "required": false,
+      "system": false,
+      "type": "text"
+    }
+  ]
+}

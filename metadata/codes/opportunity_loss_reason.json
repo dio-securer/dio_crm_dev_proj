@@ -1,0 +1,41 @@
+{
+  "key": "opportunity_loss_reason",
+  "values": [
+    {
+      "active": true,
+      "code": "V01",
+      "labelKey": "opportunity.code.loss_reason.V01",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "V02",
+      "labelKey": "opportunity.code.loss_reason.V02",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "V03",
+      "labelKey": "opportunity.code.loss_reason.V03",
+      "order": 2
+    },
+    {
+      "active": true,
+      "code": "V04",
+      "labelKey": "opportunity.code.loss_reason.V04",
+      "order": 3
+    },
+    {
+      "active": true,
+      "code": "V05",
+      "labelKey": "opportunity.code.loss_reason.V05",
+      "order": 4
+    },
+    {
+      "active": true,
+      "code": "V06",
+      "labelKey": "opportunity.code.loss_reason.V06",
+      "order": 5
+    }
+  ]
+}

@@ -7,7 +7,9 @@
         "surname",
         "given_name",
         "contact_type",
-        "mobile"
+        "mobile",
+        "job_title",
+        "phone"
       ],
       "filter": {
         "arg": {
