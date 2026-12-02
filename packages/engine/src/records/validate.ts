@@ -4,11 +4,13 @@ import type { RuntimeModel } from '../model';
 import type { Actor, RowAccessRule } from '../row-access';
 import type { FieldAccessOf } from '../security/permissions';
 import { checkValue } from './values';
+import { formulaFieldKeys } from './formula';
 import { RecordError, RecordValue, WriteCheck, WriteMode } from './types';
 
 /** Fields that some screen of the object shows as read-only. The API refuses to write them (the stricter reading). */
 export function readOnlyFields(model: RuntimeModel, objectKey: string): Set<string> {
-  const out = new Set<string>();
+  // REQ-6: a calculated field is read-only everywhere, placed on a screen or not.
+  const out = new Set<string>(formulaFieldKeys(model.object(objectKey)?.object.fields ?? []));
   for (const screen of model.object(objectKey)?.screens ?? []) {
     for (const f of screen.fields.fields) if (f.readOnly) out.add(model.field(objectKey, f.key)?.key ?? f.key);
   }

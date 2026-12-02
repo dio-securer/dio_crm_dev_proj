@@ -1,6 +1,7 @@
 // The record store of metadata objects (F2-4): runs the statements of crm-obj-sql.ts and turns rows back into values.
 // The engine API decides what may be written; this layer only reads and writes inside the company and access condition.
 import type { AccessPredicate, RecordValue } from '@dio-crm/engine';
+import { formulaValues } from '@dio-crm/engine';
 import type { FieldDef } from '@dio-crm/contracts/metadata';
 import { MetaQuery, MetaTransactional } from './crm-meta-version-store';
 import { PublishedCheck, assertStillPublished } from './crm-meta-published';
@@ -12,6 +13,9 @@ import { ListQuery, Page, RecordScope, Statement, countStatement, deleteStatemen
 
 export interface StoredRecord { id: string; values: Record<string, RecordValue> }
 const run = (query: MetaQuery, s: Statement) => query(s.text, s.params);
+/** REQ-6: the written values with every calculated field worked out over the whole record after the write. */
+const withFormulas = (object: ObjectShape, before: Record<string, RecordValue> | undefined, values: Record<string, RecordValue>) =>
+  ({ ...values, ...formulaValues(object.fields, { ...(before ?? {}), ...values }) });
 
 function valueOf(field: FieldDef, raw: unknown): RecordValue {
   if (raw === null || raw === undefined) return null;
@@ -57,7 +61,7 @@ export function recordTx(query: MetaQuery, at: Date): RecordTx {
       return row ? recordOf(object, row) : undefined;
     },
     async insert(object, scope, values) {
-      const id = Number((await run(query, insertStatement(object, scope, values, at))).recordset[0].id);
+      const id = Number((await run(query, insertStatement(object, scope, withFormulas(object, undefined, values), at))).recordset[0].id);
       const created = await reread(object, scope, id);
       await writeChanges(query, object, scope, id, undefined, created.values, at);
       return created;
@@ -73,7 +77,7 @@ export function recordTx(query: MetaQuery, at: Date): RecordTx {
     },
     async update(object, scope, before, values) {
       const id = Number(before.id);
-      await run(query, updateStatement(object, scope, id, values, at));
+      await run(query, updateStatement(object, scope, id, withFormulas(object, before.values, values), at));
       const updated = await reread(object, scope, id);
       await writeChanges(query, object, scope, id, before.values, updated.values, at);
       return updated;
@@ -118,7 +122,7 @@ export class SqlObjectRecords {
   insert(object: ObjectShape, scope: RecordScope, values: Record<string, RecordValue>, at: Date, check?: PublishedCheck): Promise<StoredRecord> {
     return this.db.transaction(async query => {
       if (check) await assertStillPublished(query, check, 'shared');
-      const id = Number((await run(query, insertStatement(object, scope, values, at))).recordset[0].id);
+      const id = Number((await run(query, insertStatement(object, scope, withFormulas(object, undefined, values), at))).recordset[0].id);
       const [row] = (await run(query, getStatement(object, scope, { kind: 'all' }, id, false))).recordset;
       const created = recordOf(object, row);
       await writeChanges(query, object, scope, id, undefined, created.values, at);
@@ -138,7 +142,7 @@ export class SqlObjectRecords {
       const [row] = (await run(query, getStatement(object, scope, predicate, id, true))).recordset;
       if (!row) return undefined;
       const before = recordOf(object, row);
-      await run(query, updateStatement(object, scope, id, decide(before), at));
+      await run(query, updateStatement(object, scope, id, withFormulas(object, before.values, decide(before)), at));
       const [after] = (await run(query, getStatement(object, scope, { kind: 'all' }, id, false))).recordset;
       const updated = recordOf(object, after);
       await writeChanges(query, object, scope, id, before.values, updated.values, at);
