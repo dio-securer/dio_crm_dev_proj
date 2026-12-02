@@ -4,37 +4,37 @@
     {
       "active": true,
       "code": "V01",
-      "labelKey": "account.code.erp_account_status.V01",
+      "labelKey": "code.account_erp_account_status.V01",
       "order": 0
     },
     {
       "active": true,
       "code": "V02",
-      "labelKey": "account.code.erp_account_status.V02",
+      "labelKey": "code.account_erp_account_status.V02",
       "order": 1
     },
     {
       "active": true,
       "code": "V03",
-      "labelKey": "account.code.erp_account_status.V03",
+      "labelKey": "code.account_erp_account_status.V03",
       "order": 2
     },
     {
       "active": true,
       "code": "V04",
-      "labelKey": "account.code.erp_account_status.V04",
+      "labelKey": "code.account_erp_account_status.V04",
       "order": 3
     },
     {
       "active": true,
       "code": "V05",
-      "labelKey": "account.code.erp_account_status.V05",
+      "labelKey": "code.account_erp_account_status.V05",
       "order": 4
     },
     {
       "active": true,
       "code": "V06",
-      "labelKey": "account.code.erp_account_status.V06",
+      "labelKey": "code.account_erp_account_status.V06",
       "order": 5
     }
   ]
