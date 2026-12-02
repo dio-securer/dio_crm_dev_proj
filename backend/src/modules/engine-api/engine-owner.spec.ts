@@ -18,6 +18,8 @@ async function setup(files = readMetadata()) {
 describe('engine API: owner of many records (F10-5)', () => {
   it('changes every owner in one go, each row still inside the actor\'s access', async () => {
     const { api, ids } = await setup();
+    expect((await api.ui(boss, 'lead', 'en-US')).access.ownerChange).toBe(true);
+    expect((await api.ui(rep, 'lead', 'en-US')).access.ownerChange).toBe(false);
     expect(await changeOwners(api, boss, 'lead', { ids, owner: 'u2' })).toEqual({ changed: 2 });
     for (const id of ids) expect((await api.get(boss, 'lead', id)).values.owner_name).toBe('u2');
   });

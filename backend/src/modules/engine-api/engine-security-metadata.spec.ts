@@ -42,7 +42,7 @@ describe('security from the published settings', () => {
     await expect(api.list(callerOf(token('v-sales-gangnam-1', ['GUEST'])), 'lead', {})).rejects.toMatchObject({ status: 403, code: 'OBJECT_ACCESS_DENIED' });
     await expect(api.list(callerOf(token('v-sales-gangnam-1', [])), 'lead', {})).rejects.toMatchObject({ status: 403 });
     const ui = await api.ui(callerOf(token('nobody', ['GUEST'])), 'lead', 'ko-KR');
-    expect(ui.access).toEqual({ read: false, create: false });
+    expect(ui.access).toEqual({ read: false, create: false, ownerChange: false });
   });
 
   it('a token cannot bring its own grants or subtree: callerOf takes only id, company, unit, permissions and roles', async () => {
