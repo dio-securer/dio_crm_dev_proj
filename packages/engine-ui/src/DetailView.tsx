@@ -10,11 +10,15 @@ export interface DetailViewProps {
   initialTab?: string;
   /** F5-5: false hides the edit button (a record locked by an open approval request). Default true. */
   editable?: boolean;
+  /** F11: given, a delete button asks once more, then calls it; `deleteError` is shown under the header. */
+  onDelete?: () => void;
+  deleteError?: string;
   /** Related lists, rendered under the fields. */
   children?: ReactNode;
 }
 
-export function DetailView({ model, record, navigate, display, initialTab, editable = true, children }: DetailViewProps) {
+export function DetailView({ model, record, navigate, display, initialTab, editable = true, onDelete, deleteError, children }: DetailViewProps) {
+  const [asking, setAsking] = useState(false);
   const screen = detailScreen(model);
   const tabs = screen ? placeScreen(model, screen) : [];
   const [chosen, setChosen] = useState(initialTab);
@@ -30,9 +34,18 @@ export function DetailView({ model, record, navigate, display, initialTab, edita
         </div>
         <div className="engine-actions">
           <button type="button" className="engine-button" onClick={() => navigate({ mode: 'list' })}>{textOf(model, TEXT.back)}</button>
+          {editable && onDelete && !asking && <button type="button" className="engine-button" data-delete onClick={() => setAsking(true)}>{textOf(model, TEXT.delete)}</button>}
           {editable && <button type="button" className="engine-button engine-primary" data-edit onClick={() => navigate({ mode: 'edit', id: record.id })}>{textOf(model, TEXT.edit)}</button>}
         </div>
       </header>
+      {asking && onDelete && (
+        <div className="engine-confirm" role="alertdialog" data-delete-confirm>
+          <p>{textOf(model, TEXT.deleteConfirm)}</p>
+          <button type="button" className="engine-button" onClick={() => setAsking(false)}>{textOf(model, TEXT.cancel)}</button>
+          <button type="button" className="engine-button engine-danger" data-delete-yes onClick={() => { setAsking(false); onDelete(); }}>{textOf(model, TEXT.deleteYes)}</button>
+        </div>
+      )}
+      {deleteError && <p className="engine-error" role="alert" data-delete-error>{deleteError}</p>}
       {tabs.length > 1 && (
         <div className="engine-tabs" role="tablist">
           {tabs.map(t => <button key={t.id} type="button" role="tab" id={`engine-tab-${t.id}`} aria-selected={t.id === active?.id} className="engine-tab" onClick={() => setChosen(t.id)}>{t.label}</button>)}

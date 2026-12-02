@@ -126,3 +126,15 @@ export function updateStatement(object: ObjectShape, scope: RecordScope, id: num
   const text = `UPDATE dbo.${quote(tableOf(object))} SET ${sets.join(', ')} WHERE [id] = @id AND [company_id] = @company`;
   return { text, params: params.values };
 }
+
+/** F11: one row of `object` whose reference `field` holds `id`, in the company, whatever the actor's access (a hidden child still blocks a delete). */
+export function referencedStatement(object: ObjectShape, scope: RecordScope, field: string, id: number): Statement {
+  const params = new Params({ company: scope.companyId, ref: String(id) });
+  const col = quote(columnFor(object, fieldOf(object, field)));
+  return { text: `SELECT TOP 1 [id] FROM dbo.${quote(tableOf(object))} WHERE [company_id] = @company AND ${col} COLLATE ${EXACT} = @ref`, params: params.values };
+}
+
+/** F11: deletes one row of the company; the engine API has locked and checked it first. */
+export function deleteStatement(object: ObjectShape, scope: RecordScope, id: number): Statement {
+  return { text: `DELETE FROM dbo.${quote(tableOf(object))} WHERE [id] = @id AND [company_id] = @company`, params: { company: scope.companyId, id } };
+}

@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { ApprovalInbox, BOX_PAGE, EngineObjectPage, NotificationList, UnreadBadge } from '@dio-crm/engine-ui';
 import type { EngineClient, InboxClient } from '@dio-crm/engine-ui';
 import '@dio-crm/engine-ui/engine-ui.css';
-import { apiGet, apiPatch, apiPost } from '../api';
+import { apiDelete, apiGet, apiPatch, apiPost } from '../api';
 import { normalizeLocale, DEFAULT_LOCALE } from '../i18n/locale-resolver';
 import { ENGINE_NOTIFICATIONS_PATH, engineApi, enginePath, parseEngineRoute } from './engine-route';
 import { useHqMock } from '../hq-mock/HqMockProvider';
@@ -24,6 +24,7 @@ const client: EngineClient = {
   decide: (requestId, kind, body) => apiPost(engineApi.decide(requestId, kind), body),
   create: (object, values) => apiPost(engineApi.records(object), values),
   update: (object, id, values) => apiPatch(engineApi.record(object, id), values),
+  remove: (object, id) => apiDelete(engineApi.record(object, id)),
 };
 
 const inbox: InboxClient = {

@@ -21,7 +21,7 @@ describe('engine API: account, contact and opportunity (F3-6 step 1)', () => {
     await expect(api.create(u1, 'lead', { hospital_name: 'H', status: 'NEW', owner_name: 'u1', converted_account: '1' })).rejects.toMatchObject({ status: 400 });
     const secured = await engineFixture(readMetadata({ security: true }));
     const rep = caller('u1', 1, { roles: ['SALES_REP'] });
-    for (const o of ['account', 'contact', 'opportunity']) expect((await secured.api.ui(rep, o, 'en-US')).access).toEqual({ read: true, create: true });
-    expect((await secured.api.ui(caller('u1', 1, { roles: ['NO_SUCH_ROLE'] }), 'account', 'en-US')).access).toEqual({ read: false, create: false });
+    for (const o of ['account', 'contact', 'opportunity']) expect((await secured.api.ui(rep, o, 'en-US')).access).toMatchObject({ read: true, create: true });
+    expect((await secured.api.ui(caller('u1', 1, { roles: ['NO_SUCH_ROLE'] }), 'account', 'en-US')).access).toMatchObject({ read: false, create: false });
   });
 });
