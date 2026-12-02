@@ -201,7 +201,7 @@ F10-2: 코드 묶음은 위 묶음 `parentGroup` 을 가질 수 있다. 그러�
 
 ## 하위 호환의 허용 표
 
-종류 바꾸기는 `integer → decimal`, `date → datetime` 만 허용한다(`SAFE_TYPE_WIDENINGS`). 둘 다 저장된 값이 그대로 유효하고, 비교·정렬의 뜻이 바뀌지 않는다.
+종류 바꾸기는 `integer → decimal`, `date → datetime`, `text → enum`(F10-3) 만 허용한다(`SAFE_TYPE_WIDENINGS`). 앞의 둘은 저장된 값이 그대로 유효하고, 비교·정렬의 뜻이 바뀌지 않는다. `text → enum` 은 코드도 같은 글자 열에 담기므로 저장된 값이 깨지지 않는다. 코드가 아닌 값은 적힌 그대로 남아 보이고, 필드 편집기는 그런 값이 있는 동안 이 바꾸기를 받지 않는다(TYPE_CHANGE_DATA).
 목록 보기·동작·메뉴는 admin 형식에 폐기 예정 칸이 없어서 `metadata/deprecations.json` 에 적어 둔 뒤에 지운다.
 
 ## 가드 연결 (F1-2)

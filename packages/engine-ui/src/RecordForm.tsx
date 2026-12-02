@@ -1,7 +1,8 @@
 // The generic create / edit form (F2-5): the screen's sections and fields as inputs by field type. The server checks
 // the values; a refused save comes back as errors that are shown under their fields.
 import { FormEvent, useState } from 'react';
-import type { EngineUiModel, FieldValue, RecordData, UiField, UiOption } from './types';
+import type { EngineUiModel, FieldValue, RecordData, UiField, UiOption, UserHit } from './types';
+import { UserInput } from './UserInput';
 import { FormMode, PlacedField, formScreen, placeScreen } from './layout';
 import { FormErrors, FormState, InputValue, NO_ERRORS, fromInput, initialState, linkedOptions, payloadOf, setLinked } from './form-values';
 import { formRuleEffects, ruleMessages } from './rules';
@@ -16,6 +17,8 @@ export interface RecordFormProps {
   onCancel: () => void;
   /** Starting input values, over the record's (used by tests and to keep input after a refused save). */
   initialInput?: FormState;
+  /** F10-3: searches the company's users for `format: user` fields; without it they are text boxes. */
+  findUsers?: (text: string) => Promise<UserHit[]>;
 }
 
 const INPUT_TYPE: Record<string, string> = { integer: 'number', decimal: 'number', date: 'date', datetime: 'datetime-local' };
@@ -40,7 +43,7 @@ function FieldInput({ field, id, value, disabled, invalid, describedBy, required
   return <input {...common} type={INPUT_TYPE[field.type] ?? 'text'} step={step} maxLength={field.type === 'text' ? field.maxLength : undefined} value={String(value)} onChange={e => onChange(e.target.value)} />;
 }
 
-export function RecordForm({ model, mode, record, errors = NO_ERRORS, busy = false, onSubmit, onCancel, initialInput }: RecordFormProps) {
+export function RecordForm({ model, mode, record, errors = NO_ERRORS, busy = false, onSubmit, onCancel, initialInput, findUsers }: RecordFormProps) {
   const screen = formScreen(model, mode);
   const tabs = screen ? placeScreen(model, screen) : [];
   const [initial] = useState<FormState>(() => initialState(tabs, record));
@@ -64,8 +67,11 @@ export function RecordForm({ model, mode, record, errors = NO_ERRORS, busy = fal
     return (
       <div key={field.key} className={`engine-cell${messages.length ? ' engine-invalid' : ''}`} data-field={field.key}>
         <label htmlFor={id}>{placed.label}{required && <span className="engine-required" title={textOf(model, TEXT.required)}> *</span>}</label>
-        <FieldInput field={field} id={id} value={state[field.key] ?? ''} disabled={disabled} required={required} invalid={messages.length > 0}
-          describedBy={messages.length ? `${id}-error` : undefined} options={linkedOptions(field, above)} onChange={value => setState(s => setLinked(model.fields, s, field.key, value))} />
+        {field.format === 'user' && findUsers
+          ? <UserInput model={model} id={id} name={field.key} value={String(state[field.key] ?? '')} disabled={disabled} required={required} invalid={messages.length > 0}
+            describedBy={messages.length ? `${id}-error` : undefined} findUsers={findUsers} onChange={value => setState(s => ({ ...s, [field.key]: value }))} />
+          : <FieldInput field={field} id={id} value={state[field.key] ?? ''} disabled={disabled} required={required} invalid={messages.length > 0}
+            describedBy={messages.length ? `${id}-error` : undefined} options={linkedOptions(field, above)} onChange={value => setState(s => setLinked(model.fields, s, field.key, value))} />}
         {hints.length > 0 && <p className="engine-rule-hint" data-rule-hint={field.key}>{hints.join(' ')}</p>}
         {messages.length > 0 && <p id={`${id}-error`} className="engine-error" role="alert">{messages.join(' ')}</p>}
       </div>

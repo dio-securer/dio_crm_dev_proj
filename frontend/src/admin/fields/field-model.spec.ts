@@ -62,6 +62,14 @@ describe('field editor draft (F8-3)', () => {
     expect(problemsOf(m, d, [])).toEqual([{ key: 'chairs', problem: 'range' }]);
   });
 
+  it('F10-3: a text field turned into a choice is one type change with its choices, and needs valid choices', () => {
+    const d = draftsOf(model);
+    d.note = { ...d.note, maxLength: '900', toEnum: [{ code: 'A', labels: L('a', 'A'), active: true }] };
+    expect(changesOf(model, d, [])).toEqual([{ op: 'type', key: 'note', to: 'enum', options: [{ code: 'A', labels: L('a', 'A'), active: true }] }]);
+    d.note = { ...d.note, maxLength: '', toEnum: [{ code: 'a', labels: L('', 'A'), active: true }] };
+    expect(problemsOf(model, d, [])).toEqual([{ key: 'note', problem: 'optionCode' }, { key: 'note', problem: 'label' }]);
+  });
+
   it('cannot hide system, required or used fields', () => {
     expect(model.fields.map(hideBlock)).toEqual(['required', undefined, undefined, 'used', undefined, 'system']);
   });

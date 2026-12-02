@@ -16,6 +16,8 @@ export interface RecordChange { field: string; from: FieldValue; to: FieldValue;
 export interface HistoryPage { id: string; changes: RecordChange[] }
 export interface ActionAnswer { id: string; values: Record<string, FieldValue>; created: Record<string, string | null> }
 export interface ListPage { items: RecordData[]; limit: number; offset: number }
+/** F10-3: one user the picker offers: the id stored, the name and the unit shown. */
+export interface UserHit { id: string; name: string; unit: string | null }
 export interface EngineClient {
   model(object: string, locale: string): Promise<EngineUiModel>;
   list(object: string, query: ListQuery): Promise<ListPage>;
@@ -32,6 +34,8 @@ export interface EngineClient {
   approvals?(object: string, id: string): Promise<{ id: string; items: ApprovalRequestView[] }>;
   /** Optional (F5-3): approve (`comment`), reject (`reason`) or withdraw (`reason`) a request. */
   decide?(requestId: string, kind: DecisionKind, body: Record<string, string>): Promise<unknown>;
+  /** Optional (F10-3): the company's users whose name holds `text`; a host without it shows user fields as text. */
+  users?(text: string): Promise<{ items: UserHit[] }>;
   create(object: string, values: Record<string, FieldValue>): Promise<RecordData>;
   update(object: string, id: string, values: Record<string, FieldValue>): Promise<RecordData>;
 }

@@ -87,6 +87,7 @@
   "engine.error.UNKNOWN": "문제가 생겼습니다. 다시 시도하세요.",
   "engine.error.UNKNOWN_FIELD": "없는 필드입니다.",
   "engine.error.UNKNOWN_INPUT": "없는 입력 칸입니다.",
+  "engine.error.USER_NOT_FOUND": "이 회사의 사용자가 아닙니다. 사람 찾기로 고르세요.",
   "engine.form.required": "필수",
   "engine.history.at": "일시",
   "engine.history.by": "바꾼 사람",
@@ -116,5 +117,8 @@
   "engine.notification.title": "알림",
   "engine.notification.unread": "안 읽음",
   "engine.related.empty": "관련 항목이 없습니다.",
+  "engine.user.clear": "비우기",
+  "engine.user.none": "고르지 않음",
+  "engine.user.search": "이름으로 사람 찾기",
   "engine.yes": "예"
 }

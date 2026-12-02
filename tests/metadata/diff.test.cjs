@@ -61,7 +61,7 @@ test('type changes: only the safe widenings pass', () => {
     ['D03_TYPE_CHANGED objects[opportunity]/object/fields[amount]/type']);
   const viaAlias = variant(b => { const f = field(b, 'lead', 'hot'); f.key = 'is_hot'; f.aliases = ['hot']; f.type = 'text'; });
   assert.ok(codes(bundle(), viaAlias).includes('D03_TYPE_CHANGED objects[lead]/object/fields[hot]/type'));
-  assert.deepEqual(m.SAFE_TYPE_WIDENINGS.map(p => p.join('>')), ['integer>decimal', 'date>datetime']);
+  assert.deepEqual(m.SAFE_TYPE_WIDENINGS.map(p => p.join('>')), ['integer>decimal', 'date>datetime', 'text>enum']);
 });
 
 test('a new use of a deprecated field is a warning; an existing use is not reported again', () => {

@@ -9,7 +9,8 @@ import { fieldUses } from './field-uses';
 import { FIELD_OPS, MAX_CHANGES, TEXT_MAX, checkOf, isPlain, labelsOf, lengthOf, newFieldOf, optionsOf } from './field-edit-input';
 import type { FieldRefusal, FieldRefusalReason, Labels, OptionInput } from './field-edit-input';
 
-export interface FieldEditResult { files: MetadataFile[]; refusals: FieldRefusal[]; notes: FieldRefusal[] }
+/** `typeChanges` (F10-3): the fields that became enums, with their code group, for the check of the stored values. */
+export interface FieldEditResult { files: MetadataFile[]; refusals: FieldRefusal[]; notes: FieldRefusal[]; typeChanges?: { key: string; group: string }[] }
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 export const objectDir = (objectKey: string) => `metadata/objects/${objectKey}`;
@@ -50,7 +51,7 @@ export function applyFieldChanges(files: readonly MetadataFile[], bundle: Metada
   const uses = fieldUses(bundle, objectKey);
   const groups = new Set((bundle.codes?.groups ?? []).map(g => g.key));
   const taken = new Set(ob.object.fields.flatMap(f => [f.key, ...f.aliases]));
-  const seen = new Set<string>(), added = new Set<string>();
+  const seen = new Set<string>(), added = new Set<string>(), typeChanges: { key: string; group: string }[] = [];
 
   const writeOptions = (group: string, field: string, options: OptionInput[], old: Json[] = []) => {
     const values = options.map((o, order) => {
@@ -160,6 +161,22 @@ export function applyFieldChanges(files: readonly MetadataFile[], bundle: Metada
       def.deprecated = { since: today };
       return fromLayout(key);
     }
+    if (c.op === 'type') {
+      // F10-3: text to enum only. The column stays a text column; field-admin.ts checks the stored values against the codes.
+      const group = typeof c.group === 'string' ? c.group : `${objectKey}_${key}`;
+      if (now.type !== 'text' || c.to !== 'enum' || (c.group !== undefined) === (c.options !== undefined)) return refuse(path, 'TYPE_CHANGE', key);
+      if (c.group !== undefined && !groups.has(group)) return refuse(`${path}/group`, 'TYPE_CHANGE', group);
+      if (c.options !== undefined) {
+        if (groups.has(group)) return refuse(`${path}/options`, 'KEY_TAKEN', group);
+        const options = optionsOf(c.options, `${path}/options`, refuse);
+        if (!options) return;
+        writeOptions(group, key, options);
+      }
+      def.type = 'enum'; def.enumCodeGroup = group;
+      delete def.maxLength; delete def.format;
+      typeChanges.push({ key, group });
+      return;
+    }
     if (c.op === 'check') {
       // F10-1: a format or range checks new saves only; values already stored stay as they are.
       const check = checkOf(now.type, c, path, refuse, { min: now.min, max: now.max });
@@ -173,5 +190,5 @@ export function applyFieldChanges(files: readonly MetadataFile[], bundle: Metada
     if (!now.deprecated) return refuse(path, 'NOT_HIDDEN', key);
     delete def.deprecated;
   });
-  return { files: refusals.length ? [...files] : set.result(), refusals, notes };
+  return { files: refusals.length ? [...files] : set.result(), refusals, notes, typeChanges };
 }

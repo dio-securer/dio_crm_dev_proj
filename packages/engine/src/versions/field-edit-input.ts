@@ -27,8 +27,10 @@ export type FieldChange =
   | { op: 'options'; key: string; options: OptionInput[] }
   | { op: 'hide'; key: string }
   | { op: 'show'; key: string }
-  | ({ op: 'check'; key: string } & CheckInput);
-export const FIELD_OPS: readonly string[] = ['add', 'label', 'optional', 'length', 'options', 'hide', 'show', 'check'];
+  | ({ op: 'check'; key: string } & CheckInput)
+  /** F10-3: a text field becomes a choice; its stored values must all be codes of the group (checked against the data on stage). */
+  | { op: 'type'; key: string; to: 'enum'; group?: string; options?: OptionInput[] };
+export const FIELD_OPS: readonly string[] = ['add', 'label', 'optional', 'length', 'options', 'hide', 'show', 'check', 'type'];
 
 export type FieldRefusalReason =
   | 'SCHEMA' | 'NOT_FOUND' | 'KEY' | 'KEY_TAKEN' | 'TYPE' | 'LABEL' | 'TWICE' | 'SYSTEM' | 'NOT_REQUIRED' | 'LENGTH' | 'DECIMAL'
@@ -36,6 +38,8 @@ export type FieldRefusalReason =
   | 'HIDDEN' | 'NOT_HIDDEN'
   /** F10-1: a format on a field that is not text, or a range that is not on a number or has min above max. */
   | 'FORMAT' | 'RANGE'
+  /** F10-3: only text to enum, with either an existing code group or new choices; stored values that are not codes. */
+  | 'TYPE_CHANGE' | 'TYPE_CHANGE_DATA'
   /** A note, not a refusal: the choices belong to a code group other fields use too. */
   | 'SHARED_CODES';
 export interface FieldRefusal { path: string; reason: FieldRefusalReason; detail?: string }

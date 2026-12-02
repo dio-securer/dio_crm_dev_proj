@@ -9,6 +9,7 @@ import { trimAccessValues } from './access-values';
 import { assertNotPending } from './engine-approval-request';
 import type { Caller, EngineRecords } from './engine-records';
 import { EngineApiError } from './engine-records';
+import { confirmUsers } from './engine-users';
 
 const ID = /^[1-9][0-9]{0,17}$/;
 
@@ -55,6 +56,7 @@ export async function createRecord(records: EngineRecords, caller: Caller, objec
   refuseUnlinked(current.model, objectKey, values, Object.keys(values));
   // The new row must be one the actor can see: nobody creates rows for others or outside their access.
   if (!matchesPredicate(predicate, values)) throw new EngineApiError(403, 'ACCESS_DENIED');
+  await confirmUsers(records.people, current.model, objectKey, caller.companyId, checked.values);
   return transact(records, async tx => {
     await confirmReferences(records, caller, current.model, objectKey, values, tx);
     const made = await tx.insert(shape, scope, values);
@@ -83,6 +85,7 @@ export async function updateRecord(records: EngineRecords, caller: Caller, objec
     refuseByRules(current.model, objectKey, row.values, { ...row.values, ...values }, Object.keys(changed));
     refuseUnlinked(current.model, objectKey, { ...row.values, ...values }, Object.keys(changed));
     await confirmReferences(records, caller, current.model, objectKey, changed, tx);
+    await confirmUsers(records.people, current.model, objectKey, caller.companyId, changed);
     const updated = await tx.update(shape, scope, row, values);
     return { id: updated.id, values: readableValues(updated.values, access) };
   }, current.check);

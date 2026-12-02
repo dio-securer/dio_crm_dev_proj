@@ -87,6 +87,7 @@
   "engine.error.UNKNOWN": "Something went wrong. Try again.",
   "engine.error.UNKNOWN_FIELD": "This field does not exist.",
   "engine.error.UNKNOWN_INPUT": "This input does not exist.",
+  "engine.error.USER_NOT_FOUND": "This is not a user of the company. Pick one with the search.",
   "engine.form.required": "required",
   "engine.history.at": "When",
   "engine.history.by": "By",
@@ -116,5 +117,8 @@
   "engine.notification.title": "Notifications",
   "engine.notification.unread": "Unread",
   "engine.related.empty": "No related records.",
+  "engine.user.clear": "Clear",
+  "engine.user.none": "Not chosen",
+  "engine.user.search": "Find a person by name",
   "engine.yes": "Yes"
 }

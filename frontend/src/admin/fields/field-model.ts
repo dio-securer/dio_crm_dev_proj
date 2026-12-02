@@ -22,7 +22,8 @@ export interface FieldEditorModel {
   object: string; label: string; locales: Locale[]; fields: ModelField[];
   screens: { key: string; sections: { id: string; label: string }[] }[]; publishedVersionId: number; canPublish: boolean;
 }
-export interface FieldDraft { labels: Labels; required: boolean; maxLength: string; options?: Option[]; hidden: boolean; format: string; min: string; max: string }
+/** `toEnum` (F10-3): the choices of a text field being turned into a choice field. */
+export interface FieldDraft { labels: Labels; required: boolean; maxLength: string; options?: Option[]; hidden: boolean; format: string; min: string; max: string; toEnum?: Option[] }
 export interface NewFieldDraft { key: string; type: string; required: boolean; labels: Labels; maxLength: string; options: Option[]; place: { screen: string; section: string }[] }
 export type FieldChange = Record<string, unknown> & { op: string };
 export type Problem = 'key' | 'keyTaken' | 'label' | 'options' | 'optionCode' | 'length' | 'place' | 'range';
@@ -67,6 +68,7 @@ export function changesOf(model: FieldEditorModel, drafts: Record<string, FieldD
     if (!same(trimmed(d.labels), f.labels)) out.push({ op: 'label', key: f.key, labels: trimmed(d.labels) });
     if (f.hidden !== d.hidden) { out.push({ op: d.hidden ? 'hide' : 'show', key: f.key }); if (d.hidden) continue; }
     if (f.required && !d.required) out.push({ op: 'optional', key: f.key });
+    if (d.toEnum && f.type === 'text') { out.push({ op: 'type', key: f.key, to: 'enum', options: optionsOut(d.toEnum) }); continue; }
     if (d.maxLength !== lengthText(f.maxLength)) out.push({ op: 'length', key: f.key, maxLength: lengthOut(d.maxLength) });
     if (d.options && f.options && !same(optionsOut(d.options), f.options)) out.push({ op: 'options', key: f.key, options: optionsOut(d.options) });
     const check: Record<string, unknown> = {};
@@ -106,6 +108,7 @@ export function problemsOf(model: FieldEditorModel, drafts: Record<string, Field
     if (LOCALES.some(l => !d.labels[l].trim())) list.push('label');
     if (f.type === 'text' && (badLength(d.maxLength, 1) || (d.maxLength.trim() !== '' && Number(d.maxLength) < (f.maxLength ?? TEXT_MAX)))) list.push('length');
     if (d.options && f.options && !same(d.options, f.options)) optionProblems(d.options, list);
+    if (d.toEnum) optionProblems(d.toEnum, list);
     if (badNumber(d.min) || badNumber(d.max) || (d.min.trim() && d.max.trim() && Number(d.min) > Number(d.max))) list.push('range');
     for (const p of [...new Set(list)]) out.push({ key: f.key, problem: p });
   }

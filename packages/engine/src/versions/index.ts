@@ -17,7 +17,7 @@ export type { ScreenRefusal, ScreenRefusalReason, NewLabel, ScreenEditCheck } fr
 export { RuleAdmin, RuleEditError, checkRuleEdit, rulesPath, ruleMessageKey } from './rule-admin';
 export type { RuleEditorModel, RuleEditorField, RuleEditRefusal, RuleEditRefusalReason, RuleStageInput } from './rule-admin';
 export { FieldAdmin, FieldEditError } from './field-admin';
-export type { FieldEditorModel, FieldEditorField, FieldEditorOption, FieldStageInput } from './field-admin';
+export type { FieldEditorModel, FieldEditorField, FieldEditorOption, FieldStageInput, StoredValues } from './field-admin';
 export { applyFieldChanges, codePath } from './field-edit';
 export { fieldUses } from './field-uses';
 export { EDITABLE_TYPES, FIELD_KEY, OPTION_CODE } from './field-edit-input';

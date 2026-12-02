@@ -22,6 +22,7 @@ const client: EngineClient = {
   available: (object, id) => apiGet(engineApi.available(object, id)),
   approvals: (object, id) => apiGet(engineApi.approvals(object, id)),
   decide: (requestId, kind, body) => apiPost(engineApi.decide(requestId, kind), body),
+  users: text => apiGet(engineApi.users(text)),
   create: (object, values) => apiPost(engineApi.records(object), values),
   update: (object, id, values) => apiPatch(engineApi.record(object, id), values),
 };

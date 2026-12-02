@@ -1,6 +1,6 @@
 // One object's screens (F2-5): list, detail with related lists, create and edit, chosen by the route. The page loads
 // through the EngineClient it is given and moves through the navigate callback; it knows no URL and no fetch.
-import { ReactNode, useState } from 'react';
+import { ReactNode, useCallback, useState } from 'react';
 import type { UiRelated } from '@dio-crm/engine';
 import type { ApprovalRequestView, AvailableActions } from './approval-types';
 import type { EngineClient, EngineRoute, EngineUiModel, Failure, FieldValue, Navigate, RecordData } from './types';
@@ -110,7 +110,8 @@ function FormScreen({ client, model, mode, record, navigate }: { client: EngineC
     setBusy(false);
     if (result.ok) navigate({ mode: 'detail', id: result.record.id }); else setErrors(result.errors);
   };
-  return <RecordForm model={model} mode={mode} record={record} errors={errors} busy={busy} onSubmit={submit}
+  const findUsers = useCallback((text: string) => client.users!(text).then(r => r.items), [client]);
+  return <RecordForm model={model} mode={mode} record={record} errors={errors} busy={busy} onSubmit={submit} findUsers={client.users ? findUsers : undefined}
     onCancel={() => navigate(record ? { mode: 'detail', id: record.id } : { mode: 'list' })} />;
 }
 
