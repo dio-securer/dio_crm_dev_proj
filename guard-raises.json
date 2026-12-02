@@ -1,42 +1,5 @@
 {
   "schemaVersion": 1,
   "note": "예외 선언. 기준선을 올리거나, legacy 목록에 파일을 넣거나, 테스트를 지우거나 줄이는 변경은 여기에 정확히 선언해야 보호 검사(--protect)를 통과한다. 선언은 PR 요약 맨 위에 나오고 사람이 확인한다. 병합된 뒤에는 지운다. 쓰는 법: docs/framework/ci-gates.md",
-  "raises": [
-    {
-      "rule": "P6",
-      "file": "metadata/security/profiles.json",
-      "from": null,
-      "to": {
-        "kind": "grant-widened",
-        "role": "BRANCH_MANAGER",
-        "gained": "lead.owner.change:run"
-      },
-      "reason": "F10 상세 설계 결정 3(dio 승인, 2026-12-02 04:28Z): 여러 건 담당자 변경 권한 lead.owner.change 를 관리자 묶음(lead_manager)에만 준다. 행 권한은 넓히지 않는다.",
-      "changeId": "F10-5"
-    },
-    {
-      "rule": "P6",
-      "file": "metadata/security/profiles.json",
-      "from": null,
-      "to": {
-        "kind": "grant-widened",
-        "role": "CRM_ADMIN",
-        "gained": "lead.owner.change:run"
-      },
-      "reason": "F10 상세 설계 결정 3(dio 승인, 2026-12-02 04:28Z): 여러 건 담당자 변경 권한 lead.owner.change 를 관리자 묶음(lead_manager)에만 준다. 행 권한은 넓히지 않는다.",
-      "changeId": "F10-5"
-    },
-    {
-      "rule": "P6",
-      "file": "metadata/security/profiles.json",
-      "from": null,
-      "to": {
-        "kind": "grant-widened",
-        "role": "HQ_MANAGER",
-        "gained": "lead.owner.change:run"
-      },
-      "reason": "F10 상세 설계 결정 3(dio 승인, 2026-12-02 04:28Z): 여러 건 담당자 변경 권한 lead.owner.change 를 관리자 묶음(lead_manager)에만 준다. 행 권한은 넓히지 않는다.",
-      "changeId": "F10-5"
-    }
-  ]
+  "raises": []
 }
