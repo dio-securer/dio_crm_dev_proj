@@ -4,7 +4,7 @@
 // (config.publish.scope). The edit is limited to placement (screen-edit-check.ts) and passes the load checks before it is
 // staged, so a wrong screen never becomes a version. The version names its base, so publishing it after another publish
 // is refused (STALE_BASE).
-import { REQUIRED_LOCALES, canonicalJson } from '@dio-crm/contracts/metadata';
+import { REQUIRED_LOCALES, canonicalJson, isScreenFile, screenEntryFiles } from '@dio-crm/contracts/metadata';
 import type { MetadataFile, ScreenEntry } from '@dio-crm/contracts/metadata';
 import { loadRuntimeModel } from '../model';
 import { buildUiModel } from '../ui-model';
@@ -63,11 +63,11 @@ export class ScreenAdmin {
     const base = await publishedBase(this.versions);
     const model = loadRuntimeModel(base.files).model;
     if (!model) throw new VersionError('NOT_FOUND');
-    const has = new Set(base.files.map(f => f.path));
+    const has = (key: string, screen: string) => base.files.some(f => isScreenFile(f.path, key, screen));
     return { objects: model.objectKeys().map(key => {
       const ob = model.object(key)!;
       return { object: key, label: model.term(ob.object.labelKey, locale) ?? key,
-        screens: ob.screens.map(s => s.screen.screenKey).filter(k => SCREEN.test(k) && has.has(screenPath(key, k))), workflow: ob.workflow !== undefined };
+        screens: ob.screens.map(s => s.screen.screenKey).filter(k => SCREEN.test(k) && has(key, k)), workflow: ob.workflow !== undefined };
     }).filter(o => KEY.test(o.object)) };
   }
 
@@ -78,7 +78,7 @@ export class ScreenAdmin {
     const ob = KEY.test(objectKey) && SCREEN.test(screenKey) ? model?.object(objectKey) : undefined;
     const entry = ob?.screens.find(s => s.screen.screenKey === screenKey);
     const ui = model && entry ? buildUiModel(model, objectKey, locale) : undefined;
-    if (!ob || !entry || !ui || !base.files.some(f => f.path === screenPath(objectKey, screenKey))) throw new VersionError('NOT_FOUND');
+    if (!ob || !entry || !ui || !base.files.some(f => isScreenFile(f.path, objectKey, screenKey))) throw new VersionError('NOT_FOUND');
     return { object: objectKey, screen: screenKey, screens: ob.screens.map(s => s.screen.screenKey), entry, ui, publishedVersionId: base.id, canPublish: canPublish(actor) };
   }
 
@@ -87,14 +87,15 @@ export class ScreenAdmin {
     const who = needEdit(actor);
     const base = await publishedBase(this.versions, input.baseVersionId);
     const model = loadRuntimeModel(base.files).model;
-    const path = screenPath(objectKey, screenKey);
-    const published = KEY.test(objectKey) && SCREEN.test(screenKey) && base.files.some(f => f.path === path)
+    const mine = (path: string) => isScreenFile(path, objectKey, screenKey);
+    const published = KEY.test(objectKey) && SCREEN.test(screenKey) && base.files.some(f => mine(f.path))
       ? model?.object(objectKey)?.screens.find(s => s.screen.screenKey === screenKey) : undefined;
     if (!model || !published) throw new VersionError('NOT_FOUND');
     const termExists = (key: string) => REQUIRED_LOCALES.some(l => model.term(key, l) !== undefined);
     const check = checkScreenEdit(published, input.screen, input.newLabels, termExists);
     if (check.refusals.length || !check.entry) throw new ScreenEditError(check.refusals);
-    const next = withTerms([...base.files.filter(f => f.path !== path), { path, content: canonicalJson(check.entry) }], objectKey, check.labels);
+    // F10-5: written back as one file or as chunks (whichever fits), the old file or chunks taken away.
+    const next = withTerms([...base.files.filter(f => !mine(f.path)), ...screenEntryFiles(objectKey, check.entry)], objectKey, check.labels);
     const loaded = loadRuntimeModel(next);
     if (!loaded.model) throw new VersionError('INVALID_METADATA', loaded.issues.filter(i => i.severity === 'error'));
     return this.versions.stage(next, who, input.note, base.id);

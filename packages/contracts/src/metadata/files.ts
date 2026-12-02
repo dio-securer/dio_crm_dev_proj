@@ -8,13 +8,14 @@ import {
   semanticFileSchema, translationFileSchema,
 } from './layout';
 import { DETAILS } from './messages';
+import { joinScreenChunks } from './screen-files';
 import { orgChartSchema } from './security-schemas';
 import { MetadataBundle, OVERLAY_DOMAINS, REQUIRED_LOCALES, SCOPES, metadataBundleSchema } from './schemas';
 
 export interface MetadataFile { path: string; content: string }
 export interface LoadResult { bundle?: MetadataBundle; issues: Issue[] }
 
-interface ObjectParts { object?: any; fields?: any[]; chunks: Map<number, any[]>; actionChunks: Map<number, any>; screens: any[]; rest: Record<string, any> }
+interface ObjectParts { object?: any; fields?: any[]; chunks: Map<number, any[]>; actionChunks: Map<number, any>; screens: any[]; screenChunks: Map<string, Map<number, any>>; rest: Record<string, any> }
 
 export function bundleFromFiles(files: MetadataFile[]): LoadResult {
   const issues: Issue[] = [];
@@ -29,7 +30,7 @@ export function bundleFromFiles(files: MetadataFile[]): LoadResult {
     for (const e of r.error.issues) issues.push(issue('M01_SCHEMA_INVALID', `${path}#${e.path.join('/')}`, { detail: e.message }));
     return undefined;
   };
-  const partsOf = (key: string) => { let p = objects.get(key); if (!p) { p = { chunks: new Map(), actionChunks: new Map(), screens: [], rest: {} }; objects.set(key, p); } return p; };
+  const partsOf = (key: string) => { let p = objects.get(key); if (!p) { p = { chunks: new Map(), actionChunks: new Map(), screens: [], screenChunks: new Map(), rest: {} }; objects.set(key, p); } return p; };
 
   for (const file of [...files].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))) {
     const path = file.path;
@@ -85,6 +86,11 @@ export function bundleFromFiles(files: MetadataFile[]): LoadResult {
     else if (parts.length === 4 && parts[2] === 'screens') {
       const entry = parse(screenEntrySchema, value, path);
       if (entry && entry.screen.screenKey !== stem) misplaced(path, DETAILS.nameMismatch); else if (entry) p.screens.push(entry);
+    } else if (parts.length === 5 && parts[2] === 'screens' && CHUNK_PATTERN.test(name)) {
+      // F10-5: screens/<screen>/01.json, ... each a whole entry of the same screen, joined below.
+      const entry = parse(screenEntrySchema, value, path);
+      if (entry && entry.screen.screenKey !== parts[3]) misplaced(path, DETAILS.nameMismatch);
+      else if (entry) { const m = p.screenChunks.get(parts[3]) ?? new Map(); m.set(Number(stem), entry); p.screenChunks.set(parts[3], m); }
     } else issues.push(issue('F01_UNKNOWN_FILE', path));
   }
 
@@ -105,6 +111,12 @@ export function bundleFromFiles(files: MetadataFile[]): LoadResult {
         chunks.forEach((c, i) => { if (c.entity !== chunks[0].entity) misplaced(`${dir}/actions/${CHUNK_NAME(order[i])}`, DETAILS.nameMismatch); });
         p.rest.actions = { entity: chunks[0].entity, actions: chunks.flatMap(c => c.actions) };
       }
+    }
+    for (const [screenKey, m] of [...p.screenChunks].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+      const order = [...m.keys()].sort((a, b) => a - b);
+      if (p.screens.some(e => e.screen.screenKey === screenKey)) misplaced(`${dir}/screens/${screenKey}`, DETAILS.screensTwice);
+      else if (order.some((n, i) => n !== i + 1)) misplaced(`${dir}/screens/${screenKey}`, DETAILS.screenChunkGap);
+      else p.screens.push(joinScreenChunks(order.map(n => m.get(n))));
     }
     raw.objects.push({ object: { ...p.object, fields }, screens: p.screens, ...p.rest });
   }

@@ -56,3 +56,12 @@
 .engine-notification { align-items: baseline; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; padding: 10px 4px; }
 .engine-unread { background: var(--dio-blue-100); }
 .engine-unread-badge { align-items: center; background: none; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); cursor: pointer; display: inline-flex; font: inherit; gap: 6px; padding: 4px 10px; }
+/* F10-3 user picker, F10-5 owner change of picked rows and the duplicate notice. */
+.engine-user { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.engine-user-current { color: var(--text); font-weight: 600; }
+.engine-user-hits { list-style: none; margin: 0; padding: 0; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.engine-user-hits button { background: none; border: 0; color: var(--text); cursor: pointer; padding: 6px 10px; text-align: left; width: 100%; }
+.engine-user-hits button:hover { background: var(--surface-muted); }
+.engine-owner-change { align-items: center; background: var(--surface-soft); border: 1px solid var(--border); border-radius: var(--radius-sm); display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 12px; padding: 10px 14px; }
+.engine-pick { width: 32px; }
+.engine-banner.engine-notice { background: var(--dio-blue-100); border-color: var(--dio-blue-600); color: var(--text); }

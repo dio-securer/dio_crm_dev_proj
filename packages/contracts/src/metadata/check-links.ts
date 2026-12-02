@@ -1,7 +1,8 @@
-// Linked choices (F10-2): code groups below other groups (parentGroup / parent) and enum fields below other fields (dependsOn).
-import { Context, at } from './context';
+// Links between fields: linked choices (F10-2), code groups below other groups (parentGroup / parent) and enum fields below
+// other fields (dependsOn); and the field groups that make two records look like the same one (duplicateKeys, F10-5).
+import { Context, at, useField } from './context';
 import { DETAILS } from './messages';
-import type { FieldDef } from './schemas';
+import type { FieldDef, ObjectBundle } from './schemas';
 
 type Groups = NonNullable<Context['bundle']['codes']>['groups'];
 
@@ -32,4 +33,9 @@ export function checkDependsOn(ctx: Context, f: FieldDef, up: FieldDef | undefin
   const mine = (ctx.bundle.codes?.groups ?? []).find(g => g.key === f.enumCodeGroup);
   if (!up || up.key === f.key || up.type !== 'enum') ctx.add('C10_PARENT', `${p}/dependsOn`, { name: f.key, detail: DETAILS.dependsOnField });
   else if (!mine || mine.parentGroup === undefined || mine.parentGroup !== up.enumCodeGroup) ctx.add('C10_PARENT', `${p}/dependsOn`, { name: f.key, detail: DETAILS.dependsOnGroup });
+}
+
+/** Each field of a duplicate key is a field of the object (R02 otherwise); it counts as used, so it cannot be hidden. */
+export function checkDuplicateKeys(ctx: Context, ob: ObjectBundle, base: string) {
+  (ob.object.duplicateKeys ?? []).forEach((group, i) => group.forEach((name, j) => useField(ctx, ob.object.key, name, `${base}/object/duplicateKeys[#${i}][#${j}]`)));
 }

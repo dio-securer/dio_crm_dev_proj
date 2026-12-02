@@ -19,7 +19,8 @@ export type RecordErrorCode =
   | 'RULE_REQUIRED' | 'RULE_READ_ONLY' | 'RULE_ACTION_OFF'
   /** A hidden (deprecated) field was given a value (F8). */
   | 'FIELD_RETIRED';
-export interface RecordError { code: RecordErrorCode; field?: string; rule?: string }
+/** `record` (F10-5): the record a many-record change stopped at. */
+export interface RecordError { code: RecordErrorCode; field?: string; rule?: string; record?: string }
 
 export type WriteCheck =
   | { ok: true; values: Record<string, RecordValue> }

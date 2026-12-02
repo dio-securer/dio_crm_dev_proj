@@ -2,7 +2,7 @@
 // files in, files out, every refusal listed. Only what keeps stored values valid is allowed: add a field, rename it, make a
 // required field optional, lengthen a text, add or rename or retire choices, hide (deprecate) a field nobody else uses,
 // show it again. The caller then runs the load checks and the comparison with the published version (ADR 0004).
-import { REQUIRED_LOCALES, canonicalJson, namespaceOf } from '@dio-crm/contracts/metadata';
+import { REQUIRED_LOCALES, canonicalJson, fieldEntryFiles, fitsLimits, isScreenFile, namespaceOf, screenEntryFiles } from '@dio-crm/contracts/metadata';
 import type { FieldDef, MetadataBundle, MetadataFile } from '@dio-crm/contracts/metadata';
 import { STATE_FIELD } from '../records/workflow';
 import { fieldUses } from './field-uses';
@@ -47,7 +47,10 @@ export function applyFieldChanges(files: readonly MetadataFile[], bundle: Metada
   const fileOf = (key: string) => fieldFiles.find(p => (set.get(p)?.fields ?? []).some((f: FieldDef) => f.key === key));
   const defOf = (key: string): Json => { const p = fileOf(key); return p ? set.edit(p).fields.find((f: FieldDef) => f.key === key) : undefined; };
   const names = (key: string) => { const f = ob.object.fields.find(x => x.key === key); return new Set([key, ...(f?.aliases ?? [])]); };
-  const screenPaths = ob.screens.map(s => `${dir}/screens/${s.screen.screenKey}.json`).filter(p => set.has(p));
+  // F10-5: screens are edited joined (one file or chunks) and written back whole, as one file or chunks, when touched.
+  const screens = new Map<string, Json>();
+  const screenOf = (screenKey: string): Json => { if (!screens.has(screenKey)) screens.set(screenKey, structuredClone(ob.screens.find(s => s.screen.screenKey === screenKey))); return screens.get(screenKey); };
+  const screenKeys = ob.screens.map(s => s.screen.screenKey);
   const uses = fieldUses(bundle, objectKey);
   const groups = new Set((bundle.codes?.groups ?? []).map(g => g.key));
   const taken = new Set(ob.object.fields.flatMap(f => [f.key, ...f.aliases]));
@@ -64,8 +67,8 @@ export function applyFieldChanges(files: readonly MetadataFile[], bundle: Metada
   };
   const fromLayout = (key: string, alsoRequired?: boolean) => {
     const n = names(key);
-    for (const p of screenPaths) {
-      const entry = set.edit(p);
+    for (const k of screenKeys) {
+      const entry = screenOf(k);
       if (alsoRequired) entry.fields.fields.forEach((f: Json) => { if (n.has(f.key)) f.required = false; });
       else entry.fields.fields = entry.fields.fields.filter((f: Json) => !n.has(f.key));
     }
@@ -91,12 +94,11 @@ export function applyFieldChanges(files: readonly MetadataFile[], bundle: Metada
       if (field.type !== 'enum' && c.options !== undefined) refuse(`${path}/options`, 'NOT_ENUM');
       if (field.type === 'enum' && groups.has(group)) refuse(`${path}/field/key`, 'KEY_TAKEN', group);
       const place = c.place === undefined ? [] : Array.isArray(c.place) ? c.place : null;
-      const spots: { path: string; section: string }[] = [];
+      const spots: { screen: string; section: string }[] = [];
       (place ?? [null]).forEach((s: unknown, j: number) => {
         const entry = isPlain(s) ? ob.screens.find(x => x.screen.screenKey === s.screen) : undefined;
-        const p = entry ? `${dir}/screens/${entry.screen.screenKey}.json` : '';
-        if (!entry || !isPlain(s) || !entry.screen.sections.some(x => x.id === s.section) || !set.has(p) || spots.some(x => x.path === p)) return refuse(`${path}/place[#${j}]`, 'PLACE');
-        spots.push({ path: p, section: s.section as string });
+        if (!entry || !isPlain(s) || !entry.screen.sections.some(x => x.id === s.section) || spots.some(x => x.screen === entry.screen.screenKey)) return refuse(`${path}/place[#${j}]`, 'PLACE');
+        spots.push({ screen: entry.screen.screenKey, section: s.section as string });
       });
       if (!labels || refusals.length > before) return;
       added.add(field.key);
@@ -111,7 +113,7 @@ export function applyFieldChanges(files: readonly MetadataFile[], bundle: Metada
       set.term(labelKey, labels);
       if (options) writeOptions(group, field.key, options);
       for (const s of spots) {
-        const entry = set.edit(s.path), list = entry.fields.fields as Json[];
+        const entry = screenOf(s.screen), list = entry.fields.fields as Json[];
         const order = Math.max(-1, ...list.filter(f => f.sectionId === s.section).map(f => f.order)) + 1;
         list.push({ key: field.key, labelKey, order, readOnly: false, required: field.required === true, sectionId: s.section, visible: true });
       }
@@ -190,5 +192,16 @@ export function applyFieldChanges(files: readonly MetadataFile[], bundle: Metada
     if (!now.deprecated) return refuse(path, 'NOT_HIDDEN', key);
     delete def.deprecated;
   });
-  return { files: refusals.length ? [...files] : set.result(), refusals, notes, typeChanges };
+  if (refusals.length) return { files: [...files], refusals, notes, typeChanges };
+  let out = set.result();
+  for (const [k, entry] of screens) {
+    if (canonicalJson(entry) === canonicalJson(ob.screens.find(x => x.screen.screenKey === k))) continue;
+    out = [...out.filter(f => !isScreenFile(f.path, objectKey, k)), ...screenEntryFiles(objectKey, entry)];
+  }
+  // The fields too, when a change made their file pass the limits: written again as one file or chunks.
+  if (fieldFiles.some(p => out.some(f => f.path === p && !fitsLimits(f.content)))) {
+    const all = fieldFiles.flatMap(p => JSON.parse(out.find(f => f.path === p)!.content).fields);
+    out = [...out.filter(f => !fieldFiles.includes(f.path)), ...fieldEntryFiles(dir, all)];
+  }
+  return { files: out, refusals, notes, typeChanges };
 }

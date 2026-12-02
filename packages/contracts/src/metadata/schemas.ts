@@ -64,6 +64,8 @@ export const objectDefSchema = z.object({
   fields: z.array(fieldDefSchema),
   deprecated: deprecationSchema.optional(),
   aliases: z.array(lowerSnake).default([]),
+  /** F10-5: field groups that mark a likely duplicate (same values in every field of a group); a notice after save, never a refusal. */
+  duplicateKeys: z.array(z.array(lowerSnake).min(1).max(3)).max(5).optional(),
 }).strict();
 export type ObjectDef = z.infer<typeof objectDefSchema>;
 

@@ -96,6 +96,8 @@ export const DETAILS = {
   chunkGap: 'fields/ 의 파일 번호는 01 부터 빠짐없이 이어져야 합니다',
   actionsTwice: 'actions.json 과 actions/ 폴더를 함께 둘 수 없습니다',
   actionChunkGap: 'actions/ 의 파일 번호는 01 부터 빠짐없이 이어져야 합니다',
+  screensTwice: 'screens/<화면>.json 과 screens/<화면>/ 폴더를 함께 둘 수 없습니다',
+  screenChunkGap: 'screens/<화면>/ 의 파일 번호는 01 부터 빠짐없이 이어져야 합니다',
   codesTwice: 'codes/<묶음>.json 과 codes/<묶음>/ 폴더를 함께 둘 수 없습니다',
   codeChunkGap: 'codes/<묶음>/ 의 파일 번호는 01 부터 빠짐없이 이어져야 하고, 위 묶음(parentGroup)이 모두 같아야 합니다',
   parentGroupUnknown: '위 코드 묶음(parentGroup)이 없습니다',

@@ -4,6 +4,7 @@ import { MetadataFile } from './files';
 import { OBJECT_FILES, ORG_DIR, ROOT, SECURITY_DIR, chunkName, namespaceOf, safeName, scopeKeyToDir } from './layout';
 import { FieldDef, MetadataBundle, MetadataBundleInput, metadataBundleSchema } from './schemas';
 import { overlayName } from './validate';
+import { screenEntryFiles } from './screen-files';
 
 /** Budget for one fields chunk, below the G03 limits so a chunk never needs a baseline entry. */
 const CHUNK_LINES = MAX_FILE_LINES - 20, CHUNK_BYTES = MAX_FILE_BYTES - 1000;
@@ -14,7 +15,7 @@ function name(value: string): string {
 }
 
 /** fields.json when it fits; otherwise fields/01.json, fields/02.json, ... each within the budget. */
-function fieldFiles(dir: string, fields: FieldDef[]): MetadataFile[] {
+export function fieldEntryFiles(dir: string, fields: FieldDef[]): MetadataFile[] {
   const whole = canonicalJson({ fields });
   if (lineCount(whole) <= CHUNK_LINES && byteCount(whole) <= CHUNK_BYTES) return [{ path: `${dir}/fields.json`, content: whole }];
   const out: MetadataFile[] = [];
@@ -83,8 +84,8 @@ export function filesFromBundle(input: MetadataBundle | MetadataBundleInput): Me
     const key = name(ob.object.key), dir = `objects/${key}`;
     const { fields, ...object } = ob.object;
     put(`${dir}/object.json`, object);
-    for (const f of fieldFiles(ROOT + dir, fields)) files.push(f);
-    for (const s of ob.screens) put(`${dir}/screens/${name(s.screen.screenKey)}.json`, s);
+    for (const f of fieldEntryFiles(ROOT + dir, fields)) files.push(f);
+    for (const s of ob.screens) { name(s.screen.screenKey); files.push(...screenEntryFiles(key, s)); }
     for (const [file, prop] of Object.entries(OBJECT_FILES)) if (ob[prop] && prop !== 'actions') put(`${dir}/${file}`, ob[prop]);
     if (ob.actions) for (const f of actionFiles(ROOT + dir, ob.actions)) files.push(f);
   }

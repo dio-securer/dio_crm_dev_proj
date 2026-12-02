@@ -4,9 +4,10 @@ import type { UiField, UiModel, UiOption } from '@dio-crm/engine';
 import type { ApprovalRequestView, AvailableActions, DecisionKind } from './approval-types';
 
 export type FieldValue = string | number | boolean | null;
-export interface RecordData { id: string; values: Record<string, FieldValue> }
+/** `duplicates` (F10-5): on a save's answer, the likely duplicates (counts per key). */
+export interface RecordData { id: string; values: Record<string, FieldValue>; duplicates?: { key: string[]; count: number }[] }
 /** The engine API's screen model: the object's settings in one language and what the signed-in user may do. */
-export type EngineUiModel = UiModel & { access: { read: boolean; create: boolean } };
+export type EngineUiModel = UiModel & { access: { read: boolean; create: boolean; ownerChange?: boolean } };
 export type { UiField, UiOption };
 
 export interface ListQuery { view?: string; limit?: number; offset?: number; ref?: { field: string; value: string }; search?: string }
@@ -36,6 +37,8 @@ export interface EngineClient {
   decide?(requestId: string, kind: DecisionKind, body: Record<string, string>): Promise<unknown>;
   /** Optional (F10-3): the company's users whose name holds `text`; a host without it shows user fields as text. */
   users?(text: string): Promise<{ items: UserHit[] }>;
+  /** Optional (F10-5): the owner of many records at once (all or none). */
+  changeOwner?(object: string, ids: string[], owner: string): Promise<{ changed: number }>;
   create(object: string, values: Record<string, FieldValue>): Promise<RecordData>;
   update(object: string, id: string, values: Record<string, FieldValue>): Promise<RecordData>;
 }
