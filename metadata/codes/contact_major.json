@@ -1,0 +1,53 @@
+{
+  "key": "contact_major",
+  "values": [
+    {
+      "active": true,
+      "code": "V01",
+      "labelKey": "contact.code.major.V01",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "V02",
+      "labelKey": "contact.code.major.V02",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "V03",
+      "labelKey": "contact.code.major.V03",
+      "order": 2
+    },
+    {
+      "active": true,
+      "code": "V04",
+      "labelKey": "contact.code.major.V04",
+      "order": 3
+    },
+    {
+      "active": true,
+      "code": "V05",
+      "labelKey": "contact.code.major.V05",
+      "order": 4
+    },
+    {
+      "active": true,
+      "code": "V06",
+      "labelKey": "contact.code.major.V06",
+      "order": 5
+    },
+    {
+      "active": true,
+      "code": "V07",
+      "labelKey": "contact.code.major.V07",
+      "order": 6
+    },
+    {
+      "active": true,
+      "code": "V08",
+      "labelKey": "contact.code.major.V08",
+      "order": 7
+    }
+  ]
+}

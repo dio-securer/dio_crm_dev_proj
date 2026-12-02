@@ -1,0 +1,59 @@
+{
+  "key": "activity_business_items",
+  "values": [
+    {
+      "active": true,
+      "code": "V01",
+      "labelKey": "activity.code.business_items.V01",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "V02",
+      "labelKey": "activity.code.business_items.V02",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "V03",
+      "labelKey": "activity.code.business_items.V03",
+      "order": 2
+    },
+    {
+      "active": true,
+      "code": "V04",
+      "labelKey": "activity.code.business_items.V04",
+      "order": 3
+    },
+    {
+      "active": true,
+      "code": "V05",
+      "labelKey": "activity.code.business_items.V05",
+      "order": 4
+    },
+    {
+      "active": true,
+      "code": "V06",
+      "labelKey": "activity.code.business_items.V06",
+      "order": 5
+    },
+    {
+      "active": true,
+      "code": "V07",
+      "labelKey": "activity.code.business_items.V07",
+      "order": 6
+    },
+    {
+      "active": true,
+      "code": "V08",
+      "labelKey": "activity.code.business_items.V08",
+      "order": 7
+    },
+    {
+      "active": true,
+      "code": "V09",
+      "labelKey": "activity.code.business_items.V09",
+      "order": 8
+    }
+  ]
+}

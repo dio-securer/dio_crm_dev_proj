@@ -1,0 +1,35 @@
+{
+  "key": "account_dental_clinic_type",
+  "values": [
+    {
+      "active": true,
+      "code": "V01",
+      "labelKey": "account.code.dental_clinic_type.V01",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "V02",
+      "labelKey": "account.code.dental_clinic_type.V02",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "V03",
+      "labelKey": "account.code.dental_clinic_type.V03",
+      "order": 2
+    },
+    {
+      "active": true,
+      "code": "V04",
+      "labelKey": "account.code.dental_clinic_type.V04",
+      "order": 3
+    },
+    {
+      "active": true,
+      "code": "V05",
+      "labelKey": "account.code.dental_clinic_type.V05",
+      "order": 4
+    }
+  ]
+}

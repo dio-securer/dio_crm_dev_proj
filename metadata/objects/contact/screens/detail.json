@@ -65,6 +65,150 @@
         "required": false,
         "sectionId": "info",
         "visible": true
+      },
+      {
+        "key": "phone",
+        "labelKey": "contact.field.phone",
+        "order": 7,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "fax",
+        "labelKey": "contact.field.fax",
+        "order": 8,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "job_title",
+        "labelKey": "contact.field.job_title",
+        "order": 9,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "department",
+        "labelKey": "contact.field.department",
+        "order": 10,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "description",
+        "labelKey": "contact.field.description",
+        "order": 11,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "school",
+        "labelKey": "contact.field.school",
+        "order": 12,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "profile",
+        "visible": true
+      },
+      {
+        "key": "generation",
+        "labelKey": "contact.field.generation",
+        "order": 13,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "profile",
+        "visible": true
+      },
+      {
+        "key": "major",
+        "labelKey": "contact.field.major",
+        "order": 14,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "profile",
+        "visible": true
+      },
+      {
+        "key": "interest_item",
+        "labelKey": "contact.field.interest_item",
+        "order": 15,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "profile",
+        "visible": true
+      },
+      {
+        "key": "interested_region",
+        "labelKey": "contact.field.interested_region",
+        "order": 16,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "profile",
+        "visible": true
+      },
+      {
+        "key": "opening_period",
+        "labelKey": "contact.field.opening_period",
+        "order": 17,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "profile",
+        "visible": true
+      },
+      {
+        "key": "is_pay_doctor",
+        "labelKey": "contact.field.is_pay_doctor",
+        "order": 18,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "profile",
+        "visible": true
+      },
+      {
+        "key": "mql",
+        "labelKey": "contact.field.mql",
+        "order": 19,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "profile",
+        "visible": true
+      },
+      {
+        "key": "married_status",
+        "labelKey": "contact.field.married_status",
+        "order": 20,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "extra",
+        "visible": true
+      },
+      {
+        "key": "katalk_plus_friend",
+        "labelKey": "contact.field.katalk_plus_friend",
+        "order": 21,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "extra",
+        "visible": true
+      },
+      {
+        "key": "disposition",
+        "labelKey": "contact.field.disposition",
+        "order": 22,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "extra",
+        "visible": true
       }
     ]
   },
@@ -78,6 +222,20 @@
         "order": 0,
         "tabId": "basic",
         "titleKey": "contact.section.info"
+      },
+      {
+        "columns": 2,
+        "id": "profile",
+        "order": 1,
+        "tabId": "basic",
+        "titleKey": "contact.section.profile"
+      },
+      {
+        "columns": 2,
+        "id": "extra",
+        "order": 2,
+        "tabId": "basic",
+        "titleKey": "contact.section.extra"
       }
     ],
     "tabs": [

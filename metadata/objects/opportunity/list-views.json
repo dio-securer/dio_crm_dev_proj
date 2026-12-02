@@ -7,7 +7,9 @@
         "account",
         "stage",
         "amount",
-        "close_date"
+        "close_date",
+        "probability",
+        "loss_reason"
       ],
       "filter": {
         "arg": {

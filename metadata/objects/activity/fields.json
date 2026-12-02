@@ -5,7 +5,7 @@
       "key": "lead",
       "labelKey": "activity.field.lead",
       "referenceObject": "lead",
-      "required": true,
+      "required": false,
       "system": false,
       "type": "reference"
     },
@@ -48,6 +48,196 @@
       "aliases": [],
       "key": "owner_name",
       "labelKey": "activity.field.owner_name",
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "account",
+      "labelKey": "activity.field.account",
+      "referenceObject": "account",
+      "required": false,
+      "system": false,
+      "type": "reference"
+    },
+    {
+      "aliases": [],
+      "key": "opportunity",
+      "labelKey": "activity.field.opportunity",
+      "referenceObject": "opportunity",
+      "required": false,
+      "system": false,
+      "type": "reference"
+    },
+    {
+      "aliases": [],
+      "key": "account_status_activity_time",
+      "labelKey": "activity.field.account_status_activity_time",
+      "maxLength": 50,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "activity_business_items",
+      "key": "business_items",
+      "labelKey": "activity.field.business_items",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "has_next_activity",
+      "labelKey": "activity.field.has_next_activity",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "next_plan",
+      "labelKey": "activity.field.next_plan",
+      "maxLength": 4000,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "feedback",
+      "labelKey": "activity.field.feedback",
+      "maxLength": 4000,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "planned_at",
+      "labelKey": "activity.field.planned_at",
+      "required": false,
+      "system": false,
+      "type": "datetime"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "activity_visit_purpose",
+      "key": "visit_purpose",
+      "labelKey": "activity.field.visit_purpose",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "in_at",
+      "labelKey": "activity.field.in_at",
+      "required": false,
+      "system": false,
+      "type": "datetime"
+    },
+    {
+      "aliases": [],
+      "key": "out_at",
+      "labelKey": "activity.field.out_at",
+      "required": false,
+      "system": false,
+      "type": "datetime"
+    },
+    {
+      "aliases": [],
+      "key": "support_staff",
+      "labelKey": "activity.field.support_staff",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "stay_minutes",
+      "labelKey": "activity.field.stay_minutes",
+      "required": false,
+      "system": false,
+      "type": "integer"
+    },
+    {
+      "aliases": [],
+      "key": "distance",
+      "labelKey": "activity.field.distance",
+      "precision": 17,
+      "required": false,
+      "scale": 2,
+      "system": false,
+      "type": "decimal"
+    },
+    {
+      "aliases": [],
+      "key": "go_with_semi",
+      "labelKey": "activity.field.go_with_semi",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "go_with_final",
+      "labelKey": "activity.field.go_with_final",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "semi_comment",
+      "labelKey": "activity.field.semi_comment",
+      "maxLength": 4000,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "final_comment",
+      "labelKey": "activity.field.final_comment",
+      "maxLength": 4000,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "direct_visiting",
+      "labelKey": "activity.field.direct_visiting",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "direct_visiting_reason",
+      "labelKey": "activity.field.direct_visiting_reason",
+      "maxLength": 255,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "direct_get_off",
+      "labelKey": "activity.field.direct_get_off",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "direct_get_off_reason",
+      "labelKey": "activity.field.direct_get_off_reason",
+      "maxLength": 255,
       "required": false,
       "system": false,
       "type": "text"

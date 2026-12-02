@@ -1,0 +1,17 @@
+{
+  "key": "account_leaved_check_status",
+  "values": [
+    {
+      "active": true,
+      "code": "V01",
+      "labelKey": "account.code.leaved_check_status.V01",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "V02",
+      "labelKey": "account.code.leaved_check_status.V02",
+      "order": 1
+    }
+  ]
+}

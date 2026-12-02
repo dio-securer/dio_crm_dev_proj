@@ -7,7 +7,10 @@
         "activity_type",
         "subject",
         "lead",
-        "owner_name"
+        "owner_name",
+        "visit_purpose",
+        "planned_at",
+        "in_at"
       ],
       "filter": {
         "arg": {
