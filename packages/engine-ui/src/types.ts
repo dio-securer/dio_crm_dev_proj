@@ -6,7 +6,8 @@ import type { ApprovalRequestView, AvailableActions, DecisionKind } from './appr
 export type FieldValue = string | number | boolean | null;
 export interface RecordData { id: string; values: Record<string, FieldValue> }
 /** The engine API's screen model: the object's settings in one language and what the signed-in user may do. */
-export type EngineUiModel = UiModel & { access: { read: boolean; create: boolean } };
+/** `delete` (F11): absent means no delete button (an older server or a preview). */
+export type EngineUiModel = UiModel & { access: { read: boolean; create: boolean; edit?: boolean; delete?: boolean } };
 export type { UiField };
 
 export interface ListQuery { view?: string; limit?: number; offset?: number; ref?: { field: string; value: string }; search?: string }
@@ -34,6 +35,8 @@ export interface EngineClient {
   decide?(requestId: string, kind: DecisionKind, body: Record<string, string>): Promise<unknown>;
   create(object: string, values: Record<string, FieldValue>): Promise<RecordData>;
   update(object: string, id: string, values: Record<string, FieldValue>): Promise<RecordData>;
+  /** Optional (F11): a host without it shows no delete button. */
+  remove?(object: string, id: string): Promise<unknown>;
 }
 
 /** `rule` (F7): the admin rule that refused it. */
