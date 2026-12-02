@@ -1,7 +1,7 @@
 // Create and update of engine records (F2-4, F3-6): the write checks of the engine, then one transaction in which every
 // reference value is confirmed to point at a record the actor can see (the target's read grant, row access and company,
 // as a get would) before the row is written. On update only the reference fields that change are confirmed again.
-import { flowCreateBody, flowUpdateValues, matchesPredicate, readableValues, ruleErrors, rulesOf, ruleWriteRefusals, validateWrite, withOwnerDefault } from '@dio-crm/engine';
+import { flowCreateBody, flowUpdateValues, matchesPredicate, parentMismatches, readableValues, ruleErrors, rulesOf, ruleWriteRefusals, validateWrite, withOwnerDefault } from '@dio-crm/engine';
 import type { RecordError, RecordValue, RuntimeModel } from '@dio-crm/engine';
 import { StaleVersionError } from '../../database/crm-meta-published';
 import type { RecordTx, StoredRecord } from '../../database/crm-obj-store';
@@ -16,6 +16,11 @@ const ID = /^[1-9][0-9]{0,17}$/;
 function refuseByRules(model: RuntimeModel, objectKey: string, before: Record<string, unknown>, after: Record<string, unknown>, changed: string[]): void {
   const refused = ruleWriteRefusals(rulesOf(model, objectKey), before, after, changed);
   if (refused.length) throw new EngineApiError(400, 'RULE_REFUSED', ruleErrors(refused));
+}
+/** 400 INVALID_RECORD (PARENT_MISMATCH) when a linked choice (F10-2) is not under the value of the field above it. */
+function refuseUnlinked(model: RuntimeModel, objectKey: string, after: Record<string, unknown>, changed: string[]): void {
+  const errors = parentMismatches(model, objectKey, after, changed);
+  if (errors.length) throw new EngineApiError(400, 'INVALID_RECORD', errors);
 }
 const stale = (error: unknown): never => { throw error instanceof StaleVersionError ? new EngineApiError(503, 'PUBLISHED_METADATA_CHANGED') : error; };
 
@@ -47,6 +52,7 @@ export async function createRecord(records: EngineRecords, caller: Caller, objec
   const values = withOwnerDefault(rules, secure.actor, trimAccessValues(rules, checked.values));
   // F7: the admin rules; on create the values sent stand for "before" (a locked field cannot be given a value).
   refuseByRules(current.model, objectKey, values, values, Object.keys(values).filter(k => values[k] !== null));
+  refuseUnlinked(current.model, objectKey, values, Object.keys(values));
   // The new row must be one the actor can see: nobody creates rows for others or outside their access.
   if (!matchesPredicate(predicate, values)) throw new EngineApiError(403, 'ACCESS_DENIED');
   return transact(records, async tx => {
@@ -75,6 +81,7 @@ export async function updateRecord(records: EngineRecords, caller: Caller, objec
     const changed = Object.fromEntries(Object.entries(values).filter(([k, v]) => row.values[k] !== v));
     // F7: the admin rules against the locked row: read-only on the values before, required on the values after.
     refuseByRules(current.model, objectKey, row.values, { ...row.values, ...values }, Object.keys(changed));
+    refuseUnlinked(current.model, objectKey, { ...row.values, ...values }, Object.keys(changed));
     await confirmReferences(records, caller, current.model, objectKey, changed, tx);
     const updated = await tx.update(shape, scope, row, values);
     return { id: updated.id, values: readableValues(updated.values, access) };

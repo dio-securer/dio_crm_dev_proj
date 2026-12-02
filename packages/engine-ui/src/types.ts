@@ -1,13 +1,13 @@
 // Shapes the generic screens work with (F2-5). The screens know nothing about the network or the router: the host
 // application gives them an EngineClient (how to reach the engine API) and a navigate callback.
-import type { UiField, UiModel } from '@dio-crm/engine';
+import type { UiField, UiModel, UiOption } from '@dio-crm/engine';
 import type { ApprovalRequestView, AvailableActions, DecisionKind } from './approval-types';
 
 export type FieldValue = string | number | boolean | null;
 export interface RecordData { id: string; values: Record<string, FieldValue> }
 /** The engine API's screen model: the object's settings in one language and what the signed-in user may do. */
 export type EngineUiModel = UiModel & { access: { read: boolean; create: boolean } };
-export type { UiField };
+export type { UiField, UiOption };
 
 export interface ListQuery { view?: string; limit?: number; offset?: number; ref?: { field: string; value: string }; search?: string }
 /** Rows per value of one enum field (F3-4), under the same view and search as the list. */

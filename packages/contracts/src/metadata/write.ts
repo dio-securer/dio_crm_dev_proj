@@ -45,6 +45,22 @@ function actionFiles(dir: string, value: { entity: string; actions: unknown[] })
   return out;
 }
 
+/** codes/<group>.json when it fits; otherwise codes/<group>/01.json, ... each a whole group with part of the values (F10-2). */
+function codeFiles(group: { key: string; values: unknown[] }): MetadataFile[] {
+  const dir = `${ROOT}codes/${name(group.key)}`, whole = canonicalJson(group);
+  if (lineCount(whole) <= MAX_FILE_LINES && byteCount(whole) <= MAX_FILE_BYTES) return [{ path: `${dir}.json`, content: whole }];
+  const out: MetadataFile[] = [];
+  let current: unknown[] = [];
+  const flush = () => { if (current.length) out.push({ path: `${dir}/${chunkName(out.length + 1)}`, content: canonicalJson({ ...group, values: current }) }); current = []; };
+  for (const v of group.values) {
+    const next = canonicalJson({ ...group, values: [...current, v] });
+    if (current.length && (lineCount(next) > CHUNK_LINES || byteCount(next) > CHUNK_BYTES)) flush();
+    current.push(v);
+  }
+  flush();
+  return out;
+}
+
 export function filesFromBundle(input: MetadataBundle | MetadataBundleInput): MetadataFile[] {
   const bundle = metadataBundleSchema.parse(input);
   const files: MetadataFile[] = [];
@@ -53,7 +69,7 @@ export function filesFromBundle(input: MetadataBundle | MetadataBundleInput): Me
   if (bundle.features) put('features.json', bundle.features);
   if (bundle.notifications) put('notifications.json', bundle.notifications);
   if (bundle.deprecations.length) put('deprecations.json', { items: bundle.deprecations });
-  for (const g of bundle.codes?.groups ?? []) put(`codes/${name(g.key)}.json`, g);
+  for (const g of bundle.codes?.groups ?? []) files.push(...codeFiles(g));
   if (bundle.terms?.terms.length) put('terms/semantic.json', { terms: bundle.terms.terms });
   const byFile = new Map<string, Record<string, string>>();
   for (const t of bundle.terms?.translations ?? []) {

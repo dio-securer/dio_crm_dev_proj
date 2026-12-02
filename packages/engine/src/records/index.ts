@@ -2,6 +2,7 @@
 export { validateWrite, readOnlyFields, withOwnerDefault } from './validate';
 export { checkValue } from './values';
 export { normalizeFormat, inRange } from './formats';
+export { parentMismatches } from './parents';
 export { MANAGED_FIELDS, TEXT_DEFAULT_MAX, CODE_MAX, DECIMAL_DEFAULT } from './types';
 export type { RecordValue, RecordError, RecordErrorCode, WriteCheck, WriteMode } from './types';
 export { engineAction, actionFeatureOn, selfFieldsRead, fromInput, checkActionInputs, conditionHolds, sourceValue, stepValues } from './actions';

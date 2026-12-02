@@ -46,6 +46,8 @@ export const fieldDefSchema = z.object({
   precision: z.number().int().min(1).max(38).optional(),
   scale: z.number().int().min(0).max(18).optional(),
   enumCodeGroup: key.optional(),
+  /** F10-2: the enum field above this one; its choices are the children (`parent`) of that field's value. */
+  dependsOn: key.optional(),
   referenceObject: lowerSnake.optional(),
   format: z.enum(FIELD_FORMATS).optional(),
   min: z.number().finite().optional(),

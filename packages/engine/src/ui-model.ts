@@ -6,7 +6,8 @@ import type { FieldDef, FieldFormat, ObjectBundle } from '@dio-crm/contracts/met
 import type { RuntimeModel } from './model';
 import { readOnlyFields } from './records/validate';
 
-export interface UiOption { code: string; label: string }
+/** `parent` (F10-2): the code of the field above this option belongs under. */
+export interface UiOption { code: string; label: string; parent?: string }
 export interface UiField {
   key: string; type: string; label: string; required: boolean; system: boolean;
   /** The API refuses to write this field (a system field, or read-only on some screen). */
@@ -14,6 +15,8 @@ export interface UiField {
   maxLength?: number; precision?: number; scale?: number; options?: UiOption[]; referenceObject?: string;
   /** F10-1: the input format of a text field and the range of a number field, checked again by the server. */
   format?: FieldFormat; min?: number; max?: number;
+  /** F10-2: the enum field above; only options whose `parent` is its value are offered. */
+  dependsOn?: string;
 }
 export interface UiScreenField { key: string; sectionId: string; label: string; visible: boolean; required: boolean; readOnly: boolean; order: number }
 export interface UiScreen {
@@ -58,7 +61,8 @@ function uiField(model: RuntimeModel, f: FieldDef, text: (key: string) => string
   if (f.format !== undefined) out.format = f.format;
   if (f.min !== undefined) out.min = f.min;
   if (f.max !== undefined) out.max = f.max;
-  if (f.type === 'enum' && f.enumCodeGroup) out.options = model.codeValues(f.enumCodeGroup).filter(c => c.active).map(c => ({ code: c.code, label: text(c.labelKey) }));
+  if (f.dependsOn !== undefined) out.dependsOn = f.dependsOn;
+  if (f.type === 'enum' && f.enumCodeGroup) out.options = model.codeValues(f.enumCodeGroup).filter(c => c.active).map(c => ({ code: c.code, label: text(c.labelKey), ...(c.parent !== undefined ? { parent: c.parent } : {}) }));
   return out;
 }
 

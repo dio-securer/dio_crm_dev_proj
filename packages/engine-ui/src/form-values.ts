@@ -1,6 +1,6 @@
 // Form state of the generic form: every input holds text (or a boolean for a checkbox); values become API values only
 // when the form is sent. The form sends what the user changed and nothing else; the server decides what is valid.
-import type { EngineUiModel, FieldValue, Failure, RecordData, UiField } from './types';
+import type { EngineUiModel, FieldValue, Failure, RecordData, UiField, UiOption } from './types';
 import type { FormMode, PlacedTab } from './layout';
 import { errorText, fieldOf } from './text';
 import { ruleMessages } from './rules';
@@ -77,4 +77,20 @@ export function mapErrors(model: EngineUiModel, tabs: readonly PlacedTab[], fail
     else out.form.push(e.field === undefined ? message : `${fieldOf(model, e.field)?.label ?? e.field}: ${message}`);
   }
   return out;
+}
+
+/** F10-2: the options of a linked field under the value above it (all options when the field is not linked). */
+export function linkedOptions(field: UiField, above: InputValue | undefined): UiOption[] {
+  const options = field.options ?? [];
+  return field.dependsOn ? options.filter(o => above !== undefined && above !== '' && o.parent === String(above)) : options;
+}
+
+/** F10-2: sets one input and empties every linked field below it (and below those), since their choices no longer fit. */
+export function setLinked(fields: readonly UiField[], state: FormState, key: string, value: InputValue): FormState {
+  const next: FormState = { ...state, [key]: value };
+  const clear = (above: string, seen: Set<string>) => {
+    for (const f of fields) if (f.dependsOn === above && !seen.has(f.key)) { seen.add(f.key); next[f.key] = ''; clear(f.key, seen); }
+  };
+  if (state[key] !== value) clear(key, new Set([key]));
+  return next;
 }

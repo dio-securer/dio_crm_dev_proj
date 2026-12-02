@@ -4,6 +4,7 @@ import { Context, at, checkCondition, checkFeatureAndPermission, checkLabel, che
 import { ActionValueSource, DECIMAL_DEFAULT, EngineAction, ObjectBundle, RANGE_TYPES, TEXT_TYPES } from './schemas';
 import { checkAccess } from './check-access';
 import { KIND_LABELS } from './messages';
+import { checkDependsOn } from './check-links';
 
 /** A create screen is one whose screenKey is `create` or starts with `create_` / `create-`. */
 export const isCreateScreen = (screenKey: string) => /^create($|[_-])/.test(screenKey);
@@ -43,6 +44,8 @@ function checkDataFields(ctx: Context, ob: ObjectBundle, base: string) {
       if (!f.enumCodeGroup) ctx.add('R10_ENUM_NEEDS_GROUP', p, { field: f.key });
       else if (!(ctx.bundle.codes?.groups ?? []).some(g => g.key === f.enumCodeGroup)) ctx.add('R05_UNKNOWN_CODE_GROUP', `${p}/enumCodeGroup`, { group: f.enumCodeGroup });
     }
+    option('dependsOn', f.type === 'enum');
+    if (f.dependsOn !== undefined && f.type === 'enum') checkDependsOn(ctx, f, byKey.get(f.dependsOn), p);
     if (f.type === 'reference') {
       if (!f.referenceObject) ctx.add('R10_REFERENCE_NEEDS_OBJECT', p, { field: f.key });
       else if (!ctx.objects.has(f.referenceObject)) ctx.add('R06_UNKNOWN_REFERENCE_OBJECT', `${p}/referenceObject`, { entity: f.referenceObject });

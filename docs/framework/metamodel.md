@@ -97,6 +97,8 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 
 F10-1: 글자 필드에는 입력 형식 `format`(email, phone, url, bizno, zip, user)을, 정수·소수 필드에는 범위 `min`·`max` 를 둘 수 있다. 다른 형에 두면 R10_OPTION_NOT_ALLOWED, `min` 이 `max` 보다 크면 R10_RANGE_ORDER 다. 엔진은 저장할 때 이 형식과 범위를 검사한다(BAD_FORMAT, OUT_OF_RANGE).
 
+F10-2: 코드 묶음은 위 묶음 `parentGroup` 을 가질 수 있다. 그러면 모든 값에 위 묶음의 코드 `parent` 가 있어야 하고, 위아래 연결이 돌면 안 된다. 선택형 필드의 `dependsOn` 은 같은 개체의 다른 선택형 필드이고, 그 필드의 코드 묶음이 이 필드 코드 묶음의 `parentGroup` 이어야 한다. 어기면 C10_PARENT 다. 엔진은 저장할 때 아래 값의 `parent` 가 위 값과 다르면 PARENT_MISMATCH 로 거절한다. 한 파일에 들어가지 않는 코드 묶음은 `codes/<묶음>/01.json, 02.json …` 으로 나눈다(각 파일은 값 일부를 가진 같은 묶음).
+
 ## 검사 함수
 
 | 함수 | 하는 일 |
@@ -131,6 +133,7 @@ F10-1: 글자 필드에는 입력 형식 `format`(email, phone, url, bizno, zip,
 | `B03_APPROVAL_UNSUPPORTED` | error | `validateBundle` | 결재 설정의 "{field}" 값 "{value}" 은(는) 아직 쓸 수 없습니다. 단계는 SEQUENTIAL, 결재자는 ORG_HEAD 하나(requester 또는 next), 기한 0, 대결재자 없음만 됩니다. |
 | `B04_APPROVAL_PRIORITY_TIE` | error | `validateBundle` | 동작 "{action}" 에 붙은 결재 정책 "{policy}" 와 "{other}" 의 우선순위가 같습니다. 어느 것이 이길지 정해지도록 priority 를 다르게 적으세요. |
 | `B05_APPROVAL_FIRST_STEP` | error | `validateBundle` | 결재선 "{route}" 의 첫 단계 결재자는 requester(기안자 조직의 조직장)여야 하고, 둘째 단계부터는 next 여야 합니다. |
+| `C10_PARENT` | error | `validateBundle` | 연결 선택 "{name}" 이(가) 맞지 않습니다: {detail}. |
 | `D01_REMOVED_WITHOUT_DEPRECATION` | error | `diffBundles` | {kind} "{key}" 이(가) 폐기 예정 표시 없이 사라졌습니다. |
 | `D02_RENAMED_WITHOUT_ALIAS` | error | `diffBundles` | {kind} "{key}" 의 이름이 "{to}" 로 바뀐 것 같지만 옛 이름(alias)이 없습니다. |
 | `D03_TYPE_CHANGED` | error | `diffBundles` | 필드 "{key}" 의 형식이 {from} 에서 {to} 로 바뀌었습니다. 허용된 넓힘이 아닙니다. |

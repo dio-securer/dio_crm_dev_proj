@@ -21,6 +21,7 @@ export function bundleFromFiles(files: MetadataFile[]): LoadResult {
   const objects = new Map<string, ObjectParts>();
   const raw: Record<string, any> = { schemaVersion: 1, objects: [], deprecations: [], overlays: [], orgCharts: [] };
   const codeGroups: any[] = [], translations: any[] = [];
+  const codeChunks = new Map<string, Map<number, any>>();
   const misplaced = (path: string, detail: string) => issues.push(issue('F02_MISPLACED_FILE', path, { detail }));
   const parse = <T extends z.ZodTypeAny>(schema: T, value: unknown, path: string): z.infer<T> | undefined => {
     const r = schema.safeParse(value);
@@ -45,6 +46,11 @@ export function bundleFromFiles(files: MetadataFile[]): LoadResult {
     else if (depth === 2 && parts[0] === 'codes') {
       const group = parse(codeGroupFileSchema, value, path);
       if (group && group.key !== stem) misplaced(path, DETAILS.nameMismatch); else if (group) codeGroups.push(group);
+    } else if (depth === 3 && parts[0] === 'codes' && CHUNK_PATTERN.test(name)) {
+      // F10-2: a code group too large for one file is codes/<group>/01.json, 02.json, ... each a group with part of the values.
+      const group = parse(codeGroupFileSchema, value, path);
+      if (group && group.key !== parts[1]) misplaced(path, DETAILS.nameMismatch);
+      else if (group) { const m = codeChunks.get(group.key) ?? new Map(); m.set(Number(stem), group); codeChunks.set(group.key, m); }
     } else if (depth === 2 && parts[0] === 'terms' && name === 'semantic.json') raw.semanticTerms = parse(semanticFileSchema, value, path)?.terms;
     else if (depth === 3 && parts[0] === 'terms') {
       const map = parse(translationFileSchema, value, path);
@@ -101,6 +107,12 @@ export function bundleFromFiles(files: MetadataFile[]): LoadResult {
       }
     }
     raw.objects.push({ object: { ...p.object, fields }, screens: p.screens, ...p.rest });
+  }
+  for (const [key, m] of [...codeChunks].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+    const order = [...m.keys()].sort((a, b) => a - b), chunks = order.map(n => m.get(n));
+    if (codeGroups.some(g => g.key === key)) misplaced(`${ROOT}codes/${key}`, DETAILS.codesTwice);
+    else if (order.some((n, i) => n !== i + 1) || chunks.some(c => c.parentGroup !== chunks[0].parentGroup)) misplaced(`${ROOT}codes/${key}`, DETAILS.codeChunkGap);
+    else codeGroups.push({ ...chunks[0], values: chunks.flatMap(c => c.values) });
   }
   if (codeGroups.length) raw.codes = { groups: codeGroups };
   if (translations.length || raw.semanticTerms) raw.terms = { terms: raw.semanticTerms ?? [], translations };

@@ -1,0 +1,279 @@
+{
+  "key": "region_sigungu",
+  "parentGroup": "region_sido",
+  "values": [
+    {
+      "active": true,
+      "code": "11110",
+      "labelKey": "region.sigungu.11110",
+      "order": 0,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11140",
+      "labelKey": "region.sigungu.11140",
+      "order": 1,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11170",
+      "labelKey": "region.sigungu.11170",
+      "order": 2,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11200",
+      "labelKey": "region.sigungu.11200",
+      "order": 3,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11215",
+      "labelKey": "region.sigungu.11215",
+      "order": 4,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11230",
+      "labelKey": "region.sigungu.11230",
+      "order": 5,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11260",
+      "labelKey": "region.sigungu.11260",
+      "order": 6,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11290",
+      "labelKey": "region.sigungu.11290",
+      "order": 7,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11305",
+      "labelKey": "region.sigungu.11305",
+      "order": 8,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11320",
+      "labelKey": "region.sigungu.11320",
+      "order": 9,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11350",
+      "labelKey": "region.sigungu.11350",
+      "order": 10,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11380",
+      "labelKey": "region.sigungu.11380",
+      "order": 11,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11410",
+      "labelKey": "region.sigungu.11410",
+      "order": 12,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11440",
+      "labelKey": "region.sigungu.11440",
+      "order": 13,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11470",
+      "labelKey": "region.sigungu.11470",
+      "order": 14,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11500",
+      "labelKey": "region.sigungu.11500",
+      "order": 15,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11530",
+      "labelKey": "region.sigungu.11530",
+      "order": 16,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11545",
+      "labelKey": "region.sigungu.11545",
+      "order": 17,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11560",
+      "labelKey": "region.sigungu.11560",
+      "order": 18,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11590",
+      "labelKey": "region.sigungu.11590",
+      "order": 19,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11620",
+      "labelKey": "region.sigungu.11620",
+      "order": 20,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11650",
+      "labelKey": "region.sigungu.11650",
+      "order": 21,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11680",
+      "labelKey": "region.sigungu.11680",
+      "order": 22,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11710",
+      "labelKey": "region.sigungu.11710",
+      "order": 23,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "11740",
+      "labelKey": "region.sigungu.11740",
+      "order": 24,
+      "parent": "11"
+    },
+    {
+      "active": true,
+      "code": "26110",
+      "labelKey": "region.sigungu.26110",
+      "order": 25,
+      "parent": "26"
+    },
+    {
+      "active": true,
+      "code": "26140",
+      "labelKey": "region.sigungu.26140",
+      "order": 26,
+      "parent": "26"
+    },
+    {
+      "active": true,
+      "code": "26170",
+      "labelKey": "region.sigungu.26170",
+      "order": 27,
+      "parent": "26"
+    },
+    {
+      "active": true,
+      "code": "26200",
+      "labelKey": "region.sigungu.26200",
+      "order": 28,
+      "parent": "26"
+    },
+    {
+      "active": true,
+      "code": "26230",
+      "labelKey": "region.sigungu.26230",
+      "order": 29,
+      "parent": "26"
+    },
+    {
+      "active": true,
+      "code": "26260",
+      "labelKey": "region.sigungu.26260",
+      "order": 30,
+      "parent": "26"
+    },
+    {
+      "active": true,
+      "code": "26290",
+      "labelKey": "region.sigungu.26290",
+      "order": 31,
+      "parent": "26"
+    },
+    {
+      "active": true,
+      "code": "26320",
+      "labelKey": "region.sigungu.26320",
+      "order": 32,
+      "parent": "26"
+    },
+    {
+      "active": true,
+      "code": "26350",
+      "labelKey": "region.sigungu.26350",
+      "order": 33,
+      "parent": "26"
+    },
+    {
+      "active": true,
+      "code": "26380",
+      "labelKey": "region.sigungu.26380",
+      "order": 34,
+      "parent": "26"
+    },
+    {
+      "active": true,
+      "code": "26410",
+      "labelKey": "region.sigungu.26410",
+      "order": 35,
+      "parent": "26"
+    },
+    {
+      "active": true,
+      "code": "26440",
+      "labelKey": "region.sigungu.26440",
+      "order": 36,
+      "parent": "26"
+    },
+    {
+      "active": true,
+      "code": "26470",
+      "labelKey": "region.sigungu.26470",
+      "order": 37,
+      "parent": "26"
+    },
+    {
+      "active": true,
+      "code": "26500",
+      "labelKey": "region.sigungu.26500",
+      "order": 38,
+      "parent": "26"
+    }
+  ]
+}

@@ -7,6 +7,8 @@ export type RecordErrorCode =
   | 'NOT_PERMITTED' | 'REQUIRED' | 'TYPE' | 'TOO_LONG' | 'OUT_OF_RANGE' | 'BAD_ENUM'
   /** A text that does not match the field's input format (F10-1). */
   | 'BAD_FORMAT'
+  /** A linked choice that is not a child of the value of the field above it (F10-2). */
+  | 'PARENT_MISMATCH'
   /** A reference value that points at no record the actor can see (F3-6). */
   | 'NOT_FOUND'
   /** The state field of an active workflow, written directly instead of through a transition's action (F4-2). */

@@ -71,6 +71,7 @@
   "engine.error.OBJECT_NOT_FOUND": "This screen does not exist.",
   "engine.error.OBJECT_TABLE_UNAVAILABLE": "This screen is temporarily unavailable. Try again later.",
   "engine.error.OUT_OF_RANGE": "The number is out of range.",
+  "engine.error.PARENT_MISMATCH": "This value does not belong under the value chosen above it.",
   "engine.error.PUBLISHED_METADATA_CHANGED": "The settings were just changed. Try again.",
   "engine.error.READ_ONLY_FIELD": "This field cannot be changed.",
   "engine.error.RECORD_NOT_FOUND": "The record was not found.",
