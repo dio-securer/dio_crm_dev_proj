@@ -16,10 +16,10 @@ import { columnsOf, viewOf } from './layout';
 import { saveRecord } from './save';
 import { DuplicateNote } from './OwnerChange';
 import { StageBar } from './StageBar';
+import { DisplayOptions, TEXT, errorText, failureOf, textOf } from './text';
+import { Loaded, useLoad } from './use-load';
 
 type Notice = { id: string; duplicates: { key: string[]; count: number }[] };
-import { DisplayOptions, TEXT, errorText, textOf } from './text';
-import { Loaded, useLoad } from './use-load';
 
 export interface EngineObjectPageProps { client: EngineClient; objectKey: string; locale: string; route: EngineRoute; navigate: Navigate; display?: DisplayOptions }
 /** How many related rows a detail screen asks for per relation. */
@@ -101,10 +101,16 @@ function DetailScreen({ client, model, locale, id, navigate, display, notice }: 
   // F10-4: the current stage's key fields are saved like the form; the record and its actions are read again after.
   const save = async (values: Record<string, FieldValue>) => { const r = await saveRecord(client, model, 'edit', values, id); if (r.ok) refresh(); return r; };
   const findUsers = useCallback((text: string) => client.users!(text).then(r => r.items), [client]);
+  const [deleteError, setDeleteError] = useState<string>();
+  // F11: shown only when the host can delete and the server says this user may; a refusal (e.g. still referenced) stays on the record.
+  const onDelete = client.remove && model.access.delete ? async () => {
+    try { await client.remove!(model.object.key, id); navigate({ mode: 'list' }); }
+    catch (error) { setDeleteError(errorText(model, failureOf(error).code)); }
+  } : undefined;
   return (
     <Pending loaded={record} model={model}>
       {() => record.state === 'ready' && (
-        <DetailView model={model} record={record.data} navigate={navigate} display={display} editable={!locked}
+        <DetailView model={model} record={record.data} navigate={navigate} display={display} editable={!locked} onDelete={onDelete} deleteError={deleteError}
           top={model.stages && <StageBar key={stamp} model={model} record={record.data} display={display} editable={!locked} save={save} findUsers={client.users ? findUsers : undefined} />}>
           {notice?.id === record.data.id && <DuplicateNote model={model} duplicates={notice.duplicates} />}
           {model.related.map(r => <RelatedLoader key={`${r.object}.${r.field}`} client={client} locale={locale} parentId={record.data.id} related={r} navigate={navigate} display={display} />)}

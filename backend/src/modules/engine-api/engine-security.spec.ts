@@ -86,7 +86,7 @@ describe('object and field permissions through the API', () => {
     expect((await api.get(readOnly, 'lead', r.id)).values.hospital_name).toBe('H1');
     await expect(api.update(readOnly, 'lead', r.id, { hospital_name: 'X' })).rejects.toMatchObject({ status: 403 });
     await expect(api.create(readOnly, 'lead', LEAD)).rejects.toMatchObject({ status: 403 });
-    expect((await api.ui(readOnly, 'lead', 'en-US')).access).toEqual({ read: true, create: false, ownerChange: false });
+    expect((await api.ui(readOnly, 'lead', 'en-US')).access).toMatchObject({ read: true, create: false, ownerChange: false });
   });
 
   it('a hidden status: a view filtering on it is refused and left out of the UI, and create does not name it', async () => {

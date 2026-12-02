@@ -7,6 +7,7 @@ import type { RecordChange } from '../../database/crm-record-changes';
 import { availableEngineActions, runEngineAction } from './engine-actions';
 import { readHistory } from './engine-history';
 import { createRecord, updateRecord } from './engine-writes';
+import { deleteRecord } from './engine-delete';
 import { accessPredicate, buildUiModel, canAction, canObject, fieldAccessOf, isUiLocale, matchesPredicate, readableValues, uiForActor, secureActor, viewReadable } from '@dio-crm/engine';
 import type { Actor, FieldAccessOf, ObjectAction, RecordError, RecordValue, RuntimeModel, AccessPredicate, UiModel } from '@dio-crm/engine';
 import { PublishedCheck } from '../../database/crm-meta-published';
@@ -53,7 +54,7 @@ function idOf(raw: string): number {
 
 /** The settings of one object for the screens (F2-5), with what this actor may do. No rows and no access rules. */
 /** `ownerChange` (F10-5): may change the owner of many records (`<object>.owner.change`). */
-export interface UiAnswer extends UiModel { versionId: number; access: { read: boolean; create: boolean; ownerChange: boolean } }
+export interface UiAnswer extends UiModel { versionId: number; access: { read: boolean; create: boolean; edit: boolean; delete: boolean; ownerChange: boolean } }
 export const REF_PREFIX = 'ref.';
 
 export function pageOf(query: { limit?: unknown; offset?: unknown }, defaultLimit = PAGE_DEFAULT): Page {
@@ -188,7 +189,7 @@ export class EngineRecords {
     const open = accessPredicate(current.model.rowAccess(objectKey), caller.actor).kind !== 'none';
     const may = (a: ObjectAction) => open && (!grants || canObject(grants, key, a));
     const changeOwner = `${key}.owner.change`, ownerChange = may('edit') && (grants ? canAction(grants, changeOwner) : caller.actor.permissions.includes(changeOwner));
-    return { ...ui, versionId: current.versionId, access: { read: may('read'), create: may('read') && may('create'), ownerChange } };
+    return { ...ui, versionId: current.versionId, access: { read: may('read'), create: may('read') && may('create'), edit: may('read') && may('edit'), delete: may('read') && may('delete'), ownerChange } };
   }
 
   async get(caller: Caller, objectKey: string, rawId: string): Promise<StoredRecord> {
@@ -220,5 +221,10 @@ export class EngineRecords {
 
   async update(caller: Caller, objectKey: string, rawId: string, body: unknown): Promise<StoredRecord> {
     return updateRecord(this, caller, objectKey, idOf(rawId), body);
+  }
+
+  /** F11: deletes a record the caller may delete; refused (409) while any row still points at it. */
+  async remove(caller: Caller, objectKey: string, rawId: string): Promise<{ id: string; deleted: true }> {
+    return deleteRecord(this, caller, objectKey, idOf(rawId));
   }
 }

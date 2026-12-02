@@ -1,6 +1,9 @@
 {
   "engine.action.back": "Back to list",
   "engine.action.cancel": "Cancel",
+  "engine.action.delete": "Delete",
+  "engine.action.deleteConfirm": "Delete this record? This cannot be undone.",
+  "engine.action.deleteYes": "Delete",
   "engine.action.done": "Done.",
   "engine.action.edit": "Edit",
   "engine.action.new": "New",
@@ -87,6 +90,7 @@
   "engine.error.PUBLISHED_METADATA_CHANGED": "The settings were just changed. Try again.",
   "engine.error.READ_ONLY_FIELD": "This field cannot be changed.",
   "engine.error.RECORD_NOT_FOUND": "The record was not found.",
+  "engine.error.RECORD_REFERENCED": "Other records still point at this record, so it cannot be deleted. Remove those links first.",
   "engine.error.REQUIRED": "This field is required.",
   "engine.error.RULE_ACTION_OFF": "A rule set by your administrator turns this action off for this record.",
   "engine.error.RULE_READ_ONLY": "A rule locks this field now.",

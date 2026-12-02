@@ -1,6 +1,9 @@
 {
   "engine.action.back": "목록으로",
   "engine.action.cancel": "취소",
+  "engine.action.delete": "삭제",
+  "engine.action.deleteConfirm": "이 레코드를 삭제할까요? 되돌릴 수 없습니다.",
+  "engine.action.deleteYes": "삭제",
   "engine.action.done": "완료했습니다.",
   "engine.action.edit": "수정",
   "engine.action.new": "새로 만들기",
@@ -87,6 +90,7 @@
   "engine.error.PUBLISHED_METADATA_CHANGED": "설정이 방금 바뀌었습니다. 다시 해 주세요.",
   "engine.error.READ_ONLY_FIELD": "바꿀 수 없는 필드입니다.",
   "engine.error.RECORD_NOT_FOUND": "항목을 찾을 수 없습니다.",
+  "engine.error.RECORD_REFERENCED": "다른 레코드가 이 레코드를 참조하고 있어 삭제할 수 없습니다. 연결된 레코드를 먼저 정리하세요.",
   "engine.error.REQUIRED": "꼭 입력해야 합니다.",
   "engine.error.RULE_ACTION_OFF": "관리자가 정한 규칙 때문에 이 기록에서는 이 동작을 쓸 수 없습니다.",
   "engine.error.RULE_READ_ONLY": "규칙에 따라 지금은 이 필드를 고칠 수 없습니다.",

@@ -35,7 +35,8 @@ test('a branch head sees the branch, a division head the division, a region head
 
 test('the hierarchy never crosses companies, and a token cannot bring its own subtree or grants', () => {
   assert.deepEqual(seen('v-reg-cap-head', ['BRANCH_MANAGER'], 7), ['v-reg-cap-head']);
-  const forged = e.secureActor({ userId: 'v-sales-gangnam-1', permissions: [], roles: ['SALES_REP'], subtreeIds: ['v-sales-jongno-1'],
+  // GUEST holds no grant at all, so a grant the token brings would be the only way to delete (REQ-4 gave SALES_REP delete).
+  const forged = e.secureActor({ userId: 'v-sales-gangnam-1', permissions: [], roles: ['GUEST'], subtreeIds: ['v-sales-jongno-1'],
     grants: { sets: [{ key: 'x', objects: { lead: { delete: true } } }] } }, model.bundle, -1);
   assert.deepEqual(forged.subtreeIds, []);
   assert.equal(e.canObject(forged.grants, 'lead', 'delete'), false);
@@ -50,7 +51,8 @@ test('members and unit rules are not widened by the org chart', () => {
 
 test('profiles: a role gets its sets; a role no profile names gets nothing (closed by default)', () => {
   assert.equal(e.canObject(actor('u', ['SALES_REP']).grants, 'lead', 'create'), true);
-  assert.equal(e.canObject(actor('u', ['SALES_REP']).grants, 'lead', 'delete'), false);
+  // REQ-4: a salesperson may delete (inside row access: own records only).
+  assert.equal(e.canObject(actor('u', ['SALES_REP']).grants, 'lead', 'delete'), true);
   assert.equal(e.canObject(actor('u', ['BRANCH_MANAGER']).grants, 'lead', 'delete'), true);
   assert.equal(e.canObject(actor('u', ['GUEST']).grants, 'lead', 'read'), false);
   assert.equal(e.canObject(actor('u', []).grants, 'lead', 'read'), false);

@@ -18,7 +18,9 @@ export type RecordErrorCode =
   /** An admin rule (F7) refused the write (a required or read-only effect) or turned the action off; `rule` names it. */
   | 'RULE_REQUIRED' | 'RULE_READ_ONLY' | 'RULE_ACTION_OFF'
   /** A hidden (deprecated) field was given a value (F8). */
-  | 'FIELD_RETIRED';
+  | 'FIELD_RETIRED'
+  /** A delete refused because a row still points at the record (F11); `field` is `<child object>.<reference field>`. */
+  | 'REFERENCED';
 /** `record` (F10-5): the record a many-record change stopped at. */
 export interface RecordError { code: RecordErrorCode; field?: string; rule?: string; record?: string }
 

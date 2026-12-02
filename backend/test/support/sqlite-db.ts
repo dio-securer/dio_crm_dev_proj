@@ -73,7 +73,9 @@ export function sqliteDb() {
       .replace('OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY', 'LIMIT @limit OFFSET @offset');
     const out = /^(INSERT INTO \[\w+\] \([^)]*\)) OUTPUT INSERTED\.\[id\] (VALUES \(.*\))$/.exec(sql);
     if (out) sql = `${out[1]} ${out[2]} RETURNING [id]`;
-    if (!/^(SELECT|INSERT|UPDATE) /.test(sql)) throw new Error(`fake: unknown statement ${text.slice(0, 60)}`);
+    // F11: one-row probe and delete of a record table.
+    if (sql.startsWith('SELECT TOP 1 ')) sql = `${sql.replace('SELECT TOP 1 ', 'SELECT ')} LIMIT 1`;
+    if (!/^(SELECT|INSERT|UPDATE|DELETE) /.test(sql)) throw new Error(`fake: unknown statement ${text.slice(0, 60)}`);
     const st = db.prepare(sql);
     if (/^SELECT|RETURNING/.test(sql)) return { recordset: (st.all(bind(sql, params)) as Row[]).map(r => ({ ...r })) };
     st.run(bind(sql, params));

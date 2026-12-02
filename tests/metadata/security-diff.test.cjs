@@ -41,8 +41,12 @@ test('D08: adding the role ANYONE to the sales profile is caught', () => {
 });
 
 test('D08: a new grant, a new set on a profile, and a removed restriction are caught', () => {
-  assert.deepEqual(codes(edit(b => { b.permissionSets.find(s => s.key === 'lead_sales').objects.lead.delete = true; })), ['D08_GRANT_WIDENED profiles/roles[SALES_REP]']);
-  assert.deepEqual(codes(edit(b => { profile(b, 'sales').permissionSets.push('lead_manager'); })), ['D08_GRANT_WIDENED profiles/roles[SALES_REP]']);
+  // A grant the salesperson does not hold yet: start from a copy without the lead delete grant, then give it back.
+  const without = edit(b => { delete b.permissionSets.find(s => s.key === 'lead_sales').objects.lead.delete; });
+  const given = structuredClone(without); given.permissionSets.find(s => s.key === 'lead_sales').objects.lead.delete = true;
+  assert.deepEqual(m.diffBundles(without, given).map(i => `${i.code} ${i.path}`), ['D08_GRANT_WIDENED profiles/roles[SALES_REP]']);
+  const managerSet = structuredClone(without); profile(managerSet, 'sales').permissionSets.push('lead_manager');
+  assert.deepEqual(m.diffBundles(without, managerSet).map(i => `${i.code} ${i.path}`), ['D08_GRANT_WIDENED profiles/roles[SALES_REP]']);
   const restricted = edit(b => { b.permissionSets.push({ key: 'no_edit', name: 'n', objects: { lead: { edit: true } }, fields: {} }); profile(b, 'sales').restrictions.push('no_edit'); });
   assert.deepEqual(m.diffBundles(restricted, base).map(i => i.code), ['D08_GRANT_WIDENED']);
 });

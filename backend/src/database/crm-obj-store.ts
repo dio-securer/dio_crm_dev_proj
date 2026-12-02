@@ -8,7 +8,7 @@ import { ObjectShape, columnFor } from './crm-obj-names';
 import { RecordChange, readChanges, writeChanges } from './crm-record-changes';
 import { ApprovalTx, approvalTx } from './crm-approvals';
 import { NotificationTx, notificationTx } from './crm-engine-notifications';
-import { ListQuery, Page, RecordScope, Statement, countStatement, getStatement, insertStatement, listStatement, updateStatement } from './crm-obj-sql';
+import { ListQuery, Page, RecordScope, Statement, countStatement, deleteStatement, getStatement, insertStatement, listStatement, referencedStatement, updateStatement } from './crm-obj-sql';
 
 export interface StoredRecord { id: string; values: Record<string, RecordValue> }
 const run = (query: MetaQuery, s: Statement) => query(s.text, s.params);
@@ -36,6 +36,10 @@ export interface RecordTx {
   getForUpdate(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, id: number): Promise<StoredRecord | undefined>;
   insert(object: ObjectShape, scope: RecordScope, values: Record<string, RecordValue>): Promise<StoredRecord>;
   update(object: ObjectShape, scope: RecordScope, before: StoredRecord, values: Record<string, RecordValue>): Promise<StoredRecord>;
+  /** F11: whether any row of `object` in the company points at `id` through the reference `field`. */
+  referenced(object: ObjectShape, scope: RecordScope, field: string, id: number): Promise<boolean>;
+  /** F11: deletes the locked row `before`; the change log keeps every old value (new value empty). */
+  remove(object: ObjectShape, scope: RecordScope, before: StoredRecord): Promise<void>;
   /** Approval requests and steps (F5-2), on the same connection and in the same transaction. */
   approvals: ApprovalTx;
   /** In-app notifications (F5-2), written with the event they tell of. */
@@ -57,6 +61,15 @@ export function recordTx(query: MetaQuery, at: Date): RecordTx {
       const created = await reread(object, scope, id);
       await writeChanges(query, object, scope, id, undefined, created.values, at);
       return created;
+    },
+    async referenced(object, scope, field, id) {
+      return (await run(query, referencedStatement(object, scope, field, id))).recordset.length > 0;
+    },
+    async remove(object, scope, before) {
+      const id = Number(before.id);
+      await run(query, deleteStatement(object, scope, id));
+      const gone = Object.fromEntries(Object.keys(before.values).map(k => [k, null]));
+      await writeChanges(query, object, scope, id, before.values, gone, at);
     },
     async update(object, scope, before, values) {
       const id = Number(before.id);

@@ -36,6 +36,9 @@
 .engine-cell dd { margin: 0; min-height: 1.4em; overflow-wrap: anywhere; }
 .engine-required { color: var(--danger); }
 .engine-invalid input, .engine-invalid select { border-color: var(--danger); }
+.engine-danger { color: var(--danger); border-color: var(--danger); }
+.engine-confirm { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 12px; margin: 8px 0; border: 1px solid var(--danger); border-radius: 8px; background: var(--surface); }
+.engine-confirm p { margin: 0; flex: 1 1 100%; }
 .engine-error { color: var(--danger); font-size: .8rem; margin: 4px 0 0; }
 .engine-rule-hint { color: var(--text-muted); font-size: .8rem; margin: 4px 0 0; }
 .engine-banner { background: var(--danger-bg); border: 1px solid var(--danger); border-radius: var(--radius-sm); color: var(--danger); margin: 0 0 16px; padding: 10px 14px; }

@@ -43,26 +43,31 @@
       "objects": {
         "account": {
           "create": true,
+          "delete": true,
           "edit": true,
           "read": true
         },
         "activity": {
           "create": true,
+          "delete": true,
           "edit": true,
           "read": true
         },
         "contact": {
           "create": true,
+          "delete": true,
           "edit": true,
           "read": true
         },
         "lead": {
           "create": true,
+          "delete": true,
           "edit": true,
           "read": true
         },
         "opportunity": {
           "create": true,
+          "delete": true,
           "edit": true,
           "read": true
         }

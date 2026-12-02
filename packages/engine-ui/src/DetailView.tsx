@@ -15,6 +15,9 @@ export interface DetailViewProps {
   initialTab?: string;
   /** F5-5: false hides the edit button (a record locked by an open approval request). Default true. */
   editable?: boolean;
+  /** F11: given, a delete button asks once more, then calls it; `deleteError` is shown under the header. */
+  onDelete?: () => void;
+  deleteError?: string;
   /** Related lists, rendered under the fields. */
   children?: ReactNode;
   /** F10-4: shown above the tabs (the stage bar). */
@@ -24,7 +27,8 @@ export interface DetailViewProps {
 export type MobileView = 'summary' | 'info' | 'related';
 const VIEWS: { key: MobileView; text: string }[] = [{ key: 'summary', text: TEXT.summary }, { key: 'info', text: TEXT.info }, { key: 'related', text: TEXT.related }];
 
-export function DetailView({ model, record, navigate, display, initialTab, editable = true, children, top }: DetailViewProps) {
+export function DetailView({ model, record, navigate, display, initialTab, editable = true, onDelete, deleteError, children, top }: DetailViewProps) {
+  const [asking, setAsking] = useState(false);
   const screen = detailScreen(model);
   const tabs = screen ? placeScreen(model, screen) : [];
   const [chosen, setChosen] = useState(initialTab);
@@ -55,9 +59,18 @@ export function DetailView({ model, record, navigate, display, initialTab, edita
         </div>
         <div className={`engine-actions${more ? ' engine-m-open' : ''}`}>
           <button type="button" className="engine-button engine-m-hide" onClick={() => navigate({ mode: 'list' })}>{textOf(model, TEXT.back)}</button>
+          {editable && onDelete && !asking && <button type="button" className="engine-button" data-delete onClick={() => setAsking(true)}>{textOf(model, TEXT.delete)}</button>}
           {editable && <button type="button" className="engine-button engine-primary" data-edit onClick={edit}>{textOf(model, TEXT.edit)}</button>}
         </div>
       </header>
+      {asking && onDelete && (
+        <div className="engine-confirm" role="alertdialog" data-delete-confirm>
+          <p>{textOf(model, TEXT.deleteConfirm)}</p>
+          <button type="button" className="engine-button" onClick={() => setAsking(false)}>{textOf(model, TEXT.cancel)}</button>
+          <button type="button" className="engine-button engine-danger" data-delete-yes onClick={() => { setAsking(false); onDelete(); }}>{textOf(model, TEXT.deleteYes)}</button>
+        </div>
+      )}
+      {deleteError && <p className="engine-error" role="alert" data-delete-error>{deleteError}</p>}
       <nav className="engine-m-quick" aria-label={textOf(model, TEXT.quick)}>
         {phone && <a href={`tel:${phone}`}><Icon name="phone" size={18} />{textOf(model, TEXT.callNow)}</a>}
         {editable && <button type="button" onClick={edit}><Icon name="edit" size={18} />{textOf(model, TEXT.editInfo)}</button>}

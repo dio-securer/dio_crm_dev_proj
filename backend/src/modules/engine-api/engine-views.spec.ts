@@ -87,8 +87,8 @@ describe('engine API: the screen model', () => {
   it('opens create only for an actor some rule applies to; unknown objects and languages are refused', async () => {
     const files = editJson(leadWorkflowOff(readMetadata()), ACCESS, d => { d.rules = [{ kind: 'all', permission: 'company.manage' }]; });
     const { api } = await engineFixture(files);
-    expect((await api.ui(u1, 'lead', 'en-US')).access).toEqual({ read: false, create: false, ownerChange: false });
-    expect((await api.ui(caller('u1', 1, { permissions: ['company.manage'] }), 'lead', 'en-US')).access).toEqual({ read: true, create: true, ownerChange: false });
+    expect((await api.ui(u1, 'lead', 'en-US')).access).toMatchObject({ read: false, create: false, ownerChange: false });
+    expect((await api.ui(caller('u1', 1, { permissions: ['company.manage'] }), 'lead', 'en-US')).access).toMatchObject({ read: true, create: true, ownerChange: false });
     await expect(api.ui(u1, 'nope', 'en-US')).rejects.toMatchObject({ status: 404, code: 'OBJECT_NOT_FOUND' });
     for (const locale of [undefined, 'fr-FR', ['en-US'], '']) await expect(api.ui(u1, 'lead', locale)).rejects.toMatchObject({ status: 400, code: 'BAD_LOCALE' });
     await expect((await engineFixture(null)).api.ui(u1, 'lead', 'en-US')).rejects.toMatchObject({ status: 503, code: 'NO_PUBLISHED_METADATA' });
