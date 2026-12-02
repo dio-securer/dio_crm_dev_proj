@@ -1,6 +1,6 @@
 // F10-1: the format and range checks the server runs on save, run before the request so the user sees them at once. The
 // server still checks (a changed field or a missed check is refused there). Pure, so it is tested without React.
-import { inRange, normalizeFormat } from '@dio-crm/engine';
+import { inRange, normalizeFormat } from './formats';
 import type { EngineUiModel, FieldValue } from './types';
 import { fieldOf } from './text';
 
