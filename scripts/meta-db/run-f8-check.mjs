@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // F8 real-database check (owner's PC): the field editor on the real metadata version store and the record tables of the
-// synthetic company -1. The repository's new lead field (inflow_source, added with `pnpm crm add-field`) takes a value;
+// synthetic company -1. The repository's enum lead field lead_source takes a value (inflow_source, retired in F10, refuses one);
 // the field editor refuses a non-admin and fields it must not hide; it adds a field on the published base, the publish
 // adds its column, the engine writes and reads it; hiding it refuses a new value (FIELD_RETIRED) and keeps the stored one;
 // showing it takes values again; rollbacks return the repository fields. Needs seed-virtual-erp-org.mjs and an APPROVED
@@ -49,19 +49,22 @@ async function main() {
     const columns = () => ctx.db.transaction(async q => (await q(`SELECT c.COLUMN_NAME AS name FROM INFORMATION_SCHEMA.COLUMNS c
       WHERE c.TABLE_SCHEMA = N'dbo' AND c.TABLE_NAME LIKE N'crm_obj_lead%' AND c.COLUMN_NAME LIKE N'f[_]${KEY}%'`)).recordset.map(r => r.name).sort());
 
-    const base = await step('the repository field inflow_source takes a value through the engine API', async () => {
+    // F10 retired inflow_source (lead_source took its place, 8 choices): the stored value stays, a new one is refused.
+    const base = await step('the repository enum field lead_source takes a value through the engine API; inflow_source is retired', async () => {
       const ui = await api.ui(rep, 'lead', 'en-US');
-      same(ui.fields.find(f => f.key === 'inflow_source')?.label, 'Inflow source', 'label');
-      const r = await api.create(rep, 'lead', { hospital_name: `F8 check ${started}`, inflow_source: 'WEB' });
+      same(ui.fields.find(f => f.key === 'lead_source')?.label, 'Lead source', 'label');
+      const r = await api.create(rep, 'lead', { hospital_name: `F8 check ${started}`, lead_source: 'HIRA' });
       created.push(['lead', r.id]);
-      same((await api.get(rep, 'lead', r.id)).values.inflow_source, 'WEB', 'inflow_source');
-      await expectCode(() => api.update(rep, 'lead', r.id, { inflow_source: 'NOPE' }), 400, 'INVALID_RECORD');
+      same((await api.get(rep, 'lead', r.id)).values.lead_source, 'HIRA', 'lead_source');
+      await expectCode(() => api.update(rep, 'lead', r.id, { lead_source: 'NOPE' }), 400, 'INVALID_RECORD');
+      const e = await refused(() => api.update(rep, 'lead', r.id, { inflow_source: 'WEB' }), 'INVALID_RECORD');
+      same(e.errors, [{ code: 'FIELD_RETIRED', field: 'inflow_source' }], 'inflow_source retired');
       return { id: (await versions.published()).id, lead: r.id };
     });
     await step('the field editor reads the lead fields (admin); a non-admin is refused', async () => {
       const m = await fields.read('lead', ADMIN, 'ko-KR');
       same(m.publishedVersionId, base.id, 'base');
-      must(m.fields.some(f => f.key === 'inflow_source' && f.options?.length === 5), 'inflow_source with 5 choices');
+      must(m.fields.some(f => f.key === 'lead_source' && f.options?.length === 8), 'lead_source with 8 choices');
       await refused(() => fields.read('lead', { userId: 'x', permissions: ['config.publish.scope'] }), 'FORBIDDEN');
     });
     await step('hiding a used field (owner_name) or a required one (hospital_name) is refused with the reasons', async () => {
@@ -72,8 +75,9 @@ async function main() {
       const had = await columns();
       const id = await stage([ADD]);
       same((await versions.version(id)).baseId, base.id, 'base_id');
-      same((await fields.changedFiles('lead', id, ADMIN)).map(f => f.path),
-        ['metadata/objects/lead/fields.json', 'metadata/objects/lead/screens/detail.json', 'metadata/terms/en-US/lead.json', 'metadata/terms/ko-KR/lead.json'], 'files');
+      // F10: the lead fields and the detail screen are chunk files; a new field goes into the last chunk of each.
+      const changed = (await fields.changedFiles('lead', id, ADMIN)).map(f => f.path.replace(/\/[0-9]+\.json$/, '/*'));
+      same(changed, ['metadata/objects/lead/fields/*', 'metadata/objects/lead/screens/detail/*', 'metadata/terms/en-US/lead.json', 'metadata/terms/ko-KR/lead.json'], 'files');
       await admin.publish(id, ADMIN);
       same((await api.update(rep, 'lead', base.lead, { [KEY]: 'first' })).values[KEY], 'first', KEY);
       const now = await columns();

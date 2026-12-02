@@ -20,16 +20,17 @@ describe('scripts/meta-db', () => {
       '0': 'refused', '1': 'refused', '4242': 'refused', '-0': 'refused', '-2147483648': 'refused', '-1.5': 'refused', abc: 'refused', '-1e3': 'refused', '- 5': 'refused', '--5': 'refused', '-99999999999': 'refused' });
   });
 
-  it('binds every parameter of a script transaction through the given bindParams, and refuses to run without it', () => {
+  it('binds every parameter of a script transaction (and of a single query) through the given bindParams, and refuses to run without it', () => {
     const result = run(`import { transactional } from './db.mjs';
       const calls = [], log = [];
       const sql = { Transaction: class { async begin() { log.push('begin'); } async commit() { log.push('commit'); } async rollback() { log.push('rollback'); } },
         Request: class { async query(text) { log.push(text); return { recordset: [] }; } } };
       const bind = (req, params, types) => calls.push({ isRequest: req instanceof sql.Request, params, sameSql: types === sql });
       await transactional(sql, {}, bind).transaction(q => q('SELECT 1', { a: 1 }));
+      await transactional(sql, {}, bind).query('SELECT 2', { b: 2 });
       let refused = ''; try { transactional(sql, {}); } catch (e) { refused = e.message; }
       console.log(JSON.stringify({ calls, log, refused }));`);
-    expect(result).toEqual({ calls: [{ isRequest: true, params: { a: 1 }, sameSql: true }], log: ['begin', 'SELECT 1', 'commit'], refused: 'transactional needs the backend bindParams' });
+    expect(result).toEqual({ calls: [{ isRequest: true, params: { a: 1 }, sameSql: true }, { isRequest: true, params: { b: 2 }, sameSql: true }], log: ['begin', 'SELECT 1', 'commit', 'SELECT 2'], refused: 'transactional needs the backend bindParams' });
   });
 
   it('records a failed step with its code, its message and the driver\'s own message, never the password', () => {

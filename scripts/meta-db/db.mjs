@@ -16,13 +16,20 @@ export function readMetadata(repo) {
 }
 
 /**
- * A MetaTransactional over an mssql pool: one SQL transaction per call, rolled back on any error.
+ * A MetaTransactional over an mssql pool: one SQL transaction per call, rolled back on any error; `query` runs one
+ * statement on its own, like the backend's database service.
  * `bind` is the backend's bindParams (backend/dist/src/database/sql-params.js): the same typed binding the API uses,
  * so dates travel as ISO text the server converts, not as the driver's legacy DATETIME guess (see sql-params.ts).
  */
 export function transactional(sql, pool, bind) {
   if (typeof bind !== 'function') throw new Error('transactional needs the backend bindParams');
   return {
+    /** One statement outside a transaction (the backend's CrmPeople reads users this way, F10-3). */
+    async query(text, params = {}) {
+      const req = new sql.Request(pool);
+      bind(req, params, sql);
+      return req.query(text);
+    },
     async transaction(work) {
       const tx = new sql.Transaction(pool);
       await tx.begin();

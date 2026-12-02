@@ -17,10 +17,12 @@
 // Result: .guard/real-db/f6-check-<time>.json (kind REAL, verdict PASS or FAIL). Exit code 0 only on PASS.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { connectAndPublish, finish, must, same, stepper } from './check-common.mjs';
+import { connectAndPublish, contracts, finish, must, same, stepper } from './check-common.mjs';
 
 const ADMIN = { userId: 'f6-real-db-check', permissions: ['config.edit', 'config.publish.scope'] };
-const DETAIL = 'metadata/objects/lead/screens/detail.json';
+// F10 split a large screen into chunk files (screens/detail/01.json …); the screen is the chunks joined in order.
+const IS_DETAIL = /^metadata\/objects\/lead\/screens\/detail(\.json|\/[0-9]+\.json)$/;
+const detailOf = files => contracts.joinScreenChunks(files.filter(f => IS_DETAIL.test(f.path)).sort((a, b) => a.path.localeCompare(b.path)).map(f => JSON.parse(f.content)));
 const SECTION = 'f6_check';
 const canon = v => (Array.isArray(v) ? v.map(canon) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, canon(v[k])])) : v);
 
@@ -34,7 +36,8 @@ async function main() {
     const screens = new engine.ScreenAdmin(versions), admin = new engine.AdminVersions(versions);
     const refused = async (work, code) => { try { await work(); } catch (e) { if (e.code === code) return e; throw e; } throw new Error(`expected ${code}, but it was accepted`); };
     const field = (entry, key) => entry.fields.fields.find(f => f.key === key);
-    const repoDetail = JSON.parse((await versions.published()).files.find(f => f.path === DETAIL).content);
+    const repoDetail = await step('the published lead detail screen (its chunk files joined)', async () => detailOf((await versions.published()).files));
+    delete steps[steps.length - 1].detail;
     await step('crm_meta_version has the base_id column', async () => {
       const r = await db.transaction(q => q("SELECT COL_LENGTH(N'dbo.crm_meta_version', N'base_id') AS n", {}));
       must(r.recordset[0].n !== null, 'base_id is missing');
@@ -66,7 +69,7 @@ async function main() {
       return { id };
     });
     await step('the changed files are the screen and the two term files', async () => {
-      same((await screens.changedFiles('lead', 'detail', first.id, ADMIN)).map(f => f.path), [DETAIL, 'metadata/terms/ko-KR/lead.json', 'metadata/terms/en-US/lead.json'], 'files');
+      same([...new Set((await screens.changedFiles('lead', 'detail', first.id, ADMIN)).map(f => (IS_DETAIL.test(f.path) ? 'detail' : f.path)))], ['detail', 'metadata/terms/ko-KR/lead.json', 'metadata/terms/en-US/lead.json'], 'files');
     });
     const between = await step('another version is published meanwhile (the repository files again)', async () => {
       const id = await versions.stage((await versions.published()).files, ADMIN.userId, 'F6 check: publish in between');
@@ -93,7 +96,7 @@ async function main() {
     await step('roll back: the repository placement is published again', async () => {
       const v = await admin.rollback(ADMIN);
       same(v.id, between.id, 'restored');
-      same(canon(JSON.parse((await versions.published()).files.find(f => f.path === DETAIL).content)), canon(repoDetail), 'detail screen');
+      same(canon(detailOf((await versions.published()).files)), canon(repoDetail), 'detail screen');
       return { published: v.id };
     });
   } catch { /* recorded in steps */ } finally {
