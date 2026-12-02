@@ -1,0 +1,217 @@
+{
+  "fields": [
+    {
+      "aliases": [],
+      "key": "name",
+      "labelKey": "account.field.name",
+      "maxLength": 200,
+      "required": true,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "business_no",
+      "labelKey": "account.field.business_no",
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "phone",
+      "labelKey": "account.field.phone",
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "address",
+      "labelKey": "account.field.address",
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "sido",
+      "labelKey": "account.field.sido",
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "sigungu",
+      "labelKey": "account.field.sigungu",
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "owner_name",
+      "labelKey": "account.field.owner_name",
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "account_acc_rating",
+      "key": "acc_rating",
+      "labelKey": "account.field.acc_rating",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "account_erp_business_status",
+      "key": "erp_business_status",
+      "labelKey": "account.field.erp_business_status",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "account_erp_account_status",
+      "key": "erp_account_status",
+      "labelKey": "account.field.erp_account_status",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "system_description",
+      "labelKey": "account.field.system_description",
+      "maxLength": 255,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "is_duplication_check",
+      "labelKey": "account.field.is_duplication_check",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "account_dental_clinic_type",
+      "key": "dental_clinic_type",
+      "labelKey": "account.field.dental_clinic_type",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "exclude_from_map",
+      "labelKey": "account.field.exclude_from_map",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "website",
+      "labelKey": "account.field.website",
+      "maxLength": 255,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "exclude_from_hira_sync",
+      "labelKey": "account.field.exclude_from_hira_sync",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "leave_possibility",
+      "labelKey": "account.field.leave_possibility",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "account_leaved_check_status",
+      "key": "leaved_check_status",
+      "labelKey": "account.field.leaved_check_status",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "first_leaved_condition_date",
+      "labelKey": "account.field.first_leaved_condition_date",
+      "required": false,
+      "system": false,
+      "type": "date"
+    },
+    {
+      "aliases": [],
+      "key": "leaved_detail",
+      "labelKey": "account.field.leaved_detail",
+      "maxLength": 255,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "hospital_name",
+      "labelKey": "account.field.hospital_name",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "start_date",
+      "labelKey": "account.field.start_date",
+      "required": false,
+      "system": false,
+      "type": "date"
+    },
+    {
+      "aliases": [],
+      "key": "institution_code",
+      "labelKey": "account.field.institution_code",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "rep_name",
+      "labelKey": "account.field.rep_name",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "license_number",
+      "labelKey": "account.field.license_number",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    }
+  ]
+}

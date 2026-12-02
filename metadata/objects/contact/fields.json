@@ -56,6 +56,147 @@
       "required": false,
       "system": false,
       "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "job_title",
+      "labelKey": "contact.field.job_title",
+      "maxLength": 128,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "department",
+      "labelKey": "contact.field.department",
+      "maxLength": 80,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "school",
+      "labelKey": "contact.field.school",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "generation",
+      "labelKey": "contact.field.generation",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "contact_major",
+      "key": "major",
+      "labelKey": "contact.field.major",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "description",
+      "labelKey": "contact.field.description",
+      "maxLength": 4000,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "interest_item",
+      "labelKey": "contact.field.interest_item",
+      "maxLength": 255,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "interested_region",
+      "labelKey": "contact.field.interested_region",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "opening_period",
+      "labelKey": "contact.field.opening_period",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "is_pay_doctor",
+      "labelKey": "contact.field.is_pay_doctor",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "mql",
+      "labelKey": "contact.field.mql",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "contact_married_status",
+      "key": "married_status",
+      "labelKey": "contact.field.married_status",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "katalk_plus_friend",
+      "labelKey": "contact.field.katalk_plus_friend",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "disposition",
+      "labelKey": "contact.field.disposition",
+      "maxLength": 255,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "phone",
+      "labelKey": "contact.field.phone",
+      "maxLength": 40,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "fax",
+      "labelKey": "contact.field.fax",
+      "maxLength": 40,
+      "required": false,
+      "system": false,
+      "type": "text"
     }
   ]
 }

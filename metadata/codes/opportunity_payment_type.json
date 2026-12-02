@@ -1,0 +1,47 @@
+{
+  "key": "opportunity_payment_type",
+  "values": [
+    {
+      "active": true,
+      "code": "V01",
+      "labelKey": "opportunity.code.payment_type.V01",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "V02",
+      "labelKey": "opportunity.code.payment_type.V02",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "V03",
+      "labelKey": "opportunity.code.payment_type.V03",
+      "order": 2
+    },
+    {
+      "active": true,
+      "code": "V04",
+      "labelKey": "opportunity.code.payment_type.V04",
+      "order": 3
+    },
+    {
+      "active": true,
+      "code": "V05",
+      "labelKey": "opportunity.code.payment_type.V05",
+      "order": 4
+    },
+    {
+      "active": true,
+      "code": "V06",
+      "labelKey": "opportunity.code.payment_type.V06",
+      "order": 5
+    },
+    {
+      "active": true,
+      "code": "V07",
+      "labelKey": "opportunity.code.payment_type.V07",
+      "order": 6
+    }
+  ]
+}

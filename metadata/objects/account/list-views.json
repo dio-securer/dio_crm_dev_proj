@@ -7,7 +7,9 @@
         "business_no",
         "phone",
         "address",
-        "sido"
+        "sido",
+        "acc_rating",
+        "erp_account_status"
       ],
       "filter": {
         "arg": {

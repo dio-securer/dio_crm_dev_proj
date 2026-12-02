@@ -65,6 +65,159 @@
         "required": false,
         "sectionId": "info",
         "visible": true
+      },
+      {
+        "key": "description",
+        "labelKey": "opportunity.field.description",
+        "order": 7,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "probability",
+        "labelKey": "opportunity.field.probability",
+        "order": 8,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "create_contract",
+        "labelKey": "opportunity.field.create_contract",
+        "order": 9,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "interest_item",
+        "labelKey": "opportunity.field.interest_item",
+        "order": 10,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "checklist",
+        "visible": true
+      },
+      {
+        "key": "using_other_system",
+        "labelKey": "opportunity.field.using_other_system",
+        "order": 11,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "checklist",
+        "visible": true
+      },
+      {
+        "key": "about_equipment",
+        "labelKey": "opportunity.field.about_equipment",
+        "order": 12,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "checklist",
+        "visible": true
+      },
+      {
+        "key": "about_amount_of_charge",
+        "labelKey": "opportunity.field.about_amount_of_charge",
+        "order": 13,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "checklist",
+        "visible": true
+      },
+      {
+        "key": "payment_status",
+        "labelKey": "opportunity.field.payment_status",
+        "order": 14,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "checklist",
+        "visible": true
+      },
+      {
+        "key": "stock",
+        "labelKey": "opportunity.field.stock",
+        "order": 15,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "checklist",
+        "visible": true
+      },
+      {
+        "key": "payment_type",
+        "labelKey": "opportunity.field.payment_type",
+        "order": 16,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "estimate",
+        "visible": true
+      },
+      {
+        "key": "special_condition",
+        "labelKey": "opportunity.field.special_condition",
+        "order": 17,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "estimate",
+        "visible": true
+      },
+      {
+        "key": "payment_date",
+        "labelKey": "opportunity.field.payment_date",
+        "order": 18,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "estimate",
+        "visible": true
+      },
+      {
+        "key": "installments",
+        "labelKey": "opportunity.field.installments",
+        "order": 19,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "estimate",
+        "visible": true
+      },
+      {
+        "key": "next_step",
+        "labelKey": "opportunity.field.next_step",
+        "order": 20,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "estimate",
+        "visible": true
+      },
+      {
+        "key": "lead_source",
+        "labelKey": "opportunity.field.lead_source",
+        "order": 21,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "estimate",
+        "visible": true
+      },
+      {
+        "key": "loss_reason",
+        "labelKey": "opportunity.field.loss_reason",
+        "order": 22,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "estimate",
+        "visible": true
+      },
+      {
+        "key": "loss_reason_long",
+        "labelKey": "opportunity.field.loss_reason_long",
+        "order": 23,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "estimate",
+        "visible": true
       }
     ]
   },
@@ -78,6 +231,20 @@
         "order": 0,
         "tabId": "basic",
         "titleKey": "opportunity.section.info"
+      },
+      {
+        "columns": 2,
+        "id": "checklist",
+        "order": 1,
+        "tabId": "basic",
+        "titleKey": "opportunity.section.checklist"
+      },
+      {
+        "columns": 2,
+        "id": "estimate",
+        "order": 2,
+        "tabId": "basic",
+        "titleKey": "opportunity.section.estimate"
       }
     ],
     "tabs": [
