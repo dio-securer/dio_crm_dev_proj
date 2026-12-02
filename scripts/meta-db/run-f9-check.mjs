@@ -50,7 +50,9 @@ async function main() {
     const run = apply => runMigration(ctx.db, () => published.current(), { objectKey: 'lead', companyId: COMPANY, apply, runId: `f9-check-${started}-${n += 1}` });
     const q = (text, params = {}) => ctx.db.transaction(query => query(text, { company: COMPANY, ...params }));
     const oldRows = async () => (await q('SELECT [lead_id], [status], [hospital_name], [phone], [deleted_yn] FROM dbo.[crm_lead] WHERE [company_id] = @company ORDER BY [lead_id]')).recordset;
-    const counts = r => Object.fromEntries(Object.entries(r.counts).filter(([, v]) => v));
+    // Key order does not matter: every compared object is put in key order first.
+    const sorted = o => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+    const counts = r => sorted(Object.fromEntries(Object.entries(r.counts).filter(([, v]) => v)));
 
     await step('the old lead table: kept when it exists, otherwise made as the old schema has it (dropped at the end)', async () => {
       const exists = (await q("SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = N'dbo' AND TABLE_NAME = N'crm_lead'")).recordset.length > 0;
@@ -75,15 +77,15 @@ async function main() {
     });
     await step('dry run: 2 new, 2 refused (unknown state, no hospital name), 1 deleted; nothing is written', async () => {
       const r = await run(false);
-      same(counts(r), { NEW: 2, DELETED: 1, REFUSED: 2 }, 'counts');
-      same(r.refusals, { 'UNKNOWN_CODE status': 1, 'REQUIRED hospital_name': 1 }, 'refusals');
+      same(counts(r), sorted({ NEW: 2, DELETED: 1, REFUSED: 2 }), 'counts');
+      same(sorted(r.refusals), sorted({ 'UNKNOWN_CODE status': 1, 'REQUIRED hospital_name': 1 }), 'refusals');
       // B has no owner at all (NULL), which is not an unknown owner: only its converted note.
-      same(r.notes, { CONVERTED_LINK_DROPPED: 1 }, 'notes');
+      same(sorted(r.notes), sorted({ CONVERTED_LINK_DROPPED: 1 }), 'notes');
       same((await q("SELECT COUNT(*) AS n FROM dbo.[crm_obj_lead] WHERE [company_id] = @company AND [created_by] LIKE N'migration:%'")).recordset[0].n, 0, 'records');
     });
     const moved = await step('run: two engine records with links; the salesperson reads theirs with the moved values', async () => {
       const r = await run(true);
-      same(counts(r), { NEW: 2, DELETED: 1, REFUSED: 2 }, 'counts');
+      same(counts(r), sorted({ NEW: 2, DELETED: 1, REFUSED: 2 }), 'counts');
       links = (await q('SELECT [source_id], [record_id] FROM dbo.[crm_migration_link] WHERE [company_id] = @company ORDER BY [record_id]')).recordset
         .map(l => ({ source: String(l.source_id), id: Number(l.record_id) }));
       for (const l of links) created.push(['lead', l.id]);
@@ -95,19 +97,19 @@ async function main() {
         [`F9 check ${started} A`, 'KEYMAN_MEETING', people.rep.toUpperCase(), 'Kim', 'School', 'HIRA', '2019-03-04', false], 'values');
       return { id, lead: oldIds[0] };
     });
-    await step('a second run finds both the same', async () => same(counts(await run(true)), { SAME: 2, DELETED: 1, REFUSED: 2 }, 'counts'));
+    await step('a second run finds both the same', async () => same(counts(await run(true)), sorted({ SAME: 2, DELETED: 1, REFUSED: 2 }), 'counts'));
     await step('a changed old row updates only that field, with one change row', async () => {
       const changes = async () => (await q("SELECT COUNT(*) AS n FROM dbo.[crm_record_change] WHERE [company_id] = @company AND [record_id] = @id AND [changed_by] LIKE N'migration:%'", { id: moved.id })).recordset[0].n;
       const had = await changes();
       await q("UPDATE dbo.[crm_lead] SET [phone] = N'031-000-0000' WHERE [lead_id] = @id", { id: moved.lead });
-      same(counts(await run(true)), { UPDATE: 1, SAME: 1, DELETED: 1, REFUSED: 2 }, 'counts');
+      same(counts(await run(true)), sorted({ UPDATE: 1, SAME: 1, DELETED: 1, REFUSED: 2 }), 'counts');
       same((await api.get(rep, 'lead', String(moved.id))).values.phone, '031-000-0000', 'phone');
       same(await changes(), had + 1, 'change rows');
     });
     await step('a record changed in the engine is a conflict: the engine value stays', async () => {
       await api.update(rep, 'lead', String(moved.id), { phone: '032-000-0000' });
       await q("UPDATE dbo.[crm_lead] SET [phone] = N'033-000-0000' WHERE [lead_id] = @id", { id: moved.lead });
-      same(counts(await run(true)), { CONFLICT_EDITED: 1, SAME: 1, DELETED: 1, REFUSED: 2 }, 'counts');
+      same(counts(await run(true)), sorted({ CONFLICT_EDITED: 1, SAME: 1, DELETED: 1, REFUSED: 2 }), 'counts');
       same((await api.get(rep, 'lead', String(moved.id))).values.phone, '032-000-0000', 'phone');
     });
     await step('the old rows were only read (except the two phone changes this check made)', async () => {
