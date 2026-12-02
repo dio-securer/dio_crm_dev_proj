@@ -24,6 +24,7 @@ import { useEditorAccess } from './admin/screen/use-editor-access';
 import { WorkflowEditorScreen } from './admin/workflow/WorkflowEditorScreen';
 import { RuleEditorScreen, RuleIndexScreen } from './admin/rules/RuleEditorScreen';
 import { FieldEditorScreen, FieldIndexScreen } from './admin/fields/FieldEditorScreen';
+import { EDITOR_LINKS, menuLinks, useAdminMode } from './admin/mode/admin-mode';
 
 type HqMenu = { screenKey?: string; path?: string; label: string; labelKey: string };
 const hqAdminRoutes: Array<{ screenKey: ScreenKey; path: string; icon: string }> = [
@@ -42,6 +43,7 @@ export default function App() {
   const navigation=useConfiguredNavigation(!hq.enabled&&!isGlobalExecutiveDemoMode());
   const {i18n}=useTranslation(),text=leadUiText(i18n.language);
   const editors=useEditorAccess(!hq.enabled&&!isGlobalExecutiveDemoMode(),i18n.language);
+  const adminMode=useAdminMode(editors);
   const menu = useQuery<HqMenu[]>({ queryKey: ['hq-menu', hq.session?.user.loginId], queryFn: () => apiGet('/api/hq/menu'), enabled: hq.enabled && !!hq.session });
 
   let screenProfileCode: string;
@@ -74,14 +76,15 @@ export default function App() {
   // F5-5: the engine's approval box and notifications, for every signed-in user (each sees only their own).
   if(!hq.enabled)links.push({to:ENGINE_APPROVALS_PATH,labelKey:'nav.engineApprovals',icon:'contract',mobilePrimary:false,end:false},{to:ENGINE_NOTIFICATIONS_PATH,labelKey:'nav.engineNotifications',icon:'report',mobilePrimary:false,end:false});
   // F6-4, F7-4: the settings editors, only for those the editor index answers (config.edit); the server checks every route again.
-  if(editors)links.push({to:'/engine-admin/screens',labelKey:'nav.engineScreens',icon:'ops',mobilePrimary:false,end:false},{to:'/engine-admin/workflow',labelKey:'nav.engineWorkflows',icon:'ops',mobilePrimary:false,end:true},{to:'/engine-admin/rules',labelKey:'nav.engineRules',icon:'ops',mobilePrimary:false,end:false},{to:'/engine-admin/fields',labelKey:'nav.engineFields',icon:'ops',mobilePrimary:false,end:false});
+  // F10-7: they sit in the admin view, which shows only them; the work view shows the work links.
+  const menu_=menuLinks(links,EDITOR_LINKS,editors,adminMode.on);
   if(navigation.pending)return <main role="status">{text('loading')}</main>;
   if(navigation.error)return <main role="alert">{text('error')} <button onClick={navigation.refresh}>{text('retry')}</button></main>;
   if (hq.enabled && menu.isPending) return <main role="status">메뉴를 불러오는 중…</main>;
   if (hq.enabled && menu.error) return <main role="alert">{menu.error instanceof Error ? menu.error.message : String(menu.error)}</main>;
 
   return (
-    <AppShell links={links}>
+    <AppShell links={menu_} {...(editors?{admin:adminMode}:{})}>
       <HqMockControls />
       <Routes>
         <Route path={ENGINE_APPROVALS_PATH} element={<ApprovalInboxScreen />} />

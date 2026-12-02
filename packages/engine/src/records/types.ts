@@ -5,6 +5,12 @@ export type WriteMode = 'create' | 'update';
 export type RecordErrorCode =
   | 'NOT_OBJECT' | 'EMPTY' | 'UNKNOWN_FIELD' | 'DUPLICATE_FIELD' | 'SYSTEM_FIELD' | 'READ_ONLY_FIELD'
   | 'NOT_PERMITTED' | 'REQUIRED' | 'TYPE' | 'TOO_LONG' | 'OUT_OF_RANGE' | 'BAD_ENUM'
+  /** A text that does not match the field's input format (F10-1). */
+  | 'BAD_FORMAT'
+  /** A linked choice that is not a child of the value of the field above it (F10-2). */
+  | 'PARENT_MISMATCH'
+  /** A `format: user` value that is not an active user of the company (F10-3). */
+  | 'USER_NOT_FOUND'
   /** A reference value that points at no record the actor can see (F3-6). */
   | 'NOT_FOUND'
   /** The state field of an active workflow, written directly instead of through a transition's action (F4-2). */
@@ -15,7 +21,8 @@ export type RecordErrorCode =
   | 'FIELD_RETIRED'
   /** A delete refused because a row still points at the record (F11); `field` is `<child object>.<reference field>`. */
   | 'REFERENCED';
-export interface RecordError { code: RecordErrorCode; field?: string; rule?: string }
+/** `record` (F10-5): the record a many-record change stopped at. */
+export interface RecordError { code: RecordErrorCode; field?: string; rule?: string; record?: string }
 
 export type WriteCheck =
   | { ok: true; values: Record<string, RecordValue> }

@@ -1,22 +1,27 @@
 // The generic list (F2-5): one list view of the object as a table. Columns, labels and code labels come from the model.
-import type { CountsPage, EngineUiModel, ListPage, Navigate, RecordData, UiField } from './types';
+import type { CountsPage, EngineUiModel, ListPage, Navigate, RecordData, UiField, UserHit } from './types';
+import { OwnerChange } from './OwnerChange';
+import { RecordCards } from './RecordCards';
 import { columnsOf, viewOf } from './layout';
 import { DisplayOptions, TEXT, displayValue, textOf } from './text';
 
 export interface RecordTableProps {
   model: EngineUiModel; columns: UiField[]; rows: RecordData[]; onOpen: (id: string) => void; emptyText: string; caption: string; display?: DisplayOptions;
+  /** F10-5: rows picked for a change of many records; a first column of check boxes when given. */
+  selected?: ReadonlySet<string>; onToggle?: (id: string) => void;
 }
 /** Rows as a table. The first column opens the record; an empty first cell still shows the id so the row can be opened. */
-export function RecordTable({ model, columns, rows, onOpen, emptyText, caption, display }: RecordTableProps) {
+export function RecordTable({ model, columns, rows, onOpen, emptyText, caption, display, selected, onToggle }: RecordTableProps) {
   if (rows.length === 0) return <p className="engine-empty">{emptyText}</p>;
   return (
     <div className="engine-table-wrap">
       <table className="engine-table">
         <caption className="engine-sr">{caption}</caption>
-        <thead><tr>{columns.map(c => <th key={c.key} scope="col" data-field={c.key}>{c.label}</th>)}</tr></thead>
+        <thead><tr>{onToggle && <th scope="col" className="engine-pick"><span className="engine-sr">{textOf(model, TEXT.pick)}</span></th>}{columns.map(c => <th key={c.key} scope="col" data-field={c.key}>{c.label}</th>)}</tr></thead>
         <tbody>
           {rows.map(row => (
             <tr key={row.id} data-record-id={row.id}>
+              {onToggle && <td className="engine-pick"><input type="checkbox" aria-label={textOf(model, TEXT.pick)} checked={selected?.has(row.id) ?? false} onChange={() => onToggle(row.id)} /></td>}
               {columns.map((c, i) => {
                 const text = displayValue(model, c, row.values[c.key], display);
                 return <td key={c.key} data-field={c.key}>{i === 0 ? <button type="button" className="engine-link" onClick={() => onOpen(row.id)}>{text || `#${row.id}`}</button> : text}</td>;
@@ -29,7 +34,12 @@ export function RecordTable({ model, columns, rows, onOpen, emptyText, caption, 
   );
 }
 
-export interface ListViewProps { model: EngineUiModel; viewKey?: string; page: ListPage; navigate: Navigate; display?: DisplayOptions; search?: string; counts?: { field: UiField; page: CountsPage } }
+/** F10-5: what the screen gives the list for an owner change of picked rows; the picked rows live in the screen (no hooks here). */
+export interface OwnerChangeHost {
+  findUsers: (text: string) => Promise<UserHit[]>; change: (ids: string[], owner: string) => Promise<unknown>; onDone: () => void;
+  picked: ReadonlySet<string>; toggle: (id: string) => void;
+}
+export interface ListViewProps { model: EngineUiModel; viewKey?: string; page: ListPage; navigate: Navigate; display?: DisplayOptions; search?: string; counts?: { field: UiField; page: CountsPage }; ownerChange?: OwnerChangeHost }
 /** Rows per code of one enum field (F3-4), labelled from the model. */
 function Counts({ model, field, page, display }: { model: EngineUiModel; field: UiField; page: CountsPage; display?: DisplayOptions }) {
   return (
@@ -45,7 +55,8 @@ export function searchFrom(form: { elements: { namedItem(name: string): unknown 
   const text = typeof input?.value === 'string' ? input.value.trim().slice(0, 100) : '';
   navigate({ mode: 'list', ...(view ? { view } : {}), ...(text ? { search: text } : {}) });
 }
-export function ListView({ model, viewKey, page, navigate, display, search, counts }: ListViewProps) {
+export function ListView({ model, viewKey, page, navigate, display, search, counts, ownerChange }: ListViewProps) {
+  const owners = model.access.ownerChange && ownerChange ? ownerChange : undefined;
   const view = viewOf(model, viewKey);
   const columns = columnsOf(model, view);
   const pageNumber = Math.floor(page.offset / Math.max(1, page.limit)) + 1;
@@ -53,7 +64,7 @@ export function ListView({ model, viewKey, page, navigate, display, search, coun
   return (
     <section className="engine-page" data-engine="list" data-object={model.object.key}>
       <header className="engine-header">
-        <h1>{model.object.pluralLabel}</h1>
+        <div><p className="engine-kicker">{model.object.label}</p><h1>{model.object.pluralLabel}</h1></div>
         <div className="engine-actions">
           {model.listViews.length > 1 && (
             <label className="engine-inline">
@@ -71,8 +82,10 @@ export function ListView({ model, viewKey, page, navigate, display, search, coun
         </div>
       </header>
       {counts && <Counts model={model} field={counts.field} page={counts.page} display={display} />}
+      {owners && owners.picked.size > 0 && <OwnerChange model={model} selected={[...owners.picked]} findUsers={owners.findUsers} change={owners.change} onDone={owners.onDone} />}
       <RecordTable model={model} columns={columns} rows={page.items} onOpen={id => navigate({ mode: 'detail', id })}
-        emptyText={textOf(model, TEXT.empty)} caption={view?.label ?? model.object.pluralLabel} display={display} />
+        emptyText={textOf(model, TEXT.empty)} caption={view?.label ?? model.object.pluralLabel} display={display} selected={owners?.picked} onToggle={owners?.toggle} />
+      <RecordCards model={model} columns={columns} rows={page.items} onOpen={id => navigate({ mode: 'detail', id })} display={display} />
       <footer className="engine-pager">
         <button type="button" className="engine-button" disabled={page.offset <= 0} onClick={() => go(Math.max(0, page.offset - page.limit))}>{textOf(model, TEXT.prev)}</button>
         <span>{textOf(model, TEXT.page)} {pageNumber}</span>

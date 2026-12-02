@@ -6,7 +6,8 @@ import { ADMIN_PERMISSIONS } from '../security/permissions';
 import type { MetadataVersions, PublishOptions } from './service';
 import { VersionError, VersionRecord } from './types';
 
-export interface VersionActor { userId: string; permissions: readonly string[] }
+/** `companyId` (F10-3): whose stored rows the field editor checks a type change against. */
+export interface VersionActor { userId: string; permissions: readonly string[]; companyId?: number }
 
 function need(actor: VersionActor, permission: string): string {
   if (!actor || typeof actor.userId !== 'string' || !actor.userId || !Array.isArray(actor.permissions) || !actor.permissions.includes(permission)) {

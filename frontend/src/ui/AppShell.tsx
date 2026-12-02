@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { changeLocale } from '../i18n';
 import { SUPPORTED_LOCALES, type SupportedLocale } from '../i18n/locale-resolver';
 import { useGlobalization } from '../market/globalization-context';
 import { InstallPrompt } from './InstallPrompt';
 import { EngineUnreadBadge } from '../app/engine-screen';
+import { editPathOf, workPathOf } from '../admin/mode/admin-mode';
 
 export type ShellNavItem = {
   to: string;
@@ -16,7 +17,9 @@ export type ShellNavItem = {
   mobilePrimary?: boolean;
 };
 
-type Props = { links: ShellNavItem[]; children: React.ReactNode };
+/** F10-7: the admin view switch, given only to those who may open the settings editors. */
+export type ShellAdmin = { on: boolean; toggle: () => void };
+type Props = { links: ShellNavItem[]; children: React.ReactNode; admin?: ShellAdmin };
 
 const iconPaths: Record<string, React.ReactNode> = {
   lead: <><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></>,
@@ -64,7 +67,17 @@ function OnlineState() {
   return <span className={`connectivity ${online ? 'online' : 'offline'}`}><i />{online ? t('app.online') : t('app.offline')}</span>;
 }
 
-export function AppShell({ links, children }: Props) {
+export function AdminActions({ admin, pathname }: { admin: ShellAdmin; pathname: string }) {
+  const { t } = useTranslation();
+  const edit = editPathOf(pathname), work = workPathOf(pathname);
+  return <>
+    {edit && <Link className="admin-shortcut" to={edit} data-admin-edit>{t('app.editScreen')}</Link>}
+    {work && <Link className="admin-shortcut" to={work} data-admin-back>{t('app.backToWork')}</Link>}
+    <button type="button" className="admin-switch" aria-pressed={admin.on} onClick={admin.toggle} data-admin-switch>{t(admin.on ? 'app.workView' : 'app.adminView')}</button>
+  </>;
+}
+
+export function AppShell({ links, children, admin }: Props) {
   const { t } = useTranslation();
   const { globalization } = useGlobalization();
   const location = useLocation();
@@ -73,8 +86,11 @@ export function AppShell({ links, children }: Props) {
   const current = useMemo(() => {
     const exact = links.find(x => x.to === location.pathname);
     if (exact) return exact;
-    return links.filter(x => x.to !== '/' && location.pathname.startsWith(x.to)).sort((a,b) => b.to.length - a.to.length)[0] ?? links[0];
-  }, [links, location.pathname]);
+    const prefix = links.filter(x => x.to !== '/' && location.pathname.startsWith(x.to)).sort((a,b) => b.to.length - a.to.length)[0];
+    // F10-7: in the admin view the menu holds only the editors, so a work page is titled as the admin view, not as the first editor.
+    if (!prefix && admin?.on) return { to: location.pathname, labelKey: 'app.adminView', icon: 'ops' };
+    return prefix ?? links[0];
+  }, [links, location.pathname, admin?.on]);
 
   const mobilePrimary = links.filter(x => x.mobilePrimary).slice(0, 5);
   const mobileMore = links.filter(x => !mobilePrimary.some(p => p.to === x.to));
@@ -88,13 +104,13 @@ export function AppShell({ links, children }: Props) {
   ));
 
   return (
-    <div className={`app-shell${accountRoute ? ' account-route' : ''}`}>
+    <div className={`app-shell${accountRoute ? ' account-route' : ''}${admin?.on ? ' admin-mode' : ''}`} data-admin-mode={admin?.on ? 'on' : undefined}>
       <aside className="sidebar" aria-label={t('app.primaryNavigation')}>
         <div className="brand-block">
           <div className="brand-mark">D</div>
           <div><strong>{t('app.name')}</strong><small>{t('app.workspace')}</small></div>
         </div>
-        <div className="sidebar-section-label">{t('app.salesWorkspace')}</div>
+        <div className="sidebar-section-label">{t(admin?.on ? 'app.adminWorkspace' : 'app.salesWorkspace')}</div>
         <nav className="sidebar-nav">{navList(links)}</nav>
         <div className="sidebar-footer">
           <div className="market-card">
@@ -113,6 +129,7 @@ export function AppShell({ links, children }: Props) {
             <h1>{current ? current.label ?? t(current.labelKey) : t('app.name')}</h1>
           </div>
           <div className="topbar-actions">
+            {admin && <AdminActions admin={admin} pathname={location.pathname} />}
             <OnlineState />
             <EngineUnreadBadge label={t('nav.engineNotifications')} />
             <InstallPrompt />

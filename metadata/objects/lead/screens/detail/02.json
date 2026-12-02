@@ -1,0 +1,275 @@
+{
+  "fields": {
+    "entity": "lead",
+    "extensionDefinitions": [],
+    "fields": [
+      {
+        "key": "keyman_title",
+        "labelKey": "lead.field.keyman_title",
+        "order": 1,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "keyman",
+        "visible": true
+      },
+      {
+        "key": "keyman_type",
+        "labelKey": "lead.field.keyman_type",
+        "order": 2,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "keyman",
+        "visible": true
+      },
+      {
+        "key": "keyman_mobile",
+        "labelKey": "lead.field.keyman_mobile",
+        "order": 3,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "keyman",
+        "visible": true
+      },
+      {
+        "key": "keyman_email",
+        "labelKey": "lead.field.keyman_email",
+        "order": 4,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "keyman",
+        "visible": true
+      },
+      {
+        "key": "keyman_school",
+        "labelKey": "lead.field.keyman_school",
+        "order": 5,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "keyman",
+        "visible": true
+      },
+      {
+        "key": "keyman_class_year",
+        "labelKey": "lead.field.keyman_class_year",
+        "order": 6,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "keyman",
+        "visible": true
+      },
+      {
+        "key": "keyman_major",
+        "labelKey": "lead.field.keyman_major",
+        "order": 7,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "keyman",
+        "visible": true
+      },
+      {
+        "key": "keyman_note",
+        "labelKey": "lead.field.keyman_note",
+        "order": 8,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "keyman",
+        "visible": true
+      },
+      {
+        "key": "chair_count",
+        "labelKey": "lead.field.chair_count",
+        "order": 0,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "scale",
+        "visible": true
+      },
+      {
+        "key": "staff_count",
+        "labelKey": "lead.field.staff_count",
+        "order": 1,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "scale",
+        "visible": true
+      },
+      {
+        "key": "pay_doctor_count",
+        "labelKey": "lead.field.pay_doctor_count",
+        "order": 2,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "scale",
+        "visible": true
+      },
+      {
+        "key": "monthly_implant_count",
+        "labelKey": "lead.field.monthly_implant_count",
+        "order": 3,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "scale",
+        "visible": true
+      },
+      {
+        "key": "monthly_sales",
+        "labelKey": "lead.field.monthly_sales",
+        "order": 4,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "scale",
+        "visible": true
+      },
+      {
+        "key": "main_system",
+        "labelKey": "lead.field.main_system",
+        "order": 0,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "system",
+        "visible": true
+      },
+      {
+        "key": "sub_system",
+        "labelKey": "lead.field.sub_system",
+        "order": 1,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "system",
+        "visible": true
+      },
+      {
+        "key": "other_brand_ratio",
+        "labelKey": "lead.field.other_brand_ratio",
+        "order": 2,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "system",
+        "visible": true
+      },
+      {
+        "key": "system_note",
+        "labelKey": "lead.field.system_note",
+        "order": 3,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "system",
+        "visible": true
+      },
+      {
+        "key": "has_lab",
+        "labelKey": "lead.field.has_lab",
+        "order": 4,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "system",
+        "visible": true
+      },
+      {
+        "key": "has_ct",
+        "labelKey": "lead.field.has_ct",
+        "order": 5,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "system",
+        "visible": true
+      },
+      {
+        "key": "has_scanner",
+        "labelKey": "lead.field.has_scanner",
+        "order": 6,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "system",
+        "visible": true
+      },
+      {
+        "key": "has_activator",
+        "labelKey": "lead.field.has_activator",
+        "order": 7,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "system",
+        "visible": true
+      },
+      {
+        "key": "has_3d_printer",
+        "labelKey": "lead.field.has_3d_printer",
+        "order": 8,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "system",
+        "visible": true
+      },
+      {
+        "key": "has_milling",
+        "labelKey": "lead.field.has_milling",
+        "order": 9,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "system",
+        "visible": true
+      },
+      {
+        "key": "business_no",
+        "labelKey": "lead.field.business_no",
+        "order": 0,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "business",
+        "visible": true
+      },
+      {
+        "key": "hospital_type",
+        "labelKey": "lead.field.hospital_type",
+        "order": 0,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "hira",
+        "visible": true
+      },
+      {
+        "key": "doctor_count",
+        "labelKey": "lead.field.doctor_count",
+        "order": 1,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "hira",
+        "visible": true
+      },
+      {
+        "key": "specialist_count",
+        "labelKey": "lead.field.specialist_count",
+        "order": 2,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "hira",
+        "visible": true
+      },
+      {
+        "key": "hira_sync_exclude_yn",
+        "labelKey": "lead.field.hira_sync_exclude_yn",
+        "order": 3,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "hira",
+        "visible": true
+      },
+      {
+        "key": "exclusion_reason",
+        "labelKey": "lead.field.exclusion_reason",
+        "order": 0,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "exclusion",
+        "visible": true
+      }
+    ]
+  },
+  "screen": {
+    "entity": "lead",
+    "screenKey": "detail",
+    "sections": [],
+    "tabs": []
+  }
+}

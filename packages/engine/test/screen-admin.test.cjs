@@ -3,11 +3,14 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { MetadataVersions, ScreenAdmin, ScreenEditError, WorkflowAdmin, memoryVersionStore, VersionError } = require('../dist');
-const { readMetadata, editJson } = require('./metadata-files.cjs');
+const { readMetadata, editJson, readJson } = require('./metadata-files.cjs');
 
 const ADMIN = { userId: 'ad', permissions: ['config.edit', 'config.publish.scope'] };
 const EDITOR = { userId: 'ed', permissions: ['config.edit'] };
 const DETAIL = 'metadata/objects/lead/screens/detail.json';
+// F10-6: the lead detail screen is kept in chunks (screens/detail/NN.json); the editor's files are those chunks.
+const isDetail = p => p === DETAIL || /^metadata\/objects\/lead\/screens\/detail\/\d{2}\.json$/.test(p);
+const KO = 'metadata/terms/ko-KR/lead.json', EN = 'metadata/terms/en-US/lead.json';
 async function setup() {
   const versions = new MetadataVersions(memoryVersionStore());
   const v1 = await versions.stage(readMetadata(), 'seed');
@@ -22,7 +25,7 @@ const field = (entry, key) => entry.fields.fields.find(f => f.key === key);
 test('read: the published screen, the screen list, the UI model, the base id; admins only; unknown is 404', async () => {
   const { screens, v1 } = await setup();
   const m = await screens.read('lead', 'detail', ADMIN);
-  assert.deepEqual(m.entry, JSON.parse(readMetadata().find(f => f.path === DETAIL).content));
+  assert.deepEqual(m.entry, readJson(readMetadata(), DETAIL));
   assert.deepEqual(m.screens.sort(), ['create', 'detail']);
   assert.equal(m.publishedVersionId, v1);
   assert.equal(m.canPublish, true);
@@ -48,9 +51,9 @@ test('stage: moving a field, hiding one, columns and order change only the scree
   assert.equal(v.note, 'move phone');
   const before = readMetadata();
   const changed = v.files.filter(f => before.find(b => b.path === f.path)?.content !== f.content).map(f => f.path);
-  assert.deepEqual(changed, [DETAIL]);
-  assert.equal(field(JSON.parse(v.files.find(f => f.path === DETAIL).content), 'phone').sectionId, 'region');
-  assert.deepEqual((await screens.changedFiles('lead', 'detail', id, EDITOR)).map(f => f.path), [DETAIL]);
+  assert.ok(changed.length > 0 && changed.every(isDetail), changed.join());
+  assert.equal(field(readJson(v.files, DETAIL), 'phone').sectionId, 'region');
+  assert.deepEqual((await screens.changedFiles('lead', 'detail', id, EDITOR)).map(f => f.path), changed.sort());
 });
 
 test('stage refuses what the editor may not change, with every reason; nothing is staged', async () => {
@@ -98,8 +101,9 @@ test('new sections and tabs: id and title key fixed, titles in both languages, n
     ['NEW_LABEL_TEXT newLabels[lead.section.contact_2]/en-US', 'NEW_LABEL_UNUSED newLabels[lead.x]']);
   const id = await screens.stage('lead', 'detail', { screen: s, baseVersionId: v1, newLabels: labels }, ADMIN);
   const files = await screens.changedFiles('lead', 'detail', id, ADMIN);
-  assert.deepEqual(files.map(f => f.path), [DETAIL, 'metadata/terms/ko-KR/lead.json', 'metadata/terms/en-US/lead.json']);
-  assert.equal(JSON.parse(files[1].content)['lead.tab.more'], 'More (ko)');
+  assert.ok(isDetail(files[0].path));
+  assert.deepEqual(files.map(f => f.path).filter(p => !isDetail(p)), [KO, EN]);
+  assert.equal(JSON.parse(files.find(f => f.path === KO).content)['lead.tab.more'], 'More (ko)');
   assert.ok(files.every(f => f.content.endsWith('}\n')));
   await versions.publish(id, 'ad');
   const ui = (await screens.read('lead', 'detail', ADMIN, 'en-US')).ui.screens.find(x => x.key === 'detail');
@@ -142,7 +146,8 @@ test('changed files: admins only, unknown version 404, a version without a base 
   const { screens, v1 } = await setup();
   await rejects(screens.changedFiles('lead', 'detail', v1, { userId: 'u', permissions: [] }), 'FORBIDDEN');
   await rejects(screens.changedFiles('lead', 'detail', 999, ADMIN), 'NOT_FOUND');
-  assert.deepEqual((await screens.changedFiles('lead', 'detail', v1, ADMIN)).map(f => f.path), [DETAIL, 'metadata/terms/ko-KR/lead.json', 'metadata/terms/en-US/lead.json']);
+  const all = (await screens.changedFiles('lead', 'detail', v1, ADMIN)).map(f => f.path);
+  assert.deepEqual(all, [...readMetadata().map(f => f.path).filter(isDetail).sort(), KO, EN]);
 });
 
 test('index: every object with its screens and whether it has a workflow; admins only', async () => {

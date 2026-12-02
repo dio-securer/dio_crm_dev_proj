@@ -28,6 +28,11 @@ export const REQUIRED_LOCALES = (P.TERM.shape.translations.element.shape.locale 
 export const SCOPES = configDocumentBaseSchema.shape.scope.options;
 
 const lowerSnake = z.string().max(100).regex(/^[a-z][a-z0-9_]*$/);
+/** F10-1: input formats a text field can demand (checked on save by the engine, shown by the screen). */
+export const FIELD_FORMATS = ['email', 'phone', 'url', 'bizno', 'zip', 'user'] as const;
+export type FieldFormat = typeof FIELD_FORMATS[number];
+/** F10-1: field types that take a min / max range. */
+export const RANGE_TYPES: readonly string[] = ['integer', 'decimal'];
 const key = z.string().min(1).max(100);
 export const deprecationSchema = z.object({ since: z.string().min(1).max(40), replacedBy: key.optional() }).strict();
 
@@ -41,7 +46,12 @@ export const fieldDefSchema = z.object({
   precision: z.number().int().min(1).max(38).optional(),
   scale: z.number().int().min(0).max(18).optional(),
   enumCodeGroup: key.optional(),
+  /** F10-2: the enum field above this one; its choices are the children (`parent`) of that field's value. */
+  dependsOn: key.optional(),
   referenceObject: lowerSnake.optional(),
+  format: z.enum(FIELD_FORMATS).optional(),
+  min: z.number().finite().optional(),
+  max: z.number().finite().optional(),
   deprecated: deprecationSchema.optional(),
   aliases: z.array(lowerSnake).default([]),
 }).strict();
@@ -54,6 +64,8 @@ export const objectDefSchema = z.object({
   fields: z.array(fieldDefSchema),
   deprecated: deprecationSchema.optional(),
   aliases: z.array(lowerSnake).default([]),
+  /** F10-5: field groups that mark a likely duplicate (same values in every field of a group); a notice after save, never a refusal. */
+  duplicateKeys: z.array(z.array(lowerSnake).min(1).max(3)).max(5).optional(),
 }).strict();
 export type ObjectDef = z.infer<typeof objectDefSchema>;
 
@@ -103,8 +115,10 @@ export type ActionValueSource =
 export const actionInputSchema = z.object({
   key: lowerSnake,
   labelKey: key,
-  type: z.enum(['text', 'reference']),
+  type: z.enum(['text', 'reference', 'enum']),
   referenceObject: lowerSnake.optional(),
+  /** F10-6: the code group of an `enum` input; the value must be one of its active codes. */
+  codeGroup: key.optional(),
   required: z.boolean().default(false),
   maxLength: z.number().int().positive().max(4000).optional(),
 }).strict();

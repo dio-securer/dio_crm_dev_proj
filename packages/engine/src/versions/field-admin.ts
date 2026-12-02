@@ -18,6 +18,8 @@ export interface FieldEditorOption { code: string; labels: Record<string, string
 export interface FieldEditorField {
   key: string; type: string; label: string; labels: Record<string, string>; required: boolean; system: boolean; hidden: boolean;
   maxLength?: number; precision?: number; scale?: number; options?: FieldEditorOption[];
+  /** F10-1: the input format and range. */
+  format?: string; min?: number; max?: number;
   /** Places that keep the field from being hidden (metadata paths); empty when it can be hidden. */
   uses: string[];
   /** The choices are the workflow's states: changed in the workflow editor only. */
@@ -36,6 +38,10 @@ export class FieldEditError extends VersionError {
   constructor(readonly refusals: FieldRefusal[]) { super('FIELD_EDIT_NOT_ALLOWED'); }
 }
 export interface FieldStageInput { changes: unknown; baseVersionId: number; note?: string }
+/** F10-3: the stored values of one field with their row counts (the server's database); the actor's company decides the rows. */
+export type StoredValues = (actor: VersionActor, objectKey: string, field: string) => Promise<{ value: unknown; count: number }[]>;
+/** How many values that are not codes a refusal lists. */
+const MAX_MISFITS = 20;
 
 const KEY = /^[a-z][a-z0-9_]{0,99}$/;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -43,7 +49,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const editable = (objectKey: string, path: string) => path.startsWith(`${objectDir(objectKey)}/`) || path.startsWith('metadata/codes/') || path.startsWith('metadata/terms/');
 
 export class FieldAdmin {
-  constructor(private readonly versions: MetadataVersions) {}
+  constructor(private readonly versions: MetadataVersions, private readonly storedValues?: StoredValues) {}
 
   async objects(actor: VersionActor, locale = 'ko-KR'): Promise<{ object: string; label: string }[]> {
     needEdit(actor);
@@ -66,6 +72,7 @@ export class FieldAdmin {
       fields: ob.object.fields.map(f => ({
         key: f.key, type: f.type, label: text(f.labelKey), labels: both(f.labelKey), required: f.required, system: f.system, hidden: f.deprecated !== undefined,
         ...(f.maxLength !== undefined ? { maxLength: f.maxLength } : {}), ...(f.precision !== undefined ? { precision: f.precision } : {}), ...(f.scale !== undefined ? { scale: f.scale } : {}),
+        ...(f.format ? { format: f.format } : {}), ...(f.min !== undefined ? { min: f.min } : {}), ...(f.max !== undefined ? { max: f.max } : {}),
         ...(f.type === 'enum' && f.enumCodeGroup ? { options: model.codeValues(f.enumCodeGroup).map(c => ({ code: c.code, labels: both(c.labelKey), active: c.active })) } : {}),
         uses: uses.get(f.key) ?? [],
         ...(ob.workflow && f.key === 'status' ? { workflowState: true } : {}),
@@ -87,7 +94,21 @@ export class FieldAdmin {
     if (!loaded.model) throw new VersionError('INVALID_METADATA', loaded.issues.filter(i => i.severity === 'error'));
     const broken = diffBundles(model.bundle, loaded.model.bundle).filter(i => i.severity === 'error');
     if (broken.length) throw new VersionError('INCOMPATIBLE', broken);
+    await this.checkStored(actor, objectKey, applied.typeChanges ?? [], loaded.model);
     return { id: await this.versions.stage(applied.files, who, input.note, base.id), notes: applied.notes };
+  }
+
+  /** F10-3: a text field becomes a choice only when every stored value is a code of its group (or empty). */
+  private async checkStored(actor: VersionActor, objectKey: string, changes: { key: string; group: string }[], model: NonNullable<ReturnType<typeof loadRuntimeModel>['model']>) {
+    const refusals: FieldRefusal[] = [];
+    for (const { key, group } of changes) {
+      // Without the database the values cannot be checked: refused rather than trusted.
+      if (!this.storedValues) { refusals.push({ path: key, reason: 'TYPE_CHANGE_DATA' }); continue; }
+      const codes = new Set(model.codeValues(group).map(c => c.code));
+      const misfits = (await this.storedValues(actor, objectKey, key)).filter(v => v.value !== null && v.value !== '' && !codes.has(String(v.value)));
+      for (const m of misfits.slice(0, MAX_MISFITS)) refusals.push({ path: key, reason: 'TYPE_CHANGE_DATA', detail: `${String(m.value)}:${m.count}` });
+    }
+    if (refusals.length) throw new FieldEditError(refusals);
   }
 
   /** The files of version `versionId` the field editor may have changed that differ from its base (a removed file: content null). */

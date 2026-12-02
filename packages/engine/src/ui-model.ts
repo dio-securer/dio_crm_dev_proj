@@ -2,16 +2,21 @@
 // already canonical, screens and views in display order. Pure. It carries settings only: no rows, no access rules.
 import { actionFeatureOn } from './records/actions';
 import { REQUIRED_LOCALES, isCreateScreen } from '@dio-crm/contracts/metadata';
-import type { FieldDef, ObjectBundle } from '@dio-crm/contracts/metadata';
+import type { FieldDef, FieldFormat, ObjectBundle } from '@dio-crm/contracts/metadata';
 import type { RuntimeModel } from './model';
 import { readOnlyFields } from './records/validate';
 
-export interface UiOption { code: string; label: string }
+/** `parent` (F10-2): the code of the field above this option belongs under. */
+export interface UiOption { code: string; label: string; parent?: string }
 export interface UiField {
   key: string; type: string; label: string; required: boolean; system: boolean;
   /** The API refuses to write this field (a system field, or read-only on some screen). */
   readOnly: boolean; deprecated: boolean;
   maxLength?: number; precision?: number; scale?: number; options?: UiOption[]; referenceObject?: string;
+  /** F10-1: the input format of a text field and the range of a number field, checked again by the server. */
+  format?: FieldFormat; min?: number; max?: number;
+  /** F10-2: the enum field above; only options whose `parent` is its value are offered. */
+  dependsOn?: string;
 }
 export interface UiScreenField { key: string; sectionId: string; label: string; visible: boolean; required: boolean; readOnly: boolean; order: number }
 export interface UiScreen {
@@ -23,7 +28,7 @@ export interface UiScreen {
 export interface UiListView { key: string; label: string; columns: string[]; sort: { field: string; direction: 'ASC' | 'DESC' }[]; pageSize: number }
 /** Records of `object` whose reference field `field` points at a record of this object. */
 /** An engine action the screen offers as a button (F3-6); the server checks permission and condition again when it runs. */
-export interface UiActionInput { key: string; label: string; type: 'text' | 'reference'; referenceObject?: string; required: boolean; maxLength?: number }
+export interface UiActionInput { key: string; label: string; type: 'text' | 'reference' | 'enum'; referenceObject?: string; required: boolean; maxLength?: number; options?: UiOption[] }
 export interface UiAction { key: string; label: string; confirm: string; permission: string; inputs: UiActionInput[] }
 export interface UiRelated { object: string; field: string; label: string; fieldLabel: string }
 export interface UiModel {
@@ -39,7 +44,11 @@ export interface UiModel {
   texts: Record<string, string>;
   /** Admin rules (F7): conditions with field keys, tightening effects only, the message in the locale. The server enforces them again. */
   rules?: UiRule[];
+  /** F10-4: the workflow's states in order and, per state, the key fields shown under the stage bar; absent when the workflow is off. */
+  stages?: UiStages;
 }
+/** `ends`: states no transition leaves (the closing stages, shown last). */
+export interface UiStages { field: string; states: string[]; ends: string[]; details: { state: string; keyFields: string[]; guide?: string }[] }
 export type UiRuleEffect = 'hidden' | 'required' | 'readOnly' | 'actionOff';
 export interface UiRule { id: string; trigger: 'DISPLAY' | 'SAVE' | 'ACTION'; condition: unknown; effects: { target: string; effect: UiRuleEffect }[]; message: string }
 
@@ -53,7 +62,11 @@ function uiField(model: RuntimeModel, f: FieldDef, text: (key: string) => string
   if (f.precision !== undefined) out.precision = f.precision;
   if (f.scale !== undefined) out.scale = f.scale;
   if (f.referenceObject !== undefined) out.referenceObject = f.referenceObject;
-  if (f.type === 'enum' && f.enumCodeGroup) out.options = model.codeValues(f.enumCodeGroup).filter(c => c.active).map(c => ({ code: c.code, label: text(c.labelKey) }));
+  if (f.format !== undefined) out.format = f.format;
+  if (f.min !== undefined) out.min = f.min;
+  if (f.max !== undefined) out.max = f.max;
+  if (f.dependsOn !== undefined) out.dependsOn = f.dependsOn;
+  if (f.type === 'enum' && f.enumCodeGroup) out.options = model.codeValues(f.enumCodeGroup).filter(c => c.active).map(c => ({ code: c.code, label: text(c.labelKey), ...(c.parent !== undefined ? { parent: c.parent } : {}) }));
   return out;
 }
 
@@ -98,9 +111,14 @@ export function buildUiModel(model: RuntimeModel, objectKey: string, locale: str
     related: related(model, objectKey, text),
     actions: (ob.actions?.actions ?? []).filter(a => a.enabled && a.steps?.length && actionFeatureOn(model, a)).map(a => ({
       key: a.key, label: text(a.labelKey), confirm: text(a.confirmKey), permission: a.permission,
-      inputs: (a.inputs ?? []).map(i => ({ key: i.key, label: text(i.labelKey), type: i.type, required: i.required, ...(i.referenceObject ? { referenceObject: i.referenceObject } : {}), ...(i.maxLength ? { maxLength: i.maxLength } : {}) })),
+      inputs: (a.inputs ?? []).map(i => ({ key: i.key, label: text(i.labelKey), type: i.type, required: i.required, ...(i.referenceObject ? { referenceObject: i.referenceObject } : {}), ...(i.maxLength ? { maxLength: i.maxLength } : {}),
+        ...(i.codeGroup ? { options: model.codeValues(i.codeGroup).filter(c => c.active).map(c => ({ code: c.code, label: text(c.labelKey) })) } : {}) })),
     })),
     texts,
+    ...(ob.workflow?.enabled ? { stages: {
+      field: real('status'), states: ob.workflow.states, ends: ob.workflow.states.filter(st => !ob.workflow!.transitions.some(t => t.from === st)),
+      details: (ob.workflow.stateDetails ?? []).map(d => ({ state: d.state, keyFields: d.keyFields.map(real), ...(d.guideKey ? { guide: text(d.guideKey) } : {}) })),
+    } } : {}),
     rules: (ob.rules?.rules ?? []).map(r => ({
       id: r.id, trigger: r.trigger, condition: canonicalCondition(r.condition, real), message: text(r.errorKey),
       effects: r.effects.flatMap(e => {

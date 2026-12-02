@@ -51,6 +51,7 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 ## 엔진 동작 (F3-6)
 
 `actions.json` 의 동작은 admin ACTION 항목 그대로이고, 엔진 동작이면 `inputs`(사용자가 넣는 칸)와 `steps`(단계)를 더 적는다. 설계는 [F3-conversion](design/F3-conversion.md) 에 있다.
+F10-6: 입력 형은 `reference`·`text`·`enum` 이다. `enum` 입력은 코드 묶음 `codeGroup` 을 꼭 적고, 다른 형에는 적지 않는다. 어기거나 없는 묶음이면 R05_UNKNOWN_CODE_GROUP 이다. 실행할 때 그 묶음의 활성 코드만 받는다(BAD_ENUM).
 
 - 단계는 `create`(개체 `object` 에 기록 하나를 만듦, `onlyIfEmpty` 입력이 비어 있을 때만)와 `update-self`(원래 기록을 고침) 두 가지다. 최대 10개, 한 트랜잭션.
 - 값(`values`)은 필드마다 출처 하나: `{from:"self",field}`(원래 기록의 필드), `{from:"record"}`(원래 기록의 id), `{from:"step",step}`(앞 단계가 만든 기록의 id), `{from:"input",input,otherwise?}`(입력, 비면 `otherwise`), `{from:"value",value}`(고정값).
@@ -95,6 +96,14 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 `maxLength` 는 `text` 에만, `precision`·`scale` 은 `decimal` 에만, `enumCodeGroup` 은 `enum` 에만(꼭 있어야 함), `referenceObject` 는 `reference` 에만(꼭 있어야 함) 쓴다.
 `decimal` 의 `scale` 은 `precision` 보다 클 수 없다. 적지 않으면 `precision` 18, `scale` 4 로 본다(`DECIMAL_DEFAULT`). 그래서 `precision: 3` 만 적으면 오류(R10_DECIMAL_SCALE)다.
 
+F10-1: 글자 필드에는 입력 형식 `format`(email, phone, url, bizno, zip, user)을, 정수·소수 필드에는 범위 `min`·`max` 를 둘 수 있다. 다른 형에 두면 R10_OPTION_NOT_ALLOWED, `min` 이 `max` 보다 크면 R10_RANGE_ORDER 다. 엔진은 저장할 때 이 형식과 범위를 검사한다(BAD_FORMAT, OUT_OF_RANGE).
+
+F10-2: 코드 묶음은 위 묶음 `parentGroup` 을 가질 수 있다. 그러면 모든 값에 위 묶음의 코드 `parent` 가 있어야 하고, 위아래 연결이 돌면 안 된다. 선택형 필드의 `dependsOn` 은 같은 개체의 다른 선택형 필드이고, 그 필드의 코드 묶음이 이 필드 코드 묶음의 `parentGroup` 이어야 한다. 어기면 C10_PARENT 다. 엔진은 저장할 때 아래 값의 `parent` 가 위 값과 다르면 PARENT_MISMATCH 로 거절한다. 한 파일에 들어가지 않는 코드 묶음은 `codes/<묶음>/01.json, 02.json …` 으로 나눈다(각 파일은 값 일부를 가진 같은 묶음).
+
+F10-4: 업무 흐름(workflow.json)의 `stateDetails` 는 상태마다 상세 화면 단계 막대 아래 보일 핵심 항목 `keyFields`(필드, 최대 8개)와 안내 문구 `guideKey`(용어 키, 선택)를 둔다. 상태가 `states` 에 없거나 두 번 나오거나, 필드가 개체에 없거나 두 번 나오면 W10_STATE_DETAIL 이다. 핵심 항목은 쓰이는 필드로 세어 숨길 수 없다.
+
+F10-5: 한 파일에 들어가지 않는 화면은 `objects/<개체>/screens/<화면>/01.json, 02.json …` 으로 나눈다. 각 파일은 같은 화면의 화면 설정 전체 꼴이고, 읽을 때 번호 순서로 탭·구역·필드 배치를 이어 붙인다. 쓰는 쪽(화면 편집기, 필드 편집기, `filesFromBundle`)은 첫 파일에 탭과 구역을, 그 뒤에 필드 배치를 넣고, 한 파일에 들어가면 나누지 않는다. 한 파일과 조각 폴더를 함께 두거나 번호가 비면 F02 다.
+
 ## 검사 함수
 
 | 함수 | 하는 일 |
@@ -129,6 +138,7 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 | `B03_APPROVAL_UNSUPPORTED` | error | `validateBundle` | 결재 설정의 "{field}" 값 "{value}" 은(는) 아직 쓸 수 없습니다. 단계는 SEQUENTIAL, 결재자는 ORG_HEAD 하나(requester 또는 next), 기한 0, 대결재자 없음만 됩니다. |
 | `B04_APPROVAL_PRIORITY_TIE` | error | `validateBundle` | 동작 "{action}" 에 붙은 결재 정책 "{policy}" 와 "{other}" 의 우선순위가 같습니다. 어느 것이 이길지 정해지도록 priority 를 다르게 적으세요. |
 | `B05_APPROVAL_FIRST_STEP` | error | `validateBundle` | 결재선 "{route}" 의 첫 단계 결재자는 requester(기안자 조직의 조직장)여야 하고, 둘째 단계부터는 next 여야 합니다. |
+| `C10_PARENT` | error | `validateBundle` | 연결 선택 "{name}" 이(가) 맞지 않습니다: {detail}. |
 | `D01_REMOVED_WITHOUT_DEPRECATION` | error | `diffBundles` | {kind} "{key}" 이(가) 폐기 예정 표시 없이 사라졌습니다. |
 | `D02_RENAMED_WITHOUT_ALIAS` | error | `diffBundles` | {kind} "{key}" 의 이름이 "{to}" 로 바뀐 것 같지만 옛 이름(alias)이 없습니다. |
 | `D03_TYPE_CHANGED` | error | `diffBundles` | 필드 "{key}" 의 형식이 {from} 에서 {to} 로 바뀌었습니다. 허용된 넓힘이 아닙니다. |
@@ -170,6 +180,7 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 | `R10_ENUM_NEEDS_GROUP` | error | `validateBundle` | 선택형 필드 "{field}" 에 코드 그룹이 없습니다. |
 | `R10_OPERATOR_TYPE` | error | `validateBundle` | 필드 "{field}"({type}) 은(는) 크기 비교("{op}")를 할 수 없습니다. |
 | `R10_OPTION_NOT_ALLOWED` | error | `validateBundle` | 필드 "{field}"({type}) 에는 "{option}" 을(를) 쓸 수 없습니다. |
+| `R10_RANGE_ORDER` | error | `validateBundle` | 필드 "{field}" 의 최솟값 {min} 이(가) 최댓값 {max} 보다 큽니다. |
 | `R10_REFERENCE_NEEDS_OBJECT` | error | `validateBundle` | 참조 필드 "{field}" 에 참조 대상 개체가 없습니다. |
 | `R10_REQUIRED_HIDDEN` | error | `validateBundle` | 필수 필드 "{field}" 이(가) 하나뿐인 입력 화면 "{screen}" 에 보이지 않습니다. |
 | `R11_ACCESS_FIELD_TYPE` | error | `validateBundle` | 행 권한 규칙의 필드 "{field}"({type}) 에는 사용자·조직 ID 를 담을 수 없습니다. 글자(text)나 참조(reference) 필드를 쓰세요. |
@@ -191,11 +202,12 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 | `W04_WORKFLOW_UNREACHABLE` | warning | `validateBundle` | 상태 "{state}" 은(는) 시작 상태에서 어떤 전이로도 갈 수 없습니다. |
 | `W05_WORKFLOW_ACTION_OUTSIDE` | error | `validateBundle` | 동작 "{action}" 이(가) 상태(status)를 바꾸지만 업무 흐름의 어느 전이에도 붙어 있지 않습니다. 상태는 전이에 붙은 동작으로만 바꿉니다. |
 | `W06_WORKFLOW_CREATE_STATE` | error | `validateBundle` | 동작 "{action}" 이(가) 업무 흐름이 켜진 개체 "{entity}" 의 기록을 만들면서 상태(status)를 시작 상태 "{state}" 가 아닌 값으로 넣습니다. 비워 두거나 "{state}" 를 넣으세요. |
+| `W10_STATE_DETAIL` | error | `validateBundle` | 단계 "{state}" 의 핵심 항목 설정(stateDetails)이 맞지 않습니다: {detail}. |
 <!-- issue-codes:end -->
 
 ## 하위 호환의 허용 표
 
-종류 바꾸기는 `integer → decimal`, `date → datetime` 만 허용한다(`SAFE_TYPE_WIDENINGS`). 둘 다 저장된 값이 그대로 유효하고, 비교·정렬의 뜻이 바뀌지 않는다.
+종류 바꾸기는 `integer → decimal`, `date → datetime`, `text → enum`(F10-3) 만 허용한다(`SAFE_TYPE_WIDENINGS`). 앞의 둘은 저장된 값이 그대로 유효하고, 비교·정렬의 뜻이 바뀌지 않는다. `text → enum` 은 코드도 같은 글자 열에 담기므로 저장된 값이 깨지지 않는다. 코드가 아닌 값은 적힌 그대로 남아 보이고, 필드 편집기는 그런 값이 있는 동안 이 바꾸기를 받지 않는다(TYPE_CHANGE_DATA).
 목록 보기·동작·메뉴는 admin 형식에 폐기 예정 칸이 없어서 `metadata/deprecations.json` 에 적어 둔 뒤에 지운다.
 
 ## 가드 연결 (F1-2)

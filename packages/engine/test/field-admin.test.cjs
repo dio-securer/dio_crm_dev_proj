@@ -4,7 +4,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { FieldAdmin, FieldEditError, MetadataVersions, VersionError, buildUiModel, loadRuntimeModel, memoryVersionStore, validateWrite } = require('../dist');
-const { readMetadata } = require('./metadata-files.cjs');
+const { readMetadata, readJson } = require('./metadata-files.cjs');
 
 const ADMIN = { userId: 'ad', permissions: ['config.edit', 'config.publish.scope'] };
 const L = (ko, en) => ({ 'ko-KR': ko, 'en-US': en });
@@ -21,7 +21,7 @@ const rejects = (p, code) => assert.rejects(p, e => e instanceof VersionError &&
 const reasons = async p => { try { await p; } catch (e) { assert.ok(e instanceof FieldEditError, String(e)); return e.refusals.map(r => `${r.reason} ${r.path}${r.detail ? ` ${r.detail}` : ''}`); } assert.fail('not refused'); };
 const stagePublish = async (s, changes) => { const { id } = await s.admin.stage('lead', { changes, baseVersionId: (await s.versions.published()).id }, ADMIN); await s.versions.publish(id, 'ad'); return id; };
 const modelOf = async versions => loadRuntimeModel((await versions.published()).files).model;
-const json = (files, path) => JSON.parse(files.find(f => f.path === path).content);
+const json = (files, path) => readJson(files, path);
 
 test('read: fields with both labels, choices, uses and the workflow state; screens with sections; admins only', async () => {
   const { admin, v1 } = await setup();
@@ -30,7 +30,7 @@ test('read: fields with both labels, choices, uses and the workflow state; scree
   assert.equal(f('status').workflowState, true);
   assert.ok(f('status').options.some(o => o.code === 'CONVERTED' && o.labels['en-US']));
   assert.ok(f('owner_name').uses.some(u => u.includes('access')));
-  assert.deepEqual(f('keyman_school').uses, []);
+  assert.deepEqual(f('interest_product').uses, []);
   assert.equal(f('updated_at').system, true);
   assert.ok(m.screens.find(s => s.key === 'detail').sections.some(s => s.id === 'info'));
   assert.equal(m.publishedVersionId, v1);
@@ -54,8 +54,8 @@ test('add: a choice field with its code group, labels and places; publish; the e
   assert.equal(placed.at(-1).key, 'visit_source');
   assert.equal(placed.at(-1).order, Math.max(...placed.slice(0, -1).map(f => f.order)) + 1);
   const files = await s.admin.changedFiles('lead', id, ADMIN);
-  assert.deepEqual(files.map(f => f.path), ['metadata/codes/lead_visit_source.json', 'metadata/objects/lead/fields.json', 'metadata/objects/lead/screens/create.json',
-    'metadata/objects/lead/screens/detail.json', 'metadata/terms/en-US/lead.json', 'metadata/terms/ko-KR/lead.json']);
+  assert.deepEqual(files.map(f => f.path), ['metadata/codes/lead_visit_source.json', 'metadata/objects/lead/fields/02.json', 'metadata/objects/lead/screens/create.json',
+    'metadata/objects/lead/screens/detail/03.json', 'metadata/terms/en-US/lead.json', 'metadata/terms/ko-KR/lead.json']);
   await s.versions.publish(id, 'ad');
   const model = await modelOf(s.versions);
   assert.equal(buildUiModel(model, 'lead', 'en-US').fields.find(f => f.key === 'visit_source').label, 'Inflow source');
@@ -83,18 +83,18 @@ test('add: refusals for keys, types, labels, options, places and lengths; nothin
 
 test('hide: deprecated, out of screens and list views; values refused (FIELD_RETIRED) but clearing works; show again', async () => {
   const s = await setup();
-  await stagePublish(s, [{ op: 'hide', key: 'keyman_school' }, { op: 'hide', key: 'main_system' }]);
+  await stagePublish(s, [{ op: 'hide', key: 'interest_product' }, { op: 'hide', key: 'mql' }]);
   const model = await modelOf(s.versions), ob = model.object('lead');
-  assert.ok(ob.object.fields.find(f => f.key === 'keyman_school').deprecated.since);
-  assert.ok(ob.screens.every(e => !e.fields.fields.some(f => f.key === 'keyman_school' || f.key === 'main_system')));
-  assert.deepEqual(validateWrite(model, 'lead', { keyman_school: 'S' }, 'update').errors, [{ code: 'FIELD_RETIRED', field: 'keyman_school' }]);
-  assert.equal(validateWrite(model, 'lead', { keyman_school: null }, 'update').ok, true);
+  assert.ok(ob.object.fields.find(f => f.key === 'interest_product').deprecated.since);
+  assert.ok(ob.screens.every(e => !e.fields.fields.some(f => f.key === 'interest_product' || f.key === 'mql')));
+  assert.deepEqual(validateWrite(model, 'lead', { interest_product: 'S' }, 'update').errors, [{ code: 'FIELD_RETIRED', field: 'interest_product' }]);
+  assert.equal(validateWrite(model, 'lead', { interest_product: null }, 'update').ok, true);
   const m = await s.admin.read('lead', ADMIN);
-  assert.equal(m.fields.find(f => f.key === 'keyman_school').hidden, true);
-  assert.deepEqual(await reasons(s.admin.stage('lead', { baseVersionId: m.publishedVersionId, changes: [{ op: 'length', key: 'keyman_school', maxLength: 300 }, { op: 'hide', key: 'main_system' }] }, ADMIN)),
-    ['HIDDEN changes[#0] keyman_school', 'HIDDEN changes[#1] main_system']);
-  await stagePublish(s, [{ op: 'show', key: 'keyman_school' }]);
-  assert.equal((await modelOf(s.versions)).field('lead', 'keyman_school').deprecated, undefined);
+  assert.equal(m.fields.find(f => f.key === 'interest_product').hidden, true);
+  assert.deepEqual(await reasons(s.admin.stage('lead', { baseVersionId: m.publishedVersionId, changes: [{ op: 'length', key: 'interest_product', maxLength: 300 }, { op: 'hide', key: 'mql' }] }, ADMIN)),
+    ['HIDDEN changes[#0] interest_product', 'HIDDEN changes[#1] mql']);
+  await stagePublish(s, [{ op: 'show', key: 'interest_product' }]);
+  assert.equal((await modelOf(s.versions)).field('lead', 'interest_product').deprecated, undefined);
 });
 
 test('hide: refused for required, system and used fields (with the places), and when not hidden for show', async () => {
@@ -139,4 +139,25 @@ test('stage: STALE_BASE after another publish; the comparison with the published
   await stagePublish(s, [{ op: 'label', key: 'sido', labels: L('a', 'b') }]);
   await rejects(s.admin.stage('lead', { changes: [{ op: 'hide', key: 'keyman_major' }], baseVersionId: s.v1 }, ADMIN), 'STALE_BASE');
   await rejects(s.admin.stage('lead', { changes: [SOURCE], baseVersionId: (await s.versions.published()).id }, { userId: 'x', permissions: [] }), 'FORBIDDEN');
+});
+
+test('check (F10-1): a format on text, a range on numbers, null clears; a new field can carry them; the rest is refused', async () => {
+  const s = await setup();
+  const base = (await s.versions.published()).id;
+  const got = await reasons(s.admin.stage('lead', { baseVersionId: base, changes: [
+    { op: 'check', key: 'open_date', format: 'email' }, { op: 'check', key: 'phone', format: 'fax' }, { op: 'check', key: 'sido', min: 1 },
+    { op: 'add', field: { key: 'chairs', type: 'integer', min: 9, max: 1 }, labels: L('k', 'e') },
+  ] }, ADMIN));
+  assert.deepEqual(got, ['FORMAT changes[#0]/format', 'FORMAT changes[#1]/format', 'RANGE changes[#2]/min', 'RANGE changes[#3]/field/min']);
+  await stagePublish(s, [{ op: 'check', key: 'phone', format: 'phone' }, { op: 'add', field: { key: 'chairs', type: 'integer', min: 0, max: 99 }, labels: L('k', 'Chairs') }]);
+  let model = await modelOf(s.versions);
+  assert.equal(model.field('lead', 'phone').format, 'phone');
+  assert.deepEqual([model.field('lead', 'chairs').min, model.field('lead', 'chairs').max], [0, 99]);
+  assert.deepEqual(validateWrite(model, 'lead', { hospital_name: 'H', status: 'NEW', phone: 'abc', chairs: 100 }, 'create').errors.map(e => e.code).sort(), ['BAD_FORMAT', 'OUT_OF_RANGE']);
+  // A max below the stored min is refused; null clears.
+  assert.deepEqual(await reasons(s.admin.stage('lead', { baseVersionId: (await s.versions.published()).id, changes: [{ op: 'check', key: 'chairs', max: -1 }] }, ADMIN)), ['RANGE changes[#0]/min']);
+  await stagePublish(s, [{ op: 'check', key: 'phone', format: null }, { op: 'check', key: 'chairs', min: null, max: null }]);
+  model = await modelOf(s.versions);
+  assert.equal(model.field('lead', 'phone').format, undefined);
+  assert.equal(model.field('lead', 'chairs').max, undefined);
 });

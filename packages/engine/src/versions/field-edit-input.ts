@@ -1,7 +1,8 @@
 // The field editor's change list (F8-1, docs/framework/design/F8-fields.md §2, §5): its shapes, and the checks of one change's
 // own values (keys, labels, choices, lengths). What a change may do to the published field is checked in field-edit.ts.
 // The editor screen and `pnpm crm add-field` send the same list.
-import { REQUIRED_LOCALES } from '@dio-crm/contracts/metadata';
+import { FIELD_FORMATS, RANGE_TYPES, REQUIRED_LOCALES } from '@dio-crm/contracts/metadata';
+import type { FieldFormat } from '@dio-crm/contracts/metadata';
 
 /** Types a field can be added with. `reference` needs a target and its access checks: not in F8. */
 export const EDITABLE_TYPES: readonly string[] = ['text', 'integer', 'decimal', 'date', 'datetime', 'boolean', 'enum'];
@@ -15,7 +16,9 @@ export const TEXT_MAX = 4000;
 export type Labels = Record<string, string>;
 export interface OptionInput { code: string; labels: Labels; active?: boolean }
 export interface Placement { screen: string; section: string }
-export interface NewField { key: string; type: string; required?: boolean; maxLength?: number; precision?: number; scale?: number }
+export interface NewField { key: string; type: string; required?: boolean; maxLength?: number; precision?: number; scale?: number; format?: FieldFormat; min?: number; max?: number }
+/** F10-1: the input format and range of a field; null takes it away. Only new saves are checked, so stored values stay valid. */
+export interface CheckInput { format?: FieldFormat | null; min?: number | null; max?: number | null }
 export type FieldChange =
   | { op: 'add'; field: NewField; labels: Labels; options?: OptionInput[]; place?: Placement[] }
   | { op: 'label'; key: string; labels: Labels }
@@ -23,13 +26,20 @@ export type FieldChange =
   | { op: 'length'; key: string; maxLength: number | null }
   | { op: 'options'; key: string; options: OptionInput[] }
   | { op: 'hide'; key: string }
-  | { op: 'show'; key: string };
-export const FIELD_OPS: readonly string[] = ['add', 'label', 'optional', 'length', 'options', 'hide', 'show'];
+  | { op: 'show'; key: string }
+  | ({ op: 'check'; key: string } & CheckInput)
+  /** F10-3: a text field becomes a choice; its stored values must all be codes of the group (checked against the data on stage). */
+  | { op: 'type'; key: string; to: 'enum'; group?: string; options?: OptionInput[] };
+export const FIELD_OPS: readonly string[] = ['add', 'label', 'optional', 'length', 'options', 'hide', 'show', 'check', 'type'];
 
 export type FieldRefusalReason =
   | 'SCHEMA' | 'NOT_FOUND' | 'KEY' | 'KEY_TAKEN' | 'TYPE' | 'LABEL' | 'TWICE' | 'SYSTEM' | 'NOT_REQUIRED' | 'LENGTH' | 'DECIMAL'
   | 'NOT_ENUM' | 'OPTIONS_EMPTY' | 'OPTION_CODE' | 'OPTION_REMOVED' | 'OPTIONS_WORKFLOW' | 'PLACE' | 'REQUIRED_HIDE' | 'IN_USE'
   | 'HIDDEN' | 'NOT_HIDDEN'
+  /** F10-1: a format on a field that is not text, or a range that is not on a number or has min above max. */
+  | 'FORMAT' | 'RANGE'
+  /** F10-3: only text to enum, with either an existing code group or new choices; stored values that are not codes. */
+  | 'TYPE_CHANGE' | 'TYPE_CHANGE_DATA'
   /** A note, not a refusal: the choices belong to a code group other fields use too. */
   | 'SHARED_CODES';
 export interface FieldRefusal { path: string; reason: FieldRefusalReason; detail?: string }
@@ -70,7 +80,7 @@ export function optionsOf(v: unknown, path: string, refuse: (path: string, reaso
 /** A new field's own values: key, type, and the options its type allows. */
 export function newFieldOf(v: unknown, path: string, refuse: (path: string, reason: FieldRefusalReason, detail?: string) => void): NewField | undefined {
   if (!isPlain(v)) { refuse(path, 'SCHEMA'); return undefined; }
-  const known = ['key', 'type', 'required', 'maxLength', 'precision', 'scale'];
+  const known = ['key', 'type', 'required', 'maxLength', 'precision', 'scale', 'format', 'min', 'max'];
   const extra = Object.keys(v).find(k => !known.includes(k));
   if (extra) { refuse(`${path}/${extra}`, 'SCHEMA'); return undefined; }
   const { key, type, required, maxLength, precision, scale } = v;
@@ -82,12 +92,33 @@ export function newFieldOf(v: unknown, path: string, refuse: (path: string, reas
   for (const [name, value, max] of [['precision', precision, 38], ['scale', scale, 18]] as const) {
     if (value !== undefined && (type !== 'decimal' || !isInt(value, name === 'scale' ? 0 : 1, max))) { refuse(`${path}/${name}`, 'DECIMAL'); ok = false; }
   }
-  if (!ok) return undefined;
+  const check = checkOf(type as string, v, path, refuse);
+  if (!check) ok = false;
+  if (!ok || !check) return undefined;
   return { key: key as string, type: type as string, required: required === true,
+    ...(check.format ? { format: check.format } : {}), ...(typeof check.min === 'number' ? { min: check.min } : {}), ...(typeof check.max === 'number' ? { max: check.max } : {}),
     ...(maxLength !== undefined ? { maxLength: maxLength as number } : {}),
     ...(precision !== undefined ? { precision: precision as number } : {}), ...(scale !== undefined ? { scale: scale as number } : {}) };
 }
 
 export function lengthOf(v: unknown): number | null | undefined {
   return v === null ? null : isInt(v, 1, TEXT_MAX) ? v : undefined;
+}
+
+/** F10-1: the format and range of a field of `type`, from `v` (absent keys stay absent, null clears). */
+export function checkOf(type: string, v: Record<string, unknown>, path: string, refuse: (path: string, reason: FieldRefusalReason, detail?: string) => void, was: { min?: number; max?: number } = {}): CheckInput | undefined {
+  const out: CheckInput = {};
+  if (v.format !== undefined) {
+    if (v.format !== null && (type !== 'text' || typeof v.format !== 'string' || !(FIELD_FORMATS as readonly string[]).includes(v.format))) { refuse(`${path}/format`, 'FORMAT'); return undefined; }
+    out.format = v.format as FieldFormat | null;
+  }
+  for (const name of ['min', 'max'] as const) {
+    const value = v[name];
+    if (value === undefined) continue;
+    if (value !== null && (!RANGE_TYPES.includes(type) || typeof value !== 'number' || !Number.isFinite(value))) { refuse(`${path}/${name}`, 'RANGE'); return undefined; }
+    out[name] = value as number | null;
+  }
+  const min = out.min === undefined ? was.min : out.min ?? undefined, max = out.max === undefined ? was.max : out.max ?? undefined;
+  if (min !== undefined && max !== undefined && min > max) { refuse(`${path}/min`, 'RANGE'); return undefined; }
+  return out;
 }

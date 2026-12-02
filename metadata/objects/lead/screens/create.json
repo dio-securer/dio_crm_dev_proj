@@ -40,8 +40,8 @@
         "visible": true
       },
       {
-        "key": "business_no",
-        "labelKey": "lead.field.business_no",
+        "key": "lead_source",
+        "labelKey": "lead.field.lead_source",
         "order": 4,
         "readOnly": false,
         "required": false,
@@ -49,9 +49,45 @@
         "visible": true
       },
       {
+        "key": "interest_product",
+        "labelKey": "lead.field.interest_product",
+        "order": 5,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "open_date",
+        "labelKey": "lead.field.open_date",
+        "order": 6,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "website",
+        "labelKey": "lead.field.website",
+        "order": 7,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "zip_code",
+        "labelKey": "lead.field.zip_code",
+        "order": 0,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "region",
+        "visible": true
+      },
+      {
         "key": "sido",
         "labelKey": "lead.field.sido",
-        "order": 0,
+        "order": 1,
         "readOnly": false,
         "required": false,
         "sectionId": "region",
@@ -60,7 +96,16 @@
       {
         "key": "sigungu",
         "labelKey": "lead.field.sigungu",
-        "order": 1,
+        "order": 2,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "region",
+        "visible": true
+      },
+      {
+        "key": "eupmyeondong",
+        "labelKey": "lead.field.eupmyeondong",
+        "order": 3,
         "readOnly": false,
         "required": false,
         "sectionId": "region",
@@ -69,19 +114,55 @@
       {
         "key": "address",
         "labelKey": "lead.field.address",
-        "order": 2,
+        "order": 4,
         "readOnly": false,
         "required": false,
         "sectionId": "region",
         "visible": true
       },
       {
-        "key": "inflow_source",
-        "labelKey": "lead.field.inflow_source",
-        "order": 5,
+        "key": "keyman_surname",
+        "labelKey": "lead.field.keyman_surname",
+        "order": 0,
         "readOnly": false,
         "required": false,
-        "sectionId": "info",
+        "sectionId": "keyman",
+        "visible": true
+      },
+      {
+        "key": "keyman_title",
+        "labelKey": "lead.field.keyman_title",
+        "order": 1,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "keyman",
+        "visible": true
+      },
+      {
+        "key": "keyman_type",
+        "labelKey": "lead.field.keyman_type",
+        "order": 2,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "keyman",
+        "visible": true
+      },
+      {
+        "key": "keyman_mobile",
+        "labelKey": "lead.field.keyman_mobile",
+        "order": 3,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "keyman",
+        "visible": true
+      },
+      {
+        "key": "keyman_email",
+        "labelKey": "lead.field.keyman_email",
+        "order": 4,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "keyman",
         "visible": true
       }
     ]
@@ -103,6 +184,13 @@
         "order": 1,
         "tabId": "basic",
         "titleKey": "lead.section.region"
+      },
+      {
+        "columns": 2,
+        "id": "keyman",
+        "order": 2,
+        "tabId": "basic",
+        "titleKey": "lead.section.keyman"
       }
     ],
     "tabs": [

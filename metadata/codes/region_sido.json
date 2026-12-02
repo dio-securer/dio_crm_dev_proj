@@ -1,0 +1,107 @@
+{
+  "key": "region_sido",
+  "values": [
+    {
+      "active": true,
+      "code": "11",
+      "labelKey": "region.sido.11",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "26",
+      "labelKey": "region.sido.26",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "27",
+      "labelKey": "region.sido.27",
+      "order": 2
+    },
+    {
+      "active": true,
+      "code": "28",
+      "labelKey": "region.sido.28",
+      "order": 3
+    },
+    {
+      "active": true,
+      "code": "29",
+      "labelKey": "region.sido.29",
+      "order": 4
+    },
+    {
+      "active": true,
+      "code": "30",
+      "labelKey": "region.sido.30",
+      "order": 5
+    },
+    {
+      "active": true,
+      "code": "31",
+      "labelKey": "region.sido.31",
+      "order": 6
+    },
+    {
+      "active": true,
+      "code": "36",
+      "labelKey": "region.sido.36",
+      "order": 7
+    },
+    {
+      "active": true,
+      "code": "41",
+      "labelKey": "region.sido.41",
+      "order": 8
+    },
+    {
+      "active": true,
+      "code": "43",
+      "labelKey": "region.sido.43",
+      "order": 9
+    },
+    {
+      "active": true,
+      "code": "44",
+      "labelKey": "region.sido.44",
+      "order": 10
+    },
+    {
+      "active": true,
+      "code": "46",
+      "labelKey": "region.sido.46",
+      "order": 11
+    },
+    {
+      "active": true,
+      "code": "47",
+      "labelKey": "region.sido.47",
+      "order": 12
+    },
+    {
+      "active": true,
+      "code": "48",
+      "labelKey": "region.sido.48",
+      "order": 13
+    },
+    {
+      "active": true,
+      "code": "50",
+      "labelKey": "region.sido.50",
+      "order": 14
+    },
+    {
+      "active": true,
+      "code": "51",
+      "labelKey": "region.sido.51",
+      "order": 15
+    },
+    {
+      "active": true,
+      "code": "52",
+      "labelKey": "region.sido.52",
+      "order": 16
+    }
+  ]
+}

@@ -25,7 +25,7 @@ test('read: published rules, fields with choices, engine actions, messages, base
   assert.ok(m.fields.find(f => f.key === 'status').options.some(o => o.code === 'CONVERTED'));
   assert.equal(m.fields.find(f => f.key === 'updated_at').system, true);
   assert.ok(m.actions.some(a => a.key === 'convert'));
-  assert.equal(m.messages['lead.rule.keyman_name']['en-US'], "Enter the key person's surname when you enter their mobile.");
+  assert.equal(m.messages['lead.rule.keyman_name']['en-US'], "Enter the key person's surname from the key person meeting on, or when you enter their mobile.");
   assert.equal(m.publishedVersionId, v1);
   assert.equal((await admin.read('account', ADMIN)).rules.length, 0);
   await rejects(admin.read('lead', { userId: 'x', permissions: ['config.publish.scope'] }), 'FORBIDDEN');

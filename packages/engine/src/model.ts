@@ -4,7 +4,7 @@ import type { FieldDef, Issue, MetadataBundle, MetadataFile, ObjectBundle, RowAc
 import { checkRules } from './rules/check';
 import type { RuleIssue } from './rules/check';
 
-export interface CodeValue { code: string; labelKey: string; active: boolean; order: number }
+export interface CodeValue { code: string; labelKey: string; active: boolean; order: number; parent?: string }
 
 export interface RuntimeModel {
   readonly bundle: MetadataBundle;

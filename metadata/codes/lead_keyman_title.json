@@ -1,0 +1,41 @@
+{
+  "key": "lead_keyman_title",
+  "values": [
+    {
+      "active": true,
+      "code": "MR",
+      "labelKey": "lead.keyman_title.MR",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "MS",
+      "labelKey": "lead.keyman_title.MS",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "MRS",
+      "labelKey": "lead.keyman_title.MRS",
+      "order": 2
+    },
+    {
+      "active": true,
+      "code": "DR",
+      "labelKey": "lead.keyman_title.DR",
+      "order": 3
+    },
+    {
+      "active": true,
+      "code": "PROF",
+      "labelKey": "lead.keyman_title.PROF",
+      "order": 4
+    },
+    {
+      "active": true,
+      "code": "MX",
+      "labelKey": "lead.keyman_title.MX",
+      "order": 5
+    }
+  ]
+}

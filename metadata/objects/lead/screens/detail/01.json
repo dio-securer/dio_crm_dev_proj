@@ -1,0 +1,272 @@
+{
+  "fields": {
+    "entity": "lead",
+    "extensionDefinitions": [],
+    "fields": [
+      {
+        "key": "hospital_name",
+        "labelKey": "lead.field.hospital_name",
+        "order": 0,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "status",
+        "labelKey": "lead.field.status",
+        "order": 1,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "owner_name",
+        "labelKey": "lead.field.owner_name",
+        "order": 2,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "phone",
+        "labelKey": "lead.field.phone",
+        "order": 3,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "lead_source",
+        "labelKey": "lead.field.lead_source",
+        "order": 4,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "interest_product",
+        "labelKey": "lead.field.interest_product",
+        "order": 5,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "mql",
+        "labelKey": "lead.field.mql",
+        "order": 6,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "open_date",
+        "labelKey": "lead.field.open_date",
+        "order": 7,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "website",
+        "labelKey": "lead.field.website",
+        "order": 8,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "updated_at",
+        "labelKey": "lead.field.updated_at",
+        "order": 9,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "status_change_reason",
+        "labelKey": "lead.field.status_change_reason",
+        "order": 10,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "converted_account",
+        "labelKey": "lead.field.converted_account",
+        "order": 11,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "converted_contact",
+        "labelKey": "lead.field.converted_contact",
+        "order": 12,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "converted_opportunity",
+        "labelKey": "lead.field.converted_opportunity",
+        "order": 13,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "zip_code",
+        "labelKey": "lead.field.zip_code",
+        "order": 0,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "region",
+        "visible": true
+      },
+      {
+        "key": "sido",
+        "labelKey": "lead.field.sido",
+        "order": 1,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "region",
+        "visible": true
+      },
+      {
+        "key": "sigungu",
+        "labelKey": "lead.field.sigungu",
+        "order": 2,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "region",
+        "visible": true
+      },
+      {
+        "key": "eupmyeondong",
+        "labelKey": "lead.field.eupmyeondong",
+        "order": 3,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "region",
+        "visible": true
+      },
+      {
+        "key": "address",
+        "labelKey": "lead.field.address",
+        "order": 4,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "region",
+        "visible": true
+      },
+      {
+        "key": "keyman_surname",
+        "labelKey": "lead.field.keyman_surname",
+        "order": 0,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "keyman",
+        "visible": true
+      }
+    ]
+  },
+  "screen": {
+    "entity": "lead",
+    "screenKey": "detail",
+    "sections": [
+      {
+        "columns": 2,
+        "id": "info",
+        "order": 0,
+        "tabId": "basic",
+        "titleKey": "lead.section.info"
+      },
+      {
+        "columns": 2,
+        "id": "region",
+        "order": 1,
+        "tabId": "basic",
+        "titleKey": "lead.section.region"
+      },
+      {
+        "columns": 2,
+        "id": "keyman",
+        "order": 2,
+        "tabId": "basic",
+        "titleKey": "lead.section.keyman"
+      },
+      {
+        "columns": 2,
+        "id": "scale",
+        "order": 0,
+        "tabId": "hospital",
+        "titleKey": "lead.section.scale"
+      },
+      {
+        "columns": 2,
+        "id": "system",
+        "order": 1,
+        "tabId": "hospital",
+        "titleKey": "lead.section.system"
+      },
+      {
+        "columns": 2,
+        "id": "business",
+        "order": 2,
+        "tabId": "hospital",
+        "titleKey": "lead.section.business"
+      },
+      {
+        "columns": 2,
+        "id": "hira",
+        "order": 0,
+        "tabId": "hira",
+        "titleKey": "lead.section.hira"
+      },
+      {
+        "columns": 2,
+        "id": "exclusion",
+        "order": 0,
+        "tabId": "exclusion",
+        "titleKey": "lead.section.exclusion"
+      }
+    ],
+    "tabs": [
+      {
+        "id": "basic",
+        "labelKey": "lead.tab.basic",
+        "order": 0
+      },
+      {
+        "id": "hospital",
+        "labelKey": "lead.tab.hospital",
+        "order": 1
+      },
+      {
+        "id": "hira",
+        "labelKey": "lead.tab.hira",
+        "order": 2
+      },
+      {
+        "id": "exclusion",
+        "labelKey": "lead.tab.exclusion",
+        "order": 3
+      }
+    ]
+  }
+}

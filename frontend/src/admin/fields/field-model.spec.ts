@@ -52,6 +52,24 @@ describe('field editor draft (F8-3)', () => {
     ]);
   });
 
+  it('F10-1: format and range become one check change; a blank clears, min above max is a hint', () => {
+    const m: FieldEditorModel = { ...model, fields: [...model.fields, { key: 'chairs', type: 'integer', label: 'Chairs', labels: L('c', 'Chairs'), required: false, system: false, hidden: false, uses: [], min: 0, max: 50 }] };
+    const d = draftsOf(m);
+    d.note = { ...d.note, format: 'email' };
+    d.chairs = { ...d.chairs, min: '', max: '80' };
+    expect(changesOf(m, d, [])).toEqual([{ op: 'check', key: 'note', format: 'email' }, { op: 'check', key: 'chairs', min: null, max: 80 }]);
+    d.chairs = { ...d.chairs, min: '90' };
+    expect(problemsOf(m, d, [])).toEqual([{ key: 'chairs', problem: 'range' }]);
+  });
+
+  it('F10-3: a text field turned into a choice is one type change with its choices, and needs valid choices', () => {
+    const d = draftsOf(model);
+    d.note = { ...d.note, maxLength: '900', toEnum: [{ code: 'A', labels: L('a', 'A'), active: true }] };
+    expect(changesOf(model, d, [])).toEqual([{ op: 'type', key: 'note', to: 'enum', options: [{ code: 'A', labels: L('a', 'A'), active: true }] }]);
+    d.note = { ...d.note, maxLength: '', toEnum: [{ code: 'a', labels: L('', 'A'), active: true }] };
+    expect(problemsOf(model, d, [])).toEqual([{ key: 'note', problem: 'optionCode' }, { key: 'note', problem: 'label' }]);
+  });
+
   it('cannot hide system, required or used fields', () => {
     expect(model.fields.map(hideBlock)).toEqual(['required', undefined, undefined, 'used', undefined, 'system']);
   });

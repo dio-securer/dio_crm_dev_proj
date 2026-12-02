@@ -8,19 +8,21 @@ import {
   semanticFileSchema, translationFileSchema,
 } from './layout';
 import { DETAILS } from './messages';
+import { joinScreenChunks } from './screen-files';
 import { orgChartSchema } from './security-schemas';
 import { MetadataBundle, OVERLAY_DOMAINS, REQUIRED_LOCALES, SCOPES, metadataBundleSchema } from './schemas';
 
 export interface MetadataFile { path: string; content: string }
 export interface LoadResult { bundle?: MetadataBundle; issues: Issue[] }
 
-interface ObjectParts { object?: any; fields?: any[]; chunks: Map<number, any[]>; actionChunks: Map<number, any>; screens: any[]; rest: Record<string, any> }
+interface ObjectParts { object?: any; fields?: any[]; chunks: Map<number, any[]>; actionChunks: Map<number, any>; screens: any[]; screenChunks: Map<string, Map<number, any>>; rest: Record<string, any> }
 
 export function bundleFromFiles(files: MetadataFile[]): LoadResult {
   const issues: Issue[] = [];
   const objects = new Map<string, ObjectParts>();
   const raw: Record<string, any> = { schemaVersion: 1, objects: [], deprecations: [], overlays: [], orgCharts: [] };
   const codeGroups: any[] = [], translations: any[] = [];
+  const codeChunks = new Map<string, Map<number, any>>();
   const misplaced = (path: string, detail: string) => issues.push(issue('F02_MISPLACED_FILE', path, { detail }));
   const parse = <T extends z.ZodTypeAny>(schema: T, value: unknown, path: string): z.infer<T> | undefined => {
     const r = schema.safeParse(value);
@@ -28,7 +30,7 @@ export function bundleFromFiles(files: MetadataFile[]): LoadResult {
     for (const e of r.error.issues) issues.push(issue('M01_SCHEMA_INVALID', `${path}#${e.path.join('/')}`, { detail: e.message }));
     return undefined;
   };
-  const partsOf = (key: string) => { let p = objects.get(key); if (!p) { p = { chunks: new Map(), actionChunks: new Map(), screens: [], rest: {} }; objects.set(key, p); } return p; };
+  const partsOf = (key: string) => { let p = objects.get(key); if (!p) { p = { chunks: new Map(), actionChunks: new Map(), screens: [], screenChunks: new Map(), rest: {} }; objects.set(key, p); } return p; };
 
   for (const file of [...files].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))) {
     const path = file.path;
@@ -45,6 +47,11 @@ export function bundleFromFiles(files: MetadataFile[]): LoadResult {
     else if (depth === 2 && parts[0] === 'codes') {
       const group = parse(codeGroupFileSchema, value, path);
       if (group && group.key !== stem) misplaced(path, DETAILS.nameMismatch); else if (group) codeGroups.push(group);
+    } else if (depth === 3 && parts[0] === 'codes' && CHUNK_PATTERN.test(name)) {
+      // F10-2: a code group too large for one file is codes/<group>/01.json, 02.json, ... each a group with part of the values.
+      const group = parse(codeGroupFileSchema, value, path);
+      if (group && group.key !== parts[1]) misplaced(path, DETAILS.nameMismatch);
+      else if (group) { const m = codeChunks.get(group.key) ?? new Map(); m.set(Number(stem), group); codeChunks.set(group.key, m); }
     } else if (depth === 2 && parts[0] === 'terms' && name === 'semantic.json') raw.semanticTerms = parse(semanticFileSchema, value, path)?.terms;
     else if (depth === 3 && parts[0] === 'terms') {
       const map = parse(translationFileSchema, value, path);
@@ -79,6 +86,11 @@ export function bundleFromFiles(files: MetadataFile[]): LoadResult {
     else if (parts.length === 4 && parts[2] === 'screens') {
       const entry = parse(screenEntrySchema, value, path);
       if (entry && entry.screen.screenKey !== stem) misplaced(path, DETAILS.nameMismatch); else if (entry) p.screens.push(entry);
+    } else if (parts.length === 5 && parts[2] === 'screens' && CHUNK_PATTERN.test(name)) {
+      // F10-5: screens/<screen>/01.json, ... each a whole entry of the same screen, joined below.
+      const entry = parse(screenEntrySchema, value, path);
+      if (entry && entry.screen.screenKey !== parts[3]) misplaced(path, DETAILS.nameMismatch);
+      else if (entry) { const m = p.screenChunks.get(parts[3]) ?? new Map(); m.set(Number(stem), entry); p.screenChunks.set(parts[3], m); }
     } else issues.push(issue('F01_UNKNOWN_FILE', path));
   }
 
@@ -100,7 +112,19 @@ export function bundleFromFiles(files: MetadataFile[]): LoadResult {
         p.rest.actions = { entity: chunks[0].entity, actions: chunks.flatMap(c => c.actions) };
       }
     }
+    for (const [screenKey, m] of [...p.screenChunks].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+      const order = [...m.keys()].sort((a, b) => a - b);
+      if (p.screens.some(e => e.screen.screenKey === screenKey)) misplaced(`${dir}/screens/${screenKey}`, DETAILS.screensTwice);
+      else if (order.some((n, i) => n !== i + 1)) misplaced(`${dir}/screens/${screenKey}`, DETAILS.screenChunkGap);
+      else p.screens.push(joinScreenChunks(order.map(n => m.get(n))));
+    }
     raw.objects.push({ object: { ...p.object, fields }, screens: p.screens, ...p.rest });
+  }
+  for (const [key, m] of [...codeChunks].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+    const order = [...m.keys()].sort((a, b) => a - b), chunks = order.map(n => m.get(n));
+    if (codeGroups.some(g => g.key === key)) misplaced(`${ROOT}codes/${key}`, DETAILS.codesTwice);
+    else if (order.some((n, i) => n !== i + 1) || chunks.some(c => c.parentGroup !== chunks[0].parentGroup)) misplaced(`${ROOT}codes/${key}`, DETAILS.codeChunkGap);
+    else codeGroups.push({ ...chunks[0], values: chunks.flatMap(c => c.values) });
   }
   if (codeGroups.length) raw.codes = { groups: codeGroups };
   if (translations.length || raw.semanticTerms) raw.terms = { terms: raw.semanticTerms ?? [], translations };

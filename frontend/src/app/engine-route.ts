@@ -35,6 +35,8 @@ export function enginePath(object: string, route: EngineRoute): string {
 
 /** The engine API paths the screens call. Values go through encodeURIComponent / URLSearchParams, never string joins. */
 export const engineApi = {
+  users: (text: string) => `/api/engine/users?${new URLSearchParams({ q: text })}`,
+  owner: (object: string) => `/api/engine/objects/${encodeURIComponent(object)}/records/owner`,
   model: (object: string, locale: string) => `/api/engine/objects/${encodeURIComponent(object)}/ui?${new URLSearchParams({ locale })}`,
   record: (object: string, id: string) => `/api/engine/objects/${encodeURIComponent(object)}/records/${encodeURIComponent(id)}`,
   records(object: string, query: { view?: string; limit?: number; offset?: number; ref?: { field: string; value: string }; search?: string } = {}) {

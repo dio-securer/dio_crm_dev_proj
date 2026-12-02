@@ -57,9 +57,9 @@ test('rules are per object: an unknown object gets none and a second object keep
 test('aliases are resolved for members and unit rules too', () => {
   let files = editJson(readMetadata(), 'metadata/objects/lead/fields.json', d => {
     d.fields.find(x => x.key === 'owner_name').aliases = ['owner'];
-    d.fields.find(x => x.key === 'sido').aliases = ['region'];
+    d.fields.find(x => x.key === 'eupmyeondong').aliases = ['region'];
   });
   files = editJson(files, ACCESS, d => { d.rules = [{ kind: 'members', ownerField: 'owner' }, { kind: 'unit', unitField: 'region', permission: 'account.read' }]; });
   const { model } = loadRuntimeModel(files);
-  assert.deepEqual(model.rowAccess('lead'), [{ kind: 'members', ownerField: 'owner_name' }, { kind: 'unit', unitField: 'sido', permission: 'account.read' }]);
+  assert.deepEqual(model.rowAccess('lead'), [{ kind: 'members', ownerField: 'owner_name' }, { kind: 'unit', unitField: 'eupmyeondong', permission: 'account.read' }]);
 });

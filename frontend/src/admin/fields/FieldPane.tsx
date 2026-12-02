@@ -2,7 +2,7 @@
 // values: required to optional, a longer text, choices (not the workflow's states), hide or show. A field that is used
 // elsewhere (access, workflow, actions, rules, ...) cannot be hidden; the places are listed.
 import { useTranslation } from 'react-i18next';
-import { LOCALES, hideBlock } from './field-model';
+import { FORMATS, LOCALES, RANGE_TYPES, hideBlock, newOption } from './field-model';
 import type { FieldDraft, ModelField } from './field-model';
 import { OptionsTable } from './OptionsTable';
 
@@ -27,6 +27,23 @@ export function FieldPane({ field, draft, onChange, onReset }: FieldPaneProps) {
         {!field.required && <p className="screen-editor-hint">{t('fieldEditor.optionalHint')}</p>}
         {field.type === 'text' && <label>{t('fieldEditor.maxLength')} <input inputMode="numeric" value={draft.maxLength} placeholder="4000" data-field-length
           onChange={e => set({ maxLength: e.target.value })} /> <span className="screen-editor-hint">{t('fieldEditor.lengthHint')}</span></label>}
+        {field.type === 'text' && <label>{t('fieldEditor.format')} <select value={draft.format} data-field-format onChange={e => set({ format: e.target.value })}>
+          <option value="">{t('fieldEditor.format_none')}</option>
+          {FORMATS.map(f => <option key={f} value={f}>{t(`fieldEditor.format_${f}`)}</option>)}
+        </select></label>}
+        {RANGE_TYPES.includes(field.type) && <span data-field-range>
+          <label>{t('fieldEditor.min')} <input inputMode="decimal" value={draft.min} onChange={e => set({ min: e.target.value })} /></label>
+          <label>{t('fieldEditor.max')} <input inputMode="decimal" value={draft.max} onChange={e => set({ max: e.target.value })} /></label>
+        </span>}
+        {(field.type === 'text' || RANGE_TYPES.includes(field.type)) && <p className="screen-editor-hint">{t('fieldEditor.checkHint')}</p>}
+        {field.type === 'text' && (draft.toEnum
+          ? <fieldset data-field-to-enum>
+            <legend>{t('fieldEditor.toEnum')}</legend>
+            <p className="screen-editor-hint">{t('fieldEditor.toEnumHint')}</p>
+            <OptionsTable options={draft.toEnum} published={[]} onChange={toEnum => set({ toEnum })} />
+            <button type="button" onClick={() => set({ toEnum: undefined })}>{t('fieldEditor.toEnumCancel')}</button>
+          </fieldset>
+          : <button type="button" data-field-to-enum-start onClick={() => set({ toEnum: [newOption()] })}>{t('fieldEditor.toEnum')}</button>)}
         {draft.options && (field.workflowState
           ? <p className="screen-editor-hint">{t('fieldEditor.workflowHint')}</p>
           : <OptionsTable options={draft.options} published={(field.options ?? []).map(o => o.code)} onChange={options => set({ options })} />)}

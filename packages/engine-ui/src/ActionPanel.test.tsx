@@ -41,3 +41,13 @@ describe('engine action panel: only the actions available now (F4-4)', () => {
     expect(html(<ActionPanel model={two} available={['exclude']} initialOpen="convert" run={async () => undefined} onDone={() => undefined} />)).not.toContain('data-action-form');
   });
 });
+
+describe('engine action panel: a choice input (F10-6)', () => {
+  it('draws a choice input as a select of its options, required when the input is', () => {
+    const exclude = { ...lead, actions: [{ key: 'exclude', label: 'Exclude', confirm: 'Exclude?', permission: 'lead.status.change', inputs: [
+      { key: 'reason', label: 'Reason', type: 'enum' as const, required: true, options: [{ code: 'NOT_FIT', label: 'Not a fit' }, { code: 'OTHER', label: 'Other' }] }] }] };
+    const open = html(<ActionPanel model={exclude} run={async () => undefined} onDone={() => undefined} initialOpen="exclude" />);
+    expect(open).toMatch(/<select name="reason" required="">/);
+    expect(open).toContain('<option value="NOT_FIT">Not a fit</option><option value="OTHER">Other</option>');
+  });
+});

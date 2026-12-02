@@ -8,7 +8,7 @@ import { availableEngineActions, runEngineAction } from './engine-actions';
 import { readHistory } from './engine-history';
 import { createRecord, updateRecord } from './engine-writes';
 import { deleteRecord } from './engine-delete';
-import { accessPredicate, buildUiModel, canObject, fieldAccessOf, isUiLocale, matchesPredicate, readableValues, uiForActor, secureActor, viewReadable } from '@dio-crm/engine';
+import { accessPredicate, buildUiModel, canAction, canObject, fieldAccessOf, isUiLocale, matchesPredicate, readableValues, uiForActor, secureActor, viewReadable } from '@dio-crm/engine';
 import type { Actor, FieldAccessOf, ObjectAction, RecordError, RecordValue, RuntimeModel, AccessPredicate, UiModel } from '@dio-crm/engine';
 import { PublishedCheck } from '../../database/crm-meta-published';
 import { FilterError } from '../../database/crm-obj-filter';
@@ -53,7 +53,8 @@ function idOf(raw: string): number {
 }
 
 /** The settings of one object for the screens (F2-5), with what this actor may do. No rows and no access rules. */
-export interface UiAnswer extends UiModel { versionId: number; access: { read: boolean; create: boolean; edit: boolean; delete: boolean } }
+/** `ownerChange` (F10-5): may change the owner of many records (`<object>.owner.change`). */
+export interface UiAnswer extends UiModel { versionId: number; access: { read: boolean; create: boolean; edit: boolean; delete: boolean; ownerChange: boolean } }
 export const REF_PREFIX = 'ref.';
 
 export function pageOf(query: { limit?: unknown; offset?: unknown }, defaultLimit = PAGE_DEFAULT): Page {
@@ -187,7 +188,8 @@ export class EngineRecords {
     const ui = uiForActor(built, caller.actor, current.model);
     const open = accessPredicate(current.model.rowAccess(objectKey), caller.actor).kind !== 'none';
     const may = (a: ObjectAction) => open && (!grants || canObject(grants, key, a));
-    return { ...ui, versionId: current.versionId, access: { read: may('read'), create: may('read') && may('create'), edit: may('read') && may('edit'), delete: may('read') && may('delete') } };
+    const changeOwner = `${key}.owner.change`, ownerChange = may('edit') && (grants ? canAction(grants, changeOwner) : caller.actor.permissions.includes(changeOwner));
+    return { ...ui, versionId: current.versionId, access: { read: may('read'), create: may('read') && may('create'), edit: may('read') && may('edit'), delete: may('read') && may('delete'), ownerChange } };
   }
 
   async get(caller: Caller, objectKey: string, rawId: string): Promise<StoredRecord> {

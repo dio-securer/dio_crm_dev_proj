@@ -2,9 +2,16 @@
 // engine field. The old tables are this repository's own (database/migrations), not a company's setting, so the map is a
 // constant here (design decision 1). Pure data; the backend reads the old rows and writes the engine records.
 
-/** How one old value becomes an engine value. `owner`: an old user number, looked up as the user's public id. */
-export type ColumnConvert = 'text' | 'bit' | 'date' | 'owner';
-export interface ColumnMap { readonly source: string; readonly field: string; readonly convert: ColumnConvert }
+/**
+ * How one old value becomes an engine value. `owner`: an old user number, looked up as the user's public id. `code`: old
+ * text matched to a code of the field's group (codes.ts); text that matches nothing goes to `fallback.field`, and the field
+ * takes `fallback.code` (or stays empty).
+ */
+export type ColumnConvert = 'text' | 'bit' | 'date' | 'owner' | 'code';
+export interface ColumnMap {
+  readonly source: string; readonly field: string; readonly convert: ColumnConvert;
+  readonly fallback?: { readonly field?: string; readonly code?: string };
+}
 export interface MigrationMap {
   readonly object: string;
   readonly sourceTable: string;
@@ -23,7 +30,7 @@ export interface MigrationMap {
   readonly linkState?: { readonly value: string; readonly note: MigrationNoteCode };
 }
 
-export type MigrationNoteCode = 'OWNER_UNKNOWN' | 'CONVERTED_LINK_DROPPED' | 'RULE_REQUIRED';
+export type MigrationNoteCode = 'OWNER_UNKNOWN' | 'CONVERTED_LINK_DROPPED' | 'RULE_REQUIRED' | `CODE_UNMATCHED ${string}`;
 
 const same = (names: readonly string[]): ColumnMap[] => names.map(n => ({ source: n, field: n, convert: 'text' as const }));
 
@@ -36,13 +43,18 @@ export const LEAD_MIGRATION_MAP: MigrationMap = {
   orderColumn: 'lead_id',
   nameField: 'hospital_name',
   columns: [
-    ...same(['hospital_name', 'status', 'phone', 'address', 'sido', 'sigungu', 'business_no', 'keyman_type', 'keyman_mobile', 'keyman_email',
-      'main_system', 'sub_system', 'lead_source', 'eupmyeondong']),
+    ...same(['hospital_name', 'status', 'phone', 'address', 'business_no', 'keyman_mobile', 'keyman_email', 'lead_source', 'eupmyeondong']),
+    // F10-6: these were text and are choices now. The full address stays in `address`, so an unmatched region is only left empty.
+    { source: 'sido', field: 'sido', convert: 'code' },
+    { source: 'sigungu', field: 'sigungu', convert: 'code' },
+    { source: 'keyman_type', field: 'keyman_type', convert: 'code', fallback: { field: 'keyman_note' } },
+    { source: 'main_system', field: 'main_system', convert: 'code', fallback: { field: 'system_note' } },
+    { source: 'sub_system', field: 'sub_system', convert: 'code', fallback: { field: 'system_note' } },
     { source: 'keyman_name', field: 'keyman_surname', convert: 'text' },
     { source: 'school', field: 'keyman_school', convert: 'text' },
     { source: 'cohort', field: 'keyman_class_year', convert: 'text' },
     { source: 'major', field: 'keyman_major', convert: 'text' },
-    { source: 'contact_exclude_reason', field: 'exclusion_reason', convert: 'text' },
+    { source: 'contact_exclude_reason', field: 'exclusion_reason', convert: 'code', fallback: { field: 'exclusion_detail', code: 'OTHER' } },
     { source: 'hira_sync_exclude_yn', field: 'hira_sync_exclude_yn', convert: 'bit' },
     { source: 'open_date', field: 'open_date', convert: 'date' },
     { source: 'owner_user_id', field: 'owner_name', convert: 'owner' },

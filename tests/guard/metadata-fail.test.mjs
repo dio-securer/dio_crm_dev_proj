@@ -7,8 +7,9 @@ import { test } from 'node:test';
 import { VALIDATOR_FILES, makeSandbox, root } from './sandbox.mjs';
 
 const ENTRY = 'packages/contracts/src/metadata/index.ts';
-const FIELDS = 'metadata/objects/lead/fields.json';
-const LEAD = Object.fromEntries(['fields.json', 'list-views.json', 'object.json'].map(name => `metadata/objects/lead/${name}`)
+// F10-6: the lead fields are kept in chunks (fields/01.json, 02.json).
+const FIELDS = 'metadata/objects/lead/fields/01.json';
+const LEAD = Object.fromEntries(['fields/01.json', 'fields/02.json', 'list-views.json', 'object.json'].map(name => `metadata/objects/lead/${name}`)
   .concat(['metadata/codes/lead_status.json', 'metadata/terms/en-US/lead.json', 'metadata/terms/ko-KR/lead.json'])
   .map(file => [file, fs.readFileSync(path.join(root, file), 'utf8')]));
 const box = makeSandbox({ files: LEAD });

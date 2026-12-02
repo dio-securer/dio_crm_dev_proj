@@ -221,10 +221,17 @@
       "featureKey": "lead_workflow",
       "inputs": [
         {
+          "codeGroup": "lead_exclusion_reason",
           "key": "reason",
           "labelKey": "lead.action.input.reason",
-          "maxLength": 500,
           "required": true,
+          "type": "enum"
+        },
+        {
+          "key": "detail",
+          "labelKey": "lead.action.input.detail",
+          "maxLength": 1000,
+          "required": false,
           "type": "text"
         }
       ],
@@ -236,6 +243,10 @@
           "key": "done",
           "kind": "update-self",
           "values": {
+            "exclusion_detail": {
+              "from": "input",
+              "input": "detail"
+            },
             "exclusion_reason": {
               "from": "input",
               "input": "reason"

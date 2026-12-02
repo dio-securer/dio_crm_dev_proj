@@ -17,7 +17,7 @@ const eq = (s: string) => ({ op: 'eq', field: 'status', value: s });
 const WORKFLOW = { enabled: true, entity: 'lead', startState: 'NEW', states: ['NEW', 'FIRST_VISIT', 'KEYMAN_MEETING', 'CONTACT_EXCLUDED', 'CONVERTED'], transitions: [
   { from: 'NEW', to: 'FIRST_VISIT', actionKey: 'visit', guard: eq('NEW') },
   { from: 'FIRST_VISIT', to: 'KEYMAN_MEETING', actionKey: 'meet', guard: eq('FIRST_VISIT') },
-  { from: 'KEYMAN_MEETING', to: 'CONVERTED', actionKey: 'finish', guard: { op: 'not', arg: { op: 'isEmpty', field: 'keyman_surname' } } },
+  { from: 'KEYMAN_MEETING', to: 'CONVERTED', actionKey: 'finish', guard: { op: 'not', arg: { op: 'isEmpty', field: 'keyman_school' } } },
   ...['NEW', 'FIRST_VISIT', 'KEYMAN_MEETING'].map(from => ({ from, to: 'CONTACT_EXCLUDED', actionKey: 'exclude', guard: eq(from) })),
   { from: 'FIRST_VISIT', to: 'NEW', actionKey: 'back', guard: eq('FIRST_VISIT') },
 ] };
@@ -51,7 +51,7 @@ describe('engine API: workflow enforcement (F4-2)', () => {
 
   it('actions move along transitions only: from-state, guard, one action on several transitions, nothing written on refusal', async () => {
     const { api } = await engineFixture(files());
-    const lead = await api.create(rep, 'lead', { ...LEAD, owner_name: 'u1' });
+    const lead = await api.create(rep, 'lead', { ...LEAD, owner_name: 'u1', keyman_surname: 'Kim' });
     await expect(api.action(rep, 'lead', lead.id, 'meet', {})).rejects.toMatchObject({ status: 400, code: 'TRANSITION_NOT_ALLOWED' });
     expect((await api.action(rep, 'lead', lead.id, 'visit', {})).values.status).toBe('FIRST_VISIT');
     expect((await api.action(rep, 'lead', lead.id, 'back', {})).values.status).toBe('NEW');
@@ -68,7 +68,8 @@ describe('engine API: workflow enforcement (F4-2)', () => {
 
   it('the guard reads the locked row: a filled field opens the transition', async () => {
     const { api } = await engineFixture(files());
-    const lead = await api.create(rep, 'lead', { ...LEAD, owner_name: 'u1', keyman_surname: 'Kim' });
+    // keyman_surname: the repository rule needs it from the key person meeting on (F10-6); keyman_school opens finish.
+    const lead = await api.create(rep, 'lead', { ...LEAD, owner_name: 'u1', keyman_surname: 'Kim', keyman_school: 'S' });
     await api.action(rep, 'lead', lead.id, 'visit', {});
     await api.action(rep, 'lead', lead.id, 'meet', {});
     expect((await api.action(rep, 'lead', lead.id, 'finish', {})).values.status).toBe('CONVERTED');
@@ -109,8 +110,9 @@ describe('engine API: a workflow that is off or missing changes nothing (F4-2 re
   for (const [name, f] of [['enabled: false', () => files(false)], ['no workflow.json', () => files(true, null)]] as const) {
     it(`${name}: direct state edits and any action run as before`, async () => {
       const { api } = await engineFixture(f());
-      expect((await api.create(rep, 'lead', { hospital_name: 'H1', status: 'KEYMAN_MEETING' })).values.status).toBe('KEYMAN_MEETING');
-      const lead = await api.create(rep, 'lead', { ...LEAD, owner_name: 'u1' });
+      // F10-6: the key person's surname is required from the key person meeting on.
+      expect((await api.create(rep, 'lead', { hospital_name: 'H1', status: 'KEYMAN_MEETING', keyman_surname: 'Kim' })).values.status).toBe('KEYMAN_MEETING');
+      const lead = await api.create(rep, 'lead', { ...LEAD, owner_name: 'u1', keyman_surname: 'Kim' });
       expect((await api.update(rep, 'lead', lead.id, { status: 'CONTACT_EXCLUDED' })).values.status).toBe('CONTACT_EXCLUDED');
       expect((await api.action(rep, 'lead', lead.id, 'finish', {})).values.status).toBe('CONVERTED');
     });

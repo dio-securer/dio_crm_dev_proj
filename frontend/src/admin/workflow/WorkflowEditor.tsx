@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ConditionEditor } from '../AdvancedDesigner';
 import { WorkflowDiagram } from './WorkflowDiagram';
+import { StateDetailsEditor } from './StateDetailsEditor';
 import { EditorModel, Workflow, addTransition, removeTransition, setTransition, startingWorkflow, toggleState } from './workflow-model';
 import './workflow.css';
 
@@ -58,6 +59,7 @@ export function WorkflowEditor({ model, stage, publish, rollback }: WorkflowEdit
         </tbody>
       </table>
       {model.actions.length ? <button type="button" onClick={() => edit(addTransition(w, model.actions[0].key))}>{t('workflowEditor.add')}</button> : <p>{t('workflowEditor.noActions')}</p>}
+      <StateDetailsEditor workflow={w} fields={model.fields} stateLabel={stateLabel} onChange={edit} />
       <WorkflowDiagram workflow={w} stateLabel={stateLabel} actionLabel={actionLabel} title={t('workflowEditor.diagram')} />
       <label>{t('workflowEditor.note')} <input aria-label={t('workflowEditor.note')} maxLength={500} value={note} onChange={e => setNote(e.target.value)} /></label>
       <div>

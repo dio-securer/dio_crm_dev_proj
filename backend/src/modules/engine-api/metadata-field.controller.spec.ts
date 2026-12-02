@@ -63,7 +63,7 @@ describe('field editor routes (F8-2)', () => {
     expect(ok.status).toBe(201);
     expect(ok.body.notes).toEqual([]);
     const files = await call('GET', `${F}/lead/versions/${ok.body.id}/files`, admin);
-    expect(files.body.files.map((f: { path: string }) => f.path)).toEqual(['metadata/objects/lead/fields.json', 'metadata/objects/lead/screens/detail.json', 'metadata/terms/en-US/lead.json', 'metadata/terms/ko-KR/lead.json']);
+    expect(files.body.files.map((f: { path: string }) => f.path)).toEqual(['metadata/objects/lead/fields/02.json', 'metadata/objects/lead/screens/detail/03.json', 'metadata/terms/en-US/lead.json', 'metadata/terms/ko-KR/lead.json']);
     expect((await call('POST', `${V}/${ok.body.id}/publish`, admin, {})).status).toBe(200);
     expect((await call('POST', `${F}/lead`, admin, { changes: [{ op: 'hide', key: 'keyman_school' }], baseVersionId })).status).toBe(409);
   });

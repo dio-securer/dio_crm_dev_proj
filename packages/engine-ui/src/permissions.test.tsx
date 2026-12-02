@@ -22,10 +22,10 @@ const noop = () => undefined;
 
 describe('renderers under field permissions', () => {
   it('the detail view does not draw an unreadable field or its value', () => {
-    const markup = html(<DetailView model={lead} record={leaky} navigate={noop} />);
+    const markup = html(<DetailView model={lead} record={leaky} navigate={noop} initialTab="hospital" />);
     expect(all(markup, /data-field="(\w+)"/g)).not.toContain('business_no');
     expect(markup).not.toContain('SECRET-123');
-    expect(all(html(<DetailView model={full} record={leaky} navigate={noop} />), /data-field="(\w+)"/g)).toContain('business_no');
+    expect(all(html(<DetailView model={full} record={leaky} navigate={noop} initialTab="hospital" />), /data-field="(\w+)"/g)).toContain('business_no');
   });
 
   it('the list drops an unreadable column', () => {

@@ -1,14 +1,15 @@
 // Shapes the generic screens work with (F2-5). The screens know nothing about the network or the router: the host
 // application gives them an EngineClient (how to reach the engine API) and a navigate callback.
-import type { UiField, UiModel } from '@dio-crm/engine';
+import type { UiField, UiModel, UiOption } from '@dio-crm/engine';
 import type { ApprovalRequestView, AvailableActions, DecisionKind } from './approval-types';
 
 export type FieldValue = string | number | boolean | null;
-export interface RecordData { id: string; values: Record<string, FieldValue> }
+/** `duplicates` (F10-5): on a save's answer, the likely duplicates (counts per key). */
+export interface RecordData { id: string; values: Record<string, FieldValue>; duplicates?: { key: string[]; count: number }[] }
 /** The engine API's screen model: the object's settings in one language and what the signed-in user may do. */
 /** `delete` (F11): absent means no delete button (an older server or a preview). */
-export type EngineUiModel = UiModel & { access: { read: boolean; create: boolean; edit?: boolean; delete?: boolean } };
-export type { UiField };
+export type EngineUiModel = UiModel & { access: { read: boolean; create: boolean; edit?: boolean; delete?: boolean; ownerChange?: boolean } };
+export type { UiField, UiOption };
 
 export interface ListQuery { view?: string; limit?: number; offset?: number; ref?: { field: string; value: string }; search?: string }
 /** Rows per value of one enum field (F3-4), under the same view and search as the list. */
@@ -17,6 +18,8 @@ export interface RecordChange { field: string; from: FieldValue; to: FieldValue;
 export interface HistoryPage { id: string; changes: RecordChange[] }
 export interface ActionAnswer { id: string; values: Record<string, FieldValue>; created: Record<string, string | null> }
 export interface ListPage { items: RecordData[]; limit: number; offset: number }
+/** F10-3: one user the picker offers: the id stored, the name and the unit shown. */
+export interface UserHit { id: string; name: string; unit: string | null }
 export interface EngineClient {
   model(object: string, locale: string): Promise<EngineUiModel>;
   list(object: string, query: ListQuery): Promise<ListPage>;
@@ -33,6 +36,10 @@ export interface EngineClient {
   approvals?(object: string, id: string): Promise<{ id: string; items: ApprovalRequestView[] }>;
   /** Optional (F5-3): approve (`comment`), reject (`reason`) or withdraw (`reason`) a request. */
   decide?(requestId: string, kind: DecisionKind, body: Record<string, string>): Promise<unknown>;
+  /** Optional (F10-3): the company's users whose name holds `text`; a host without it shows user fields as text. */
+  users?(text: string): Promise<{ items: UserHit[] }>;
+  /** Optional (F10-5): the owner of many records at once (all or none). */
+  changeOwner?(object: string, ids: string[], owner: string): Promise<{ changed: number }>;
   create(object: string, values: Record<string, FieldValue>): Promise<RecordData>;
   update(object: string, id: string, values: Record<string, FieldValue>): Promise<RecordData>;
   /** Optional (F11): a host without it shows no delete button. */

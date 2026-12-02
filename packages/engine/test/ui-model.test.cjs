@@ -31,8 +31,10 @@ test('lead in en-US: object, fields with options, screens and views in display o
   assert.deepEqual(ui.fields.find(f => f.key === 'updated_at'), { key: 'updated_at', type: 'datetime', label: 'Updated at', required: false, system: true, readOnly: true, deprecated: false });
   const detail = ui.screens.find(s => s.key === 'detail'), create = ui.screens.find(s => s.key === 'create');
   assert.deepEqual([detail.create, create.create], [false, true]);
-  assert.deepEqual(detail.tabs, [{ id: 'basic', label: 'Basics', order: 0 }, { id: 'keyman', label: 'Key person', order: 1 }]);
-  assert.deepEqual(detail.sections.map(s => `${s.tabId}/${s.id}/${s.title}/${s.columns}`), ['basic/info/General/2', 'keyman/keyman/Key person details/2', 'basic/region/Region/2', 'keyman/system/Systems in use/2']);
+  // F10-6: four tabs (basics, hospital, HIRA, exclusion).
+  assert.deepEqual(detail.tabs, [{ id: 'basic', label: 'Basics', order: 0 }, { id: 'hospital', label: 'Hospital', order: 1 }, { id: 'hira', label: 'HIRA', order: 2 }, { id: 'exclusion', label: 'Exclusion', order: 3 }]);
+  assert.deepEqual(detail.sections.map(s => `${s.tabId}/${s.id}/${s.title}/${s.columns}`), ['basic/info/General/2', 'hospital/scale/Hospital size/2', 'hira/hira/HIRA information/2', 'exclusion/exclusion/Exclusion/2',
+    'basic/region/Address/2', 'hospital/system/Systems in use/2', 'basic/keyman/Key person details/2', 'hospital/business/Business/2']);
   assert.deepEqual(create.fields.filter(f => f.sectionId === 'info').slice(0, 2).map(f => [f.key, f.label, f.required, f.order]), [['hospital_name', 'Hospital name', true, 0], ['status', 'Status', true, 1]]);
   assert.deepEqual(ui.listViews.map(v => [v.key, v.label, v.pageSize, v.sort]), [['hq_default', 'All leads', 25, [{ field: 'updated_at', direction: 'DESC' }]], ['excluded', 'Excluded leads', 25, [{ field: 'updated_at', direction: 'DESC' }]]]);
   assert.deepEqual(ui.listViews[1].columns, ['hospital_name', 'status', 'owner_name', 'exclusion_reason', 'updated_at']);
@@ -51,7 +53,8 @@ test('lead in ko-KR takes every label and fixed text from the ko-KR terms', () =
 
 test('it carries settings only: no rows, no access rules, nothing outside the object', () => {
   const ui = buildUiModel(load(), 'lead', 'en-US');
-  assert.deepEqual(Object.keys(ui).sort(), ['actions', 'fields', 'listViews', 'locale', 'object', 'related', 'rules', 'screens', 'texts']);
+  assert.deepEqual(Object.keys(ui).sort(), ['actions', 'fields', 'listViews', 'locale', 'object', 'related', 'rules', 'screens', 'stages', 'texts']);
+  // F10-4: `stages` is the workflow's states and key fields (settings), since lead's workflow is on.
   // F7: `rules` are the admin rules (rules.json, with their conditions); row access rules (access.json) never come.
   const { rules, ...rest } = ui;
   assert.doesNotMatch(JSON.stringify(rest), /ownerField|"rules"|"access"|"filter"|"steps"|"condition"/);
@@ -126,4 +129,12 @@ test('engine actions: label, confirmation and inputs only; narrowed to what the 
   assert.deepEqual(uiForActor(ui, { userId: 'u', permissions: ['lead.convert'], grants: { sets: [{ key: 's', objects: { lead: { read: true } }, fields: { lead: { '*': { read: true } } } }] } }, model).actions, []);
   const granted = { sets: [{ key: 's', objects: { lead: { read: true } }, fields: { lead: { '*': { read: true } } }, actions: { 'lead.convert': true } }] };
   assert.equal(uiForActor(ui, { userId: 'u', permissions: [], grants: granted }, model).actions.length, 1);
+});
+
+test('F10-6: a choice input of an action carries its active codes with labels', () => {
+  const ui = buildUiModel(loadRuntimeModel(readMetadata()).model, 'lead', 'en-US');
+  const inputs = ui.actions.find(a => a.key === 'exclude').inputs;
+  assert.deepEqual(inputs.map(i => [i.key, i.type, i.required]), [['reason', 'enum', true], ['detail', 'text', false]]);
+  assert.deepEqual(inputs[0].options.map(o => o.code), ['NOT_INTERESTED', 'NOT_FIT', 'OTHER']);
+  assert.ok(inputs[0].options.every(o => o.label && o.label !== o.code));
 });

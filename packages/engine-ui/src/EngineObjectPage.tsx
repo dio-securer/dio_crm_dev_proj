@@ -1,6 +1,6 @@
 // One object's screens (F2-5): list, detail with related lists, create and edit, chosen by the route. The page loads
 // through the EngineClient it is given and moves through the navigate callback; it knows no URL and no fetch.
-import { ReactNode, useState } from 'react';
+import { ReactNode, useCallback, useState } from 'react';
 import type { UiRelated } from '@dio-crm/engine';
 import type { ApprovalRequestView, AvailableActions } from './approval-types';
 import type { EngineClient, EngineRoute, EngineUiModel, Failure, FieldValue, Navigate, RecordData } from './types';
@@ -14,8 +14,12 @@ import { ApprovalPanel } from './ApprovalPanel';
 import { FormErrors, NO_ERRORS } from './form-values';
 import { columnsOf, viewOf } from './layout';
 import { saveRecord } from './save';
+import { DuplicateNote } from './OwnerChange';
+import { StageBar } from './StageBar';
 import { DisplayOptions, TEXT, errorText, failureOf, textOf } from './text';
 import { Loaded, useLoad } from './use-load';
+
+type Notice = { id: string; duplicates: { key: string[]; count: number }[] };
 
 export interface EngineObjectPageProps { client: EngineClient; objectKey: string; locale: string; route: EngineRoute; navigate: Navigate; display?: DisplayOptions }
 /** How many related rows a detail screen asks for per relation. */
@@ -43,7 +47,15 @@ function ListScreen({ client, model, route, navigate, display }: { client: Engin
   const key = `${model.object.key}/${view?.key ?? ''}/${search ?? ''}`;
   const page = useLoad(`${key}/${offset}`, () => client.list(model.object.key, { view: view?.key, offset, ...(search ? { search } : {}) }));
   const counts = useLoad(`${key}/counts/${countField?.key ?? ''}`, async () => (countField && client.counts ? client.counts(model.object.key, countField.key, { view: view?.key, ...(search ? { search } : {}) }) : undefined));
-  return <Pending loaded={page} model={model}>{() => page.state === 'ready' && <ListView key={key} model={model} viewKey={view?.key} page={page.data} navigate={navigate} display={display} search={search}
+  // F10-5: the owner of the picked rows, when the host can search users and change owners.
+  const findUsers = useCallback((text: string) => client.users!(text).then(r => r.items), [client]);
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (id: string) => setPicked(p => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const ownerChange = client.users && client.changeOwner ? {
+    findUsers, picked, toggle, change: (ids: string[], owner: string) => client.changeOwner!(model.object.key, ids, owner),
+    onDone: () => { setPicked(new Set()); page.reload(); counts.reload(); },
+  } : undefined;
+  return <Pending loaded={page} model={model}>{() => page.state === 'ready' && <ListView key={key} model={model} viewKey={view?.key} page={page.data} navigate={navigate} display={display} search={search} ownerChange={ownerChange}
     counts={countField && counts.state === 'ready' && counts.data ? { field: countField, page: counts.data } : undefined} />}</Pending>;
 }
 
@@ -79,13 +91,16 @@ function ActionArea({ client, model, id, state, onDone, display }: { client: Eng
   );
 }
 
-function DetailScreen({ client, model, locale, id, navigate, display }: { client: EngineClient; model: EngineUiModel; locale: string; id: string; navigate: Navigate; display?: DisplayOptions }) {
+function DetailScreen({ client, model, locale, id, navigate, display, notice }: { client: EngineClient; model: EngineUiModel; locale: string; id: string; navigate: Navigate; display?: DisplayOptions; notice?: Notice }) {
   const record = useLoad(`${model.object.key}/${id}`, () => client.get(model.object.key, id));
   const stamp = record.state === 'ready' ? String(record.data.values.updated_at ?? '') : '';
   const actions = useLoad(`${model.object.key}/${id}/actions/${stamp}`, () => actionState(client, model.object.key, id));
   const refresh = () => { record.reload(); actions.reload(); };
   // F5-5: while a request is open the record is locked; the edit button is hidden (the server refuses the write anyway).
   const locked = actions.state === 'ready' && !!actions.data?.available?.pending;
+  // F10-4: the current stage's key fields are saved like the form; the record and its actions are read again after.
+  const save = async (values: Record<string, FieldValue>) => { const r = await saveRecord(client, model, 'edit', values, id); if (r.ok) refresh(); return r; };
+  const findUsers = useCallback((text: string) => client.users!(text).then(r => r.items), [client]);
   const [deleteError, setDeleteError] = useState<string>();
   // F11: shown only when the host can delete and the server says this user may; a refusal (e.g. still referenced) stays on the record.
   const onDelete = client.remove && model.access.delete ? async () => {
@@ -95,7 +110,9 @@ function DetailScreen({ client, model, locale, id, navigate, display }: { client
   return (
     <Pending loaded={record} model={model}>
       {() => record.state === 'ready' && (
-        <DetailView model={model} record={record.data} navigate={navigate} display={display} editable={!locked} onDelete={onDelete} deleteError={deleteError}>
+        <DetailView model={model} record={record.data} navigate={navigate} display={display} editable={!locked} onDelete={onDelete} deleteError={deleteError}
+          top={model.stages && <StageBar key={stamp} model={model} record={record.data} display={display} editable={!locked} save={save} findUsers={client.users ? findUsers : undefined} />}>
+          {notice?.id === record.data.id && <DuplicateNote model={model} duplicates={notice.duplicates} />}
           {model.related.map(r => <RelatedLoader key={`${r.object}.${r.field}`} client={client} locale={locale} parentId={record.data.id} related={r} navigate={navigate} display={display} />)}
           {client.action && <Pending loaded={actions} model={model}>{() => actions.state === 'ready' && actions.data && <ActionArea client={client} model={model} id={record.data.id} state={actions.data} onDone={refresh} display={display} />}</Pending>}
           {client.history && <HistoryLoader client={client} model={model} id={record.data.id} stamp={String(record.data.values.updated_at ?? '')} display={display} />}
@@ -105,7 +122,7 @@ function DetailScreen({ client, model, locale, id, navigate, display }: { client
   );
 }
 
-function FormScreen({ client, model, mode, record, navigate }: { client: EngineClient; model: EngineUiModel; mode: 'create' | 'edit'; record?: RecordData; navigate: Navigate }) {
+function FormScreen({ client, model, mode, record, navigate, onSaved }: { client: EngineClient; model: EngineUiModel; mode: 'create' | 'edit'; record?: RecordData; navigate: Navigate; onSaved?: (saved: RecordData) => void }) {
   const [errors, setErrors] = useState<FormErrors>(NO_ERRORS);
   const [busy, setBusy] = useState(false);
   const submit = async (values: Record<string, FieldValue>) => {
@@ -114,19 +131,23 @@ function FormScreen({ client, model, mode, record, navigate }: { client: EngineC
     setBusy(true);
     const result = await saveRecord(client, model, mode, values, record?.id);
     setBusy(false);
-    if (result.ok) navigate({ mode: 'detail', id: result.record.id }); else setErrors(result.errors);
+    if (result.ok) { onSaved?.(result.record); navigate({ mode: 'detail', id: result.record.id }); } else setErrors(result.errors);
   };
-  return <RecordForm model={model} mode={mode} record={record} errors={errors} busy={busy} onSubmit={submit}
+  const findUsers = useCallback((text: string) => client.users!(text).then(r => r.items), [client]);
+  return <RecordForm model={model} mode={mode} record={record} errors={errors} busy={busy} onSubmit={submit} findUsers={client.users ? findUsers : undefined}
     onCancel={() => navigate(record ? { mode: 'detail', id: record.id } : { mode: 'list' })} />;
 }
 
-function EditScreen({ client, model, id, navigate }: { client: EngineClient; model: EngineUiModel; id: string; navigate: Navigate }) {
+function EditScreen({ client, model, id, navigate, onSaved }: { client: EngineClient; model: EngineUiModel; id: string; navigate: Navigate; onSaved: (saved: RecordData) => void }) {
   const record = useLoad(`${model.object.key}/${id}/edit`, () => client.get(model.object.key, id));
-  return <Pending loaded={record} model={model}>{() => record.state === 'ready' && <FormScreen client={client} model={model} mode="edit" record={record.data} navigate={navigate} />}</Pending>;
+  return <Pending loaded={record} model={model}>{() => record.state === 'ready' && <FormScreen client={client} model={model} mode="edit" record={record.data} navigate={navigate} onSaved={onSaved} />}</Pending>;
 }
 
 export function EngineObjectPage({ client, objectKey, locale, route, navigate, display }: EngineObjectPageProps) {
   const model = useLoad(`${objectKey}/${locale}`, () => client.model(objectKey, locale));
+  // F10-5: the likely duplicates of the record just saved, shown once on its detail screen.
+  const [notice, setNotice] = useState<Notice | undefined>();
+  const onSaved = (saved: RecordData) => setNotice(saved.duplicates?.length ? { id: saved.id, duplicates: saved.duplicates } : undefined);
   return (
     <div className="engine-ui" lang={locale}>
       <Pending loaded={model}>
@@ -134,9 +155,9 @@ export function EngineObjectPage({ client, objectKey, locale, route, navigate, d
           if (model.state !== 'ready') return null;
           const m = model.data;
           if (route.mode === 'list') return <ListScreen client={client} model={m} route={route} navigate={navigate} display={display} />;
-          if (route.mode === 'detail') return <DetailScreen key={route.id} client={client} model={m} locale={locale} id={route.id} navigate={navigate} display={display} />;
-          if (route.mode === 'create') return <FormScreen client={client} model={m} mode="create" navigate={navigate} />;
-          return <EditScreen key={route.id} client={client} model={m} id={route.id} navigate={navigate} />;
+          if (route.mode === 'detail') return <DetailScreen key={route.id} client={client} model={m} locale={locale} id={route.id} navigate={navigate} display={display} notice={notice} />;
+          if (route.mode === 'create') return <FormScreen client={client} model={m} mode="create" navigate={navigate} onSaved={onSaved} />;
+          return <EditScreen key={route.id} client={client} model={m} id={route.id} navigate={navigate} onSaved={onSaved} />;
         }}
       </Pending>
     </div>

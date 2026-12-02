@@ -76,6 +76,7 @@
     {
       "actions": {
         "lead.convert": true,
+        "lead.owner.change": true,
         "lead.status.change": true,
         "lead.status.revert": true
       },

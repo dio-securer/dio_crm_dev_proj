@@ -13,7 +13,9 @@ import { diffSecurity } from './diff-security';
  * - date -> datetime   : a date is the start of that day; date filters still compare correctly.
  * Anything else (for example text -> enum, decimal -> integer) can lose or reject stored values, so it is an error.
  */
-export const SAFE_TYPE_WIDENINGS: readonly (readonly [string, string])[] = [['integer', 'decimal'], ['date', 'datetime']];
+// text > enum (F10-3): codes are text in the same column, so nothing stored breaks; a stored value that is not a code stays as
+// it is and is shown as written. The field editor refuses the change while such values exist (TYPE_CHANGE_DATA).
+export const SAFE_TYPE_WIDENINGS: readonly (readonly [string, string])[] = [['integer', 'decimal'], ['date', 'datetime'], ['text', 'enum']];
 const safe = (from: string, to: string) => SAFE_TYPE_WIDENINGS.some(([a, b]) => a === from && b === to);
 
 function diffFields(base: ObjectBundle, head: ObjectBundle, path: string, out: Issue[]) {

@@ -1,9 +1,10 @@
 // Cross-reference checks inside one object bundle: data fields, screens, list views, actions, rules, workflow.
 import { checkActionSteps } from './check-action';
 import { Context, at, checkCondition, checkFeatureAndPermission, checkLabel, checkUnique, fieldIndex, useField } from './context';
-import { ActionValueSource, DECIMAL_DEFAULT, EngineAction, ObjectBundle, TEXT_TYPES } from './schemas';
+import { ActionValueSource, DECIMAL_DEFAULT, EngineAction, ObjectBundle, RANGE_TYPES, TEXT_TYPES } from './schemas';
 import { checkAccess } from './check-access';
 import { KIND_LABELS } from './messages';
+import { checkDependsOn, checkObjectLinks } from './check-links';
 
 /** A create screen is one whose screenKey is `create` or starts with `create_` / `create-`. */
 export const isCreateScreen = (screenKey: string) => /^create($|[_-])/.test(screenKey);
@@ -30,6 +31,10 @@ function checkDataFields(ctx: Context, ob: ObjectBundle, base: string) {
     option('scale', f.type === 'decimal');
     option('enumCodeGroup', f.type === 'enum');
     option('referenceObject', f.type === 'reference');
+    option('format', TEXT_TYPES.includes(f.type));
+    option('min', RANGE_TYPES.includes(f.type));
+    option('max', RANGE_TYPES.includes(f.type));
+    if (f.min !== undefined && f.max !== undefined && f.min > f.max) ctx.add('R10_RANGE_ORDER', `${p}/min`, { field: f.key, min: f.min, max: f.max });
     if (f.type === 'decimal') {
       // A missing precision or scale takes its default, so precision 3 alone is DECIMAL(3,4): no database can make that column.
       const precision = f.precision ?? DECIMAL_DEFAULT.precision, scale = f.scale ?? DECIMAL_DEFAULT.scale;
@@ -39,6 +44,8 @@ function checkDataFields(ctx: Context, ob: ObjectBundle, base: string) {
       if (!f.enumCodeGroup) ctx.add('R10_ENUM_NEEDS_GROUP', p, { field: f.key });
       else if (!(ctx.bundle.codes?.groups ?? []).some(g => g.key === f.enumCodeGroup)) ctx.add('R05_UNKNOWN_CODE_GROUP', `${p}/enumCodeGroup`, { group: f.enumCodeGroup });
     }
+    option('dependsOn', f.type === 'enum');
+    if (f.dependsOn !== undefined && f.type === 'enum') checkDependsOn(ctx, f, byKey.get(f.dependsOn), p);
     if (f.type === 'reference') {
       if (!f.referenceObject) ctx.add('R10_REFERENCE_NEEDS_OBJECT', p, { field: f.key });
       else if (!ctx.objects.has(f.referenceObject)) ctx.add('R06_UNKNOWN_REFERENCE_OBJECT', `${p}/referenceObject`, { entity: f.referenceObject });
@@ -227,4 +234,5 @@ export function checkObject(ctx: Context, ob: ObjectBundle, index: number): void
   checkRulesWorkflow(ctx, ob, base);
   checkCreateSteps(ctx, ob, base);
   checkAccess(ctx, ob, base);
+  checkObjectLinks(ctx, ob, base);
 }

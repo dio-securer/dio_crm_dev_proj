@@ -1,6 +1,7 @@
 // Cross-reference checks across the whole bundle: object keys and aliases, menu, codes, features, terms, deprecations.
 import { Context, at, checkFeatureAndPermission, checkLabel, checkUnique } from './context';
 import { KIND_LABELS } from './messages';
+import { checkCodeParents } from './check-links';
 
 function checkObjects(ctx: Context) {
   const names: { name: string; path: string }[] = [];
@@ -36,6 +37,7 @@ function checkCodesFeaturesTerms(ctx: Context) {
     checkUnique(ctx, g.values.map((v, j) => ({ name: v.code, path: `${p}/values${at(v.code, j)}` })), KIND_LABELS.codeValue);
     g.values.forEach((v, j) => checkLabel(ctx, v.labelKey, `${p}/values${at(v.code, j)}/labelKey`));
   });
+  checkCodeParents(ctx, groups);
   const items = ctx.bundle.features?.items ?? [];
   checkUnique(ctx, items.map((f, i) => ({ name: f.key, path: `features/items${at(f.key, i)}` })), KIND_LABELS.feature);
   const terms = ctx.bundle.terms;

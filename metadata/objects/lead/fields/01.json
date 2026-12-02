@@ -19,6 +19,7 @@
     },
     {
       "aliases": [],
+      "format": "user",
       "key": "owner_name",
       "labelKey": "lead.field.owner_name",
       "required": false,
@@ -27,22 +28,26 @@
     },
     {
       "aliases": [],
+      "enumCodeGroup": "region_sido",
       "key": "sido",
       "labelKey": "lead.field.sido",
       "required": false,
       "system": false,
-      "type": "text"
+      "type": "enum"
     },
     {
       "aliases": [],
+      "dependsOn": "sido",
+      "enumCodeGroup": "region_sigungu",
       "key": "sigungu",
       "labelKey": "lead.field.sigungu",
       "required": false,
       "system": false,
-      "type": "text"
+      "type": "enum"
     },
     {
       "aliases": [],
+      "format": "phone",
       "key": "phone",
       "labelKey": "lead.field.phone",
       "required": false,
@@ -51,6 +56,7 @@
     },
     {
       "aliases": [],
+      "format": "bizno",
       "key": "business_no",
       "labelKey": "lead.field.business_no",
       "required": false,
@@ -83,14 +89,16 @@
     },
     {
       "aliases": [],
+      "enumCodeGroup": "lead_keyman_type",
       "key": "keyman_type",
       "labelKey": "lead.field.keyman_type",
       "required": false,
       "system": false,
-      "type": "text"
+      "type": "enum"
     },
     {
       "aliases": [],
+      "format": "phone",
       "key": "keyman_mobile",
       "labelKey": "lead.field.keyman_mobile",
       "required": false,
@@ -99,6 +107,7 @@
     },
     {
       "aliases": [],
+      "format": "email",
       "key": "keyman_email",
       "labelKey": "lead.field.keyman_email",
       "required": false,
@@ -131,27 +140,30 @@
     },
     {
       "aliases": [],
+      "enumCodeGroup": "account_main_system",
       "key": "main_system",
       "labelKey": "lead.field.main_system",
       "required": false,
       "system": false,
-      "type": "text"
+      "type": "enum"
     },
     {
       "aliases": [],
+      "enumCodeGroup": "account_main_system",
       "key": "sub_system",
       "labelKey": "lead.field.sub_system",
       "required": false,
       "system": false,
-      "type": "text"
+      "type": "enum"
     },
     {
       "aliases": [],
+      "enumCodeGroup": "lead_exclusion_reason",
       "key": "exclusion_reason",
       "labelKey": "lead.field.exclusion_reason",
       "required": false,
       "system": false,
-      "type": "text"
+      "type": "enum"
     },
     {
       "aliases": [],
@@ -199,6 +211,9 @@
     },
     {
       "aliases": [],
+      "deprecated": {
+        "since": "2026-12-02"
+      },
       "enumCodeGroup": "lead_inflow_source",
       "key": "inflow_source",
       "labelKey": "lead.field.inflow_source",
@@ -231,6 +246,32 @@
       "required": false,
       "system": false,
       "type": "date"
+    },
+    {
+      "aliases": [],
+      "key": "interest_product",
+      "labelKey": "lead.field.interest_product",
+      "maxLength": 200,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "mql",
+      "labelKey": "lead.field.mql",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "lead_keyman_title",
+      "key": "keyman_title",
+      "labelKey": "lead.field.keyman_title",
+      "required": false,
+      "system": false,
+      "type": "enum"
     }
   ]
 }

@@ -1,0 +1,73 @@
+/* F10-9: the narrow-screen shape of the engine screens, after the legacy lead mobile screens (docs/framework/design/F10-lead.md
+   §8-2). Loaded first by engine-ui.css, so every rule starts with .engine-ui to win over the wide-screen rules. Tokens only. */
+.engine-ui .engine-cards, .engine-ui .engine-m-top, .engine-ui .engine-m-icon, .engine-ui .engine-m-owner, .engine-ui .engine-m-badge,
+.engine-ui .engine-m-facts, .engine-ui .engine-m-quick, .engine-ui .engine-m-tabs, .engine-ui .engine-m-basic { display: none; }
+.engine-ui .engine-counts { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0 0 12px; padding: 0; }
+.engine-ui .engine-counts li { background: var(--surface-muted); border-radius: 999px; color: var(--text-muted); font-size: .8rem; padding: 3px 10px; }
+.engine-ui .engine-badge { background: var(--info-bg); border-radius: 12px; color: var(--info); font-size: 11px; font-weight: 700; padding: 4px 8px; white-space: nowrap; }
+.engine-ui .engine-icon { flex: none; }
+
+@media (max-width: 599px) {
+  /* List: a navy header card with the search, and cards instead of the table. */
+  .engine-ui [data-engine="list"] { background: none; border: 0; box-shadow: none; padding: 0; }
+  .engine-ui [data-engine="list"] > .engine-header { background: var(--dio-navy-900); border-radius: 18px; color: var(--surface); display: grid; gap: 12px; padding: 17px 18px 18px; }
+  .engine-ui [data-engine="list"] > .engine-header .engine-kicker { color: var(--dio-blue-100); font-size: 11px; font-weight: 800; letter-spacing: .04em; }
+  .engine-ui [data-engine="list"] > .engine-header h1 { font-size: 21px; }
+  .engine-ui [data-engine="list"] > .engine-header .engine-actions { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+  .engine-ui [data-engine="list"] > .engine-header .engine-inline { color: var(--dio-blue-100); display: grid; gap: 4px; }
+  .engine-ui [data-engine="list"] > .engine-header form.engine-inline { grid-template-columns: minmax(0, 1fr) auto; }
+  .engine-ui [data-engine="list"] > .engine-header input, .engine-ui [data-engine="list"] > .engine-header select { border: 0; border-radius: 12px; min-height: 46px; }
+  .engine-ui [data-engine="list"] > .engine-header .engine-primary { background: var(--dio-navy-800); border-color: var(--dio-navy-800); border-radius: 12px; color: var(--surface); min-height: 46px; width: 100%; }
+  .engine-ui [data-engine="list"] > .engine-table-wrap { display: none; }
+  .engine-ui .engine-cards { display: grid; gap: 12px; }
+  .engine-ui .engine-card { align-items: start; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--dio-blue-600); border-radius: 15px; box-shadow: var(--shadow-sm);
+    display: grid; gap: 2px 10px; grid-template-columns: 44px minmax(0, 1fr) auto; padding: 12px; }
+  .engine-ui .engine-card-icon, .engine-ui .engine-m-icon { align-items: center; background: var(--dio-blue-100); border-radius: 12px; color: var(--info); display: grid; height: 42px; justify-content: center; margin-top: 5px; width: 42px; }
+  .engine-ui .engine-card-title { background: none; border: 0; color: var(--text); cursor: pointer; font: inherit; font-size: 15px; min-height: 32px; overflow-wrap: anywhere; padding: 8px 0 0; text-align: left; }
+  .engine-ui .engine-card dl { display: grid; gap: 3px; grid-column: 2 / -1; margin: 0; }
+  .engine-ui .engine-card dl div { display: grid; gap: 8px; grid-template-columns: 76px minmax(0, 1fr); }
+  .engine-ui .engine-card dt { align-items: center; color: var(--text-soft); display: flex; font-size: 12px; gap: 4px; }
+  .engine-ui .engine-card dd { color: var(--text); font-size: 12px; margin: 0; overflow-wrap: anywhere; }
+  .engine-ui .engine-card-actions { border-top: 1px solid var(--border); display: flex; gap: 8px; grid-column: 1 / -1; margin-top: 7px; padding-top: 8px; }
+  .engine-ui .engine-card-actions > * { align-items: center; background: var(--dio-blue-100); border: 0; border-radius: 10px; color: var(--info); cursor: pointer; display: flex; flex: 1 1 0;
+    font: inherit; font-size: 15px; font-weight: 700; gap: 5px; justify-content: center; min-height: 40px; padding: 8px; text-decoration: none; }
+  .engine-ui .engine-pager { justify-content: center; }
+
+  /* Detail: top bar, header card, shortcuts, section tabs; one section shown at a time. */
+  .engine-ui .engine-detail { background: none; border: 0; box-shadow: none; padding: 0; }
+  .engine-ui .engine-m-top { align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-sm); display: grid;
+    gap: 8px; grid-template-columns: minmax(0, 1fr) auto auto; margin: 0 0 14px; min-height: 58px; padding: 7px 10px; }
+  .engine-ui .engine-m-top strong { align-self: center; color: var(--dio-navy-800); line-height: 1.2; margin: 0; font-size: 15px; font-weight: 800; }
+  .engine-ui .engine-m-more, .engine-ui .engine-m-back { align-items: center; background: var(--surface-soft); border: 0; border-radius: 10px; color: var(--dio-navy-800); cursor: pointer; display: flex; font: inherit; font-size: 15px; font-weight: 700; gap: 2px; justify-content: center; min-height: 40px; min-width: 40px; padding: 4px 8px; }
+  .engine-ui .engine-detail > .engine-header { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-md); display: block; margin: 0; padding: 16px 16px 14px 76px; position: relative; }
+  .engine-ui .engine-m-icon { display: grid; left: 16px; position: absolute; top: 16px; }
+  .engine-ui .engine-detail > .engine-header .engine-kicker { display: none; }
+  .engine-ui .engine-detail > .engine-header h1 { color: var(--text); font-size: 19px; margin: 0 0 5px; }
+  .engine-ui .engine-m-owner { color: var(--text-muted); display: block; font-size: 12px; margin: 3px 0; }
+  .engine-ui .engine-m-badge { display: inline-block; margin: 4px 0; }
+  .engine-ui .engine-m-facts { align-items: center; color: var(--text-muted); display: flex; font-size: 12px; gap: 5px; margin: 8px 0 0; }
+  .engine-ui .engine-detail > .engine-header .engine-actions { display: none; margin-top: 12px; }
+  .engine-ui .engine-detail > .engine-header .engine-actions.engine-m-open { display: flex; }
+  .engine-ui .engine-m-hide { display: none; }
+  .engine-ui .engine-m-quick { display: grid; gap: 7px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 8px 0 10px; }
+  .engine-ui .engine-m-quick > * { align-items: center; background: var(--dio-blue-100); border: 1px solid var(--border); border-radius: 12px; color: var(--info); cursor: pointer; display: flex; font: inherit; font-size: 13px; font-weight: 700; gap: 6px; justify-content: center; min-height: 46px; padding: 0 12px; text-decoration: none; }
+  .engine-ui .engine-m-quick > a:first-child { background: var(--info); border-color: var(--info); color: var(--surface); }
+  .engine-ui .engine-m-quick > :nth-child(3) { display: none; }
+  .engine-ui .engine-m-tabs { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; display: flex; justify-content: space-between; margin: 0 0 12px; padding: 0 8px; }
+  .engine-ui .engine-m-tabs button { background: none; border: 0; border-bottom: 3px solid transparent; color: var(--text-muted); cursor: pointer; font: inherit; font-size: 15px; font-weight: 700; min-height: 44px; padding: 8px 4px; }
+  .engine-ui .engine-m-tabs button:hover, .engine-ui .engine-m-tabs button:focus { background: none; color: var(--text-muted); }
+  .engine-ui .engine-m-tabs button[aria-pressed="true"] { border-bottom-color: var(--info); color: var(--info); }
+  .engine-ui [data-mobile-view="summary"] .engine-m-info, .engine-ui [data-mobile-view="summary"] .engine-m-related,
+  .engine-ui [data-mobile-view="info"] .engine-m-summary, .engine-ui [data-mobile-view="info"] .engine-m-related,
+  .engine-ui [data-mobile-view="related"] .engine-m-summary, .engine-ui [data-mobile-view="related"] .engine-m-info { display: none; }
+  .engine-ui .engine-m-info, .engine-ui .engine-m-related { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+  .engine-ui .engine-m-basic { display: block; }
+  .engine-ui .engine-m-heading { align-items: center; display: flex; justify-content: space-between; margin: 26px 0 12px; }
+  .engine-ui .engine-m-heading h3 { color: var(--text); font-size: 18px; margin: 0; }
+  .engine-ui .engine-m-heading button { background: none; border: 0; color: var(--dio-navy-800); cursor: pointer; font: inherit; font-size: 15px; font-weight: 700; min-height: 44px; }
+  .engine-ui .engine-m-basic dl { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; margin: 4px 0; padding: 2px 14px; }
+  .engine-ui .engine-m-basic dl div { border-bottom: 1px solid var(--border); display: grid; gap: 8px; grid-template-columns: 110px minmax(0, 1fr); padding: 12px 0; }
+  .engine-ui .engine-m-basic dl div:last-child { border-bottom: 0; }
+  .engine-ui .engine-m-basic dt { color: var(--text-muted); }
+  .engine-ui .engine-m-basic dd { color: var(--text); font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+}

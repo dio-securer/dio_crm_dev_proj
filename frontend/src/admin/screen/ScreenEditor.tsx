@@ -78,7 +78,8 @@ export function ScreenEditor({ model, actions, open, reload }: ScreenEditorProps
         </div>
         <aside className="screen-editor-preview" aria-label={t('screenEditor.preview')}>
           <h3>{t('screenEditor.preview')}</h3>
-          <DetailView key={tab} model={preview} record={previewRecord(model)} navigate={() => undefined} editable={false} initialTab={tab} />
+          {/* F10-9: inside .engine-ui, so the narrow-screen parts stay hidden on a wide preview as on the work screen. */}
+          <div className="engine-ui"><DetailView key={tab} model={preview} record={previewRecord(model)} navigate={() => undefined} editable={false} initialTab={tab} /></div>
         </aside>
       </div>
     </section>

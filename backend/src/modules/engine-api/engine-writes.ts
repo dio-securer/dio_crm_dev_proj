@@ -1,7 +1,7 @@
 // Create and update of engine records (F2-4, F3-6): the write checks of the engine, then one transaction in which every
 // reference value is confirmed to point at a record the actor can see (the target's read grant, row access and company,
 // as a get would) before the row is written. On update only the reference fields that change are confirmed again.
-import { flowCreateBody, flowUpdateValues, matchesPredicate, readableValues, ruleErrors, rulesOf, ruleWriteRefusals, validateWrite, withOwnerDefault } from '@dio-crm/engine';
+import { flowCreateBody, flowUpdateValues, matchesPredicate, parentMismatches, readableValues, ruleErrors, rulesOf, ruleWriteRefusals, validateWrite, withOwnerDefault } from '@dio-crm/engine';
 import type { RecordError, RecordValue, RuntimeModel } from '@dio-crm/engine';
 import { StaleVersionError } from '../../database/crm-meta-published';
 import type { RecordTx, StoredRecord } from '../../database/crm-obj-store';
@@ -9,6 +9,9 @@ import { trimAccessValues } from './access-values';
 import { assertNotPending } from './engine-approval-request';
 import type { Caller, EngineRecords } from './engine-records';
 import { EngineApiError } from './engine-records';
+import { confirmUsers } from './engine-users';
+import { duplicatesOf } from './engine-duplicates';
+import type { Duplicate } from './engine-duplicates';
 
 const ID = /^[1-9][0-9]{0,17}$/;
 
@@ -16,6 +19,11 @@ const ID = /^[1-9][0-9]{0,17}$/;
 function refuseByRules(model: RuntimeModel, objectKey: string, before: Record<string, unknown>, after: Record<string, unknown>, changed: string[]): void {
   const refused = ruleWriteRefusals(rulesOf(model, objectKey), before, after, changed);
   if (refused.length) throw new EngineApiError(400, 'RULE_REFUSED', ruleErrors(refused));
+}
+/** 400 INVALID_RECORD (PARENT_MISMATCH) when a linked choice (F10-2) is not under the value of the field above it. */
+function refuseUnlinked(model: RuntimeModel, objectKey: string, after: Record<string, unknown>, changed: string[]): void {
+  const errors = parentMismatches(model, objectKey, after, changed);
+  if (errors.length) throw new EngineApiError(400, 'INVALID_RECORD', errors);
 }
 const stale = (error: unknown): never => { throw error instanceof StaleVersionError ? new EngineApiError(503, 'PUBLISHED_METADATA_CHANGED') : error; };
 
@@ -32,13 +40,14 @@ export async function confirmReferences(records: EngineRecords, caller: Caller, 
   if (errors.length) throw new EngineApiError(400, 'INVALID_RECORD', errors);
 }
 
-function transact<T>(records: EngineRecords, work: (tx: RecordTx) => Promise<T>, check: unknown): Promise<T> {
+export function transact<T>(records: EngineRecords, work: (tx: RecordTx) => Promise<T>, check: unknown): Promise<T> {
   if (!records.store.transact) throw new EngineApiError(503, 'OBJECT_TABLE_UNAVAILABLE');
   return records.store.transact(records.now(), work, check as any).catch(stale);
 }
 
 export async function createRecord(records: EngineRecords, caller: Caller, objectKey: string, body: unknown): Promise<StoredRecord> {
-  const { current, shape, rules, scope, predicate, access, caller: secure } = await records.open(caller, objectKey, 'create');
+  const opened = await records.open(caller, objectKey, 'create');
+  const { current, shape, rules, scope, predicate, access, caller: secure } = opened;
   // An active workflow (F4-2): a new record starts in the start state; another state is refused.
   const flow = flowCreateBody(current.model, objectKey, body);
   if (!flow.ok) throw new EngineApiError(400, 'STATE_CHANGE_NEEDS_ACTION', flow.errors);
@@ -47,36 +56,54 @@ export async function createRecord(records: EngineRecords, caller: Caller, objec
   const values = withOwnerDefault(rules, secure.actor, trimAccessValues(rules, checked.values));
   // F7: the admin rules; on create the values sent stand for "before" (a locked field cannot be given a value).
   refuseByRules(current.model, objectKey, values, values, Object.keys(values).filter(k => values[k] !== null));
+  refuseUnlinked(current.model, objectKey, values, Object.keys(values));
   // The new row must be one the actor can see: nobody creates rows for others or outside their access.
   if (!matchesPredicate(predicate, values)) throw new EngineApiError(403, 'ACCESS_DENIED');
-  return transact(records, async tx => {
+  await confirmUsers(records.people, current.model, objectKey, caller.companyId, checked.values);
+  const saved = await transact(records, async tx => {
     await confirmReferences(records, caller, current.model, objectKey, values, tx);
     const made = await tx.insert(shape, scope, values);
-    return { id: made.id, values: readableValues(made.values, access) };
+    return { stored: made.values, record: { id: made.id, values: readableValues(made.values, access) } };
   }, current.check);
+  return withDuplicates(saved.record, await duplicatesOf(records, opened, objectKey, saved.stored));
+}
+
+/** F10-5: the save's answer, with `duplicates` when there are likely ones. */
+const withDuplicates = (record: StoredRecord, found: Duplicate[]): StoredRecord & { duplicates?: Duplicate[] } => (found.length ? { ...record, duplicates: found } : record);
+
+type Opened = Awaited<ReturnType<EngineRecords['open']>>;
+
+/** One update inside a transaction: the locked row, the workflow, access before and after, rules, links, references, users. */
+export async function updateInTx(records: EngineRecords, caller: Caller, opened: Opened, objectKey: string, id: number, sent: Record<string, RecordValue>, tx: RecordTx,
+  keep?: (stored: Record<string, RecordValue>) => void): Promise<StoredRecord> {
+  const { current, shape, scope, predicate, access } = opened;
+  const row = await tx.getForUpdate(shape, scope, predicate, id);
+  if (!row || !matchesPredicate(predicate, row.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
+  // F5-3: a record waiting for approval is locked against every change until the request closes.
+  await assertNotPending(shape, scope, tx, id);
+  // An active workflow (F4-2): the state changes only through a transition's action, checked against the locked row.
+  const flow = flowUpdateValues(current.model, objectKey, sent, row.values);
+  if (!flow.ok) throw new EngineApiError(400, 'STATE_CHANGE_NEEDS_ACTION', flow.errors);
+  const values = flow.values;
+  // The changed row must stay inside the actor's access: a row cannot be handed out of it.
+  if (!matchesPredicate(predicate, { ...row.values, ...values })) throw new EngineApiError(403, 'ACCESS_DENIED');
+  const changed = Object.fromEntries(Object.entries(values).filter(([k, v]) => row.values[k] !== v));
+  // F7: the admin rules against the locked row: read-only on the values before, required on the values after.
+  refuseByRules(current.model, objectKey, row.values, { ...row.values, ...values }, Object.keys(changed));
+  refuseUnlinked(current.model, objectKey, { ...row.values, ...values }, Object.keys(changed));
+  await confirmReferences(records, caller, current.model, objectKey, changed, tx);
+  await confirmUsers(records.people, current.model, objectKey, caller.companyId, changed);
+  const updated = await tx.update(shape, scope, row, values);
+  keep?.(updated.values);
+  return { id: updated.id, values: readableValues(updated.values, access) };
 }
 
 export async function updateRecord(records: EngineRecords, caller: Caller, objectKey: string, id: number, body: unknown): Promise<StoredRecord> {
-  const { current, shape, rules, scope, predicate, access } = await records.open(caller, objectKey, 'edit');
-  const valid = validateWrite(current.model, objectKey, body, 'update', access);
+  const opened = await records.open(caller, objectKey, 'edit');
+  const valid = validateWrite(opened.current.model, objectKey, body, 'update', opened.access);
   if (!valid.ok) throw new EngineApiError(400, 'INVALID_RECORD', valid.errors);
-  const sent = trimAccessValues(rules, valid.values);
-  return transact(records, async tx => {
-    const row = await tx.getForUpdate(shape, scope, predicate, id);
-    if (!row || !matchesPredicate(predicate, row.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
-    // F5-3: a record waiting for approval is locked against every change until the request closes.
-    await assertNotPending(shape, scope, tx, id);
-    // An active workflow (F4-2): the state changes only through a transition's action, checked against the locked row.
-    const flow = flowUpdateValues(current.model, objectKey, sent, row.values);
-    if (!flow.ok) throw new EngineApiError(400, 'STATE_CHANGE_NEEDS_ACTION', flow.errors);
-    const values = flow.values;
-    // The changed row must stay inside the actor's access: a row cannot be handed out of it.
-    if (!matchesPredicate(predicate, { ...row.values, ...values })) throw new EngineApiError(403, 'ACCESS_DENIED');
-    const changed = Object.fromEntries(Object.entries(values).filter(([k, v]) => row.values[k] !== v));
-    // F7: the admin rules against the locked row: read-only on the values before, required on the values after.
-    refuseByRules(current.model, objectKey, row.values, { ...row.values, ...values }, Object.keys(changed));
-    await confirmReferences(records, caller, current.model, objectKey, changed, tx);
-    const updated = await tx.update(shape, scope, row, values);
-    return { id: updated.id, values: readableValues(updated.values, access) };
-  }, current.check);
+  const sent = trimAccessValues(opened.rules, valid.values);
+  let stored: Record<string, RecordValue> = {};
+  const record = await transact(records, tx => updateInTx(records, caller, opened, objectKey, id, sent, tx, v => { stored = v; }), opened.current.check);
+  return withDuplicates(record, await duplicatesOf(records, opened, objectKey, stored));
 }

@@ -6,13 +6,15 @@ const { LEAD_MIGRATION_MAP, changedValues, decideRow, fingerprintOf, importCheck
 const { readMetadata } = require('./metadata-files.cjs');
 
 const model = loadRuntimeModel(readMetadata()).model;
+// Old rows keep region names as text in Korean; the names come from the region terms, not from this file.
+const KO = key => model.term(key, 'ko-KR');
 const OWNERS = new Map([['7', 'b6f1c0de-0000-4000-8000-000000000007']]);
 const owners = id => OWNERS.get(id);
 const ROW = {
   lead_id: 11, public_id: 'A1', company_id: -1, owner_user_id: 7, status: 'KEYMAN_MEETING', lead_source: 'HIRA', hospital_name: ' Alpha Clinic ',
-  phone: '02-000-0000', address: 'Somewhere 1', sido: 'Seoul', sigungu: 'Gangnam', eupmyeondong: 'Yeoksam', latitude: 37.5, longitude: 127.0,
-  provider_no: '123', encrypted_provider_no: 'x', open_date: new Date('2019-03-04T00:00:00Z'), business_no: '123-45-67890', keyman_name: 'Kim',
-  keyman_type: 'DIRECTOR', keyman_mobile: '010', keyman_email: 'k@example.com', school: 'S', cohort: '10', major: 'M', main_system: 'A', sub_system: '',
+  phone: '02-000-0000', address: 'Somewhere 1', sido: 'Seoul', sigungu: KO('region.sigungu.11680'), eupmyeondong: 'Yeoksam', latitude: 37.5, longitude: 127.0,
+  provider_no: '123', encrypted_provider_no: 'x', open_date: new Date('2019-03-04T00:00:00Z'), business_no: '123-45-67891', keyman_name: 'Kim',
+  keyman_type: 'doctor', keyman_mobile: '010-1234-5678', keyman_email: 'k@example.com', school: 'S', cohort: '10', major: 'M', main_system: 'DIO', sub_system: '',
   contact_exclude_reason: null, hira_sync_exclude_yn: 1, converted_at: null, deleted_yn: 0,
 };
 
@@ -25,8 +27,8 @@ test('the lead map names engine lead fields that exist, are not system fields an
 });
 
 test('an old row becomes engine values: trimmed text, renamed columns, bit, date, owner public id; left columns are not moved', () => {
-  const { values, notes } = mapRow(LEAD_MIGRATION_MAP, ROW, owners);
-  assert.deepEqual(notes, []);
+  const { values, notes } = mapRow(LEAD_MIGRATION_MAP, ROW, owners, model);
+  assert.deepEqual(notes, ['CODE_UNMATCHED main_system']);
   assert.equal(values.hospital_name, 'Alpha Clinic');
   assert.equal(values.keyman_surname, 'Kim');
   assert.equal(values.keyman_class_year, '10');
@@ -34,6 +36,7 @@ test('an old row becomes engine values: trimmed text, renamed columns, bit, date
   assert.equal(values.open_date, '2019-03-04');
   assert.equal(values.owner_name, OWNERS.get('7'));
   assert.equal(values.sub_system, null);
+  assert.deepEqual([values.sido, values.sigungu, values.keyman_type, values.main_system, values.system_note], ['11', '11680', 'DOCTOR', null, 'main_system: DIO']);
   assert.equal(values.exclusion_reason, null);
   for (const k of ['latitude', 'provider_no', 'encrypted_provider_no', 'public_id', 'lead_id']) assert.equal(k in values, false, k);
   const checked = importCheck(model, 'lead', values);
@@ -42,7 +45,7 @@ test('an old row becomes engine values: trimmed text, renamed columns, bit, date
 });
 
 test('notes: an unknown owner is left empty; a converted lead has its links dropped', () => {
-  const { values, notes } = mapRow(LEAD_MIGRATION_MAP, { ...ROW, owner_user_id: 99, status: 'CONVERTED' }, owners);
+  const { values, notes } = mapRow(LEAD_MIGRATION_MAP, { ...ROW, owner_user_id: 99, status: 'CONVERTED', main_system: 'V01' }, owners, model);
   assert.deepEqual(notes, ['OWNER_UNKNOWN', 'CONVERTED_LINK_DROPPED']);
   assert.equal(values.owner_name, null);
   assert.equal(importCheck(model, 'lead', values).ok, true);
@@ -50,7 +53,7 @@ test('notes: an unknown owner is left empty; a converted lead has its links drop
 
 test('refusals: unknown state or code, too long, missing required value, bad date, bad flag, unknown or reference field', () => {
   const bad = { ...ROW, status: 'LOST', lead_source: 'FAX', hospital_name: '  ', open_date: '2019-02-30', hira_sync_exclude_yn: 'Y' };
-  const r = importCheck(model, 'lead', mapRow(LEAD_MIGRATION_MAP, bad, owners).values);
+  const r = importCheck(model, 'lead', mapRow(LEAD_MIGRATION_MAP, bad, owners, model).values);
   assert.equal(r.ok, false);
   assert.deepEqual(r.errors.map(e => `${e.code} ${e.field}`).sort(),
     ['BAD_VALUE hira_sync_exclude_yn', 'BAD_VALUE open_date', 'REQUIRED hospital_name', 'UNKNOWN_CODE lead_source', 'UNKNOWN_CODE status']);
@@ -58,6 +61,23 @@ test('refusals: unknown state or code, too long, missing required value, bad dat
   assert.deepEqual(long.errors, [{ code: 'TOO_LONG', field: 'eupmyeondong' }]);
   const odd = importCheck(model, 'lead', { hospital_name: 'x', status: 'NEW', nope: 1, converted_account: '3', updated_at: '2020-01-01T00:00:00Z' });
   assert.deepEqual(odd.errors.map(e => e.field), ['nope', 'converted_account', 'updated_at']);
+});
+
+test('old choice text: a code or a label in any language becomes the code; a linked choice looks under the value above; the rest goes to a note field', () => {
+  const map = r => mapRow(LEAD_MIGRATION_MAP, { ...ROW, ...r }, owners, model);
+  // The same district name under two provinces: the province decides.
+  assert.equal(map({ sido: '26', sigungu: KO('region.sigungu.11140') }).values.sigungu, '26110');
+  assert.equal(map({ sido: 'seoul', sigungu: KO('region.sigungu.11140') }).values.sigungu, '11140');
+  const none = map({ sido: 'Atlantis', sigungu: KO('region.sigungu.11140') });
+  assert.deepEqual([none.values.sido, none.values.sigungu], [null, null]);
+  assert.deepEqual(none.notes, ['CODE_UNMATCHED sido', 'CODE_UNMATCHED sigungu', 'CODE_UNMATCHED main_system']);
+  const odd = map({ keyman_type: 'Director', main_system: 'X1', sub_system: 'X2', contact_exclude_reason: 'Closed down' });
+  assert.deepEqual([odd.values.keyman_type, odd.values.keyman_note], [null, 'keyman_type: Director']);
+  assert.deepEqual([odd.values.main_system, odd.values.sub_system, odd.values.system_note], [null, null, 'main_system: X1\nsub_system: X2']);
+  assert.deepEqual([odd.values.exclusion_reason, odd.values.exclusion_detail], ['OTHER', 'Closed down']);
+  assert.equal(importCheck(model, 'lead', odd.values).ok, true);
+  // Without the model the text is left as it is, and the import check refuses it.
+  assert.equal(mapRow(LEAD_MIGRATION_MAP, ROW, owners).values.keyman_type, 'doctor');
 });
 
 test('a converted lead keeps its locked fields (no screen or rule lock on import); every workflow state is accepted', () => {

@@ -8,23 +8,24 @@ const noop = () => undefined;
 const cells = (markup: string) => all(markup, /<div class="engine-cell" data-field="(\w+)"/g);
 
 describe('generic detail: the real lead settings', () => {
-  const record = { id: '1', values: { ...LEADS[0].values, keyman_surname: 'Park', main_system: 'Sys' } };
+  const record = { id: '1', values: { ...LEADS[0].values, keyman_surname: 'Park', main_system: 'V01', chair_count: 7 } };
   it('shows the first tab\'s sections and fields with labels and values, titled by the first field', () => {
     const markup = html(<DetailView model={lead} record={record} navigate={noop} />);
     expect(markup).toContain('<p class="engine-kicker">Lead</p><h1>Alpha Clinic</h1>');
-    expect(all(markup, /role="tab"[^>]*aria-selected="(true|false)"/g)).toEqual(['true', 'false']);
-    expect(all(markup, /role="tab"[^>]*>([^<]+)<\/button>/g)).toEqual(['Basics', 'Key person']);
-    expect(all(markup, /<h2>([^<]+)<\/h2>/g)).toEqual(['General', 'Region']);
+    expect(all(markup, /role="tab"[^>]*aria-selected="(true|false)"/g)).toEqual(['true', 'false', 'false', 'false']);
+    expect(all(markup, /role="tab"[^>]*>([^<]+)<\/button>/g)).toEqual(['Basics', 'Hospital', 'HIRA', 'Exclusion']);
+    expect(all(markup, /<h2>([^<]+)<\/h2>/g)).toEqual(['General', 'Address', 'Key person details']);
     expect(markup).toContain('<dt>Hospital name</dt><dd>Alpha Clinic</dd>');
     expect(markup).toContain('<dt>Status</dt><dd>New</dd>');
-    expect(markup).not.toContain('Park');
+    expect(markup).toContain('<dd>Park</dd>');
+    expect(markup).not.toContain('data-field="chair_count"');
     expect(markup).toContain('grid-template-columns:repeat(2, minmax(0, 1fr))');
   });
 
   it('shows another tab when asked, and ko-KR labels for a ko-KR model', () => {
-    const second = html(<DetailView model={lead} record={record} navigate={noop} initialTab="keyman" />);
-    expect(all(second, /<h2>([^<]+)<\/h2>/g)).toEqual(['Key person details', 'Systems in use']);
-    expect(second).toContain('<dd>Park</dd>');
+    const second = html(<DetailView model={lead} record={record} navigate={noop} initialTab="hospital" />);
+    expect(all(second, /<h2>([^<]+)<\/h2>/g)).toEqual(['Hospital size', 'Systems in use', 'Business']);
+    expect(second).toMatch(/data-field="chair_count"><dt>[^<]+<\/dt><dd>7<\/dd>/);
     expect(second).not.toContain('<dt>Hospital name</dt>');
     const ko = html(<DetailView model={uiModel('lead', 'ko-KR')} record={record} navigate={noop} />);
     expect(ko).toContain(`<dt>${termOf('ko-KR', 'lead', 'lead.field.hospital_name')}</dt><dd>Alpha Clinic</dd>`);
