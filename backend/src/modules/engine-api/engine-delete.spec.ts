@@ -50,11 +50,13 @@ describe('engine API: delete (F11)', () => {
       .toEqual(['account.parent_account', 'activity.account', 'contact.account', 'lead.converted_account', 'opportunity.account']);
   });
 
-  it('needs the object\'s delete grant once security settings are on; the screen model says so', async () => {
+  it('with security settings on, a salesperson may delete an own record; a role without grants may not', async () => {
     const { api } = await engineFixture(readMetadata({ security: true }));
-    const rep = caller('u1', 1, { roles: ['SALES_REP'] });
+    const rep = caller('u1', 1, { roles: ['SALES_REP'] }), nobody = caller('u1', 1, { roles: ['NO_SUCH_ROLE'] });
     const acc = await api.create(rep, 'account', { name: 'A' });
-    expect((await api.ui(rep, 'account', 'en-US')).access.delete).toBe(false);
-    await rejects(api.remove(rep, 'account', acc.id), 403, 'OBJECT_ACCESS_DENIED');
+    expect((await api.ui(rep, 'account', 'en-US')).access.delete).toBe(true);
+    expect((await api.ui(nobody, 'account', 'en-US')).access.delete).toBe(false);
+    await rejects(api.remove(nobody, 'account', acc.id), 403, 'OBJECT_ACCESS_DENIED');
+    expect((await api.remove(rep, 'account', acc.id)).deleted).toBe(true);
   });
 });
