@@ -2,7 +2,7 @@
 // base_id is covered by crm-meta-version-store.spec.ts): read, refuse a read-only change, stage a placement change with a new section, changed files, STALE_BASE after
 // another publish, stage again on the new base, publish, the new placement in the UI model, roll back. SYNTHETIC.
 import { AdminVersions, MetadataVersions, ScreenAdmin, memoryVersionStore } from '@dio-crm/engine';
-import { readMetadata } from '../../../test/support/engine-fixture';
+import { readJson, readMetadata } from '../../../test/support/engine-fixture';
 
 const ADMIN = { userId: 'f6', permissions: ['config.edit', 'config.publish.scope'] };
 const DETAIL = 'metadata/objects/lead/screens/detail.json';
@@ -13,7 +13,7 @@ describe('F6 flow (synthetic twin of run-f6-check.mjs)', () => {
     await versions.publish(await versions.stage(readMetadata(), 'seed'), 'seed');
     const screens = new ScreenAdmin(versions), admin = new AdminVersions(versions);
     const m = await screens.read('lead', 'detail', ADMIN, 'ko-KR');
-    const base = m.publishedVersionId, repoDetail = JSON.parse(readMetadata().find(f => f.path === DETAIL)!.content);
+    const base = m.publishedVersionId, repoDetail = readJson(readMetadata(), DETAIL);
     expect(m.entry).toEqual(repoDetail);
     await expect(screens.read('lead', 'detail', { userId: 'x', permissions: ['config.publish.scope'] })).rejects.toMatchObject({ code: 'FORBIDDEN' });
     const field = (e: any, k: string) => e.fields.fields.find((f: any) => f.key === k);
@@ -28,7 +28,9 @@ describe('F6 flow (synthetic twin of run-f6-check.mjs)', () => {
     const newLabels = [{ key: 'lead.section.f6_check', 'ko-KR': 'F6 check (ko)', 'en-US': 'F6 check' }];
     const first = await screens.stage('lead', 'detail', { screen: edited, newLabels, baseVersionId: base, note: 'F6 check' }, ADMIN);
     expect((await versions.version(first))!.baseId).toBe(base);
-    expect((await screens.changedFiles('lead', 'detail', first, ADMIN)).map(f => f.path)).toEqual([DETAIL, 'metadata/terms/ko-KR/lead.json', 'metadata/terms/en-US/lead.json']);
+    const changed = (await screens.changedFiles('lead', 'detail', first, ADMIN)).map(f => f.path);
+    expect(changed.slice(-2)).toEqual(['metadata/terms/ko-KR/lead.json', 'metadata/terms/en-US/lead.json']);
+    expect(changed.slice(0, -2).every(p => p.startsWith('metadata/objects/lead/screens/detail/'))).toBe(true);
     const between = (await admin.publish(await versions.stage((await versions.published())!.files, 'f6'), ADMIN)).id;
     await expect(admin.publish(first, ADMIN)).rejects.toMatchObject({ code: 'STALE_BASE' });
     expect((await versions.version(first))!.status).toBe('staging');
@@ -40,6 +42,6 @@ describe('F6 flow (synthetic twin of run-f6-check.mjs)', () => {
         .toEqual(['region', false, 'f6_check', title]);
     }
     expect((await admin.rollback(ADMIN)).id).toBe(between);
-    expect(JSON.parse((await versions.published())!.files.find(f => f.path === DETAIL)!.content)).toEqual(repoDetail);
+    expect(readJson((await versions.published())!.files, DETAIL)).toEqual(repoDetail);
   });
 });

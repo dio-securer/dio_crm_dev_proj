@@ -2,6 +2,49 @@
   "enabled": true,
   "entity": "lead",
   "startState": "NEW",
+  "stateDetails": [
+    {
+      "guideKey": "lead.guide.NEW",
+      "keyFields": [
+        "hospital_name",
+        "open_date",
+        "address",
+        "website"
+      ],
+      "state": "NEW"
+    },
+    {
+      "guideKey": "lead.guide.FIRST_VISIT",
+      "keyFields": [
+        "doctor_count",
+        "specialist_count",
+        "main_system",
+        "sub_system",
+        "system_note"
+      ],
+      "state": "FIRST_VISIT"
+    },
+    {
+      "guideKey": "lead.guide.KEYMAN_MEETING",
+      "keyFields": [
+        "keyman_surname",
+        "keyman_school",
+        "keyman_major",
+        "keyman_class_year",
+        "keyman_note"
+      ],
+      "state": "KEYMAN_MEETING"
+    },
+    {
+      "guideKey": "lead.guide.CONTACT_EXCLUDED",
+      "keyFields": [
+        "exclusion_reason",
+        "exclusion_detail",
+        "map_exclude"
+      ],
+      "state": "CONTACT_EXCLUDED"
+    }
+  ],
   "states": [
     "NEW",
     "FIRST_VISIT",

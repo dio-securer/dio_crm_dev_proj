@@ -32,7 +32,7 @@ interface Planned { row: OldRowRead; result: RowResult; values?: Record<string, 
 
 function plan(model: RuntimeModel, objectKey: string, row: OldRowRead): Planned {
   const map = MIGRATION_MAPS[objectKey];
-  const mapped = mapRow(map, row, () => row.owner_public_id ?? undefined);
+  const mapped = mapRow(map, row, () => row.owner_public_id ?? undefined, model);
   const checked = importCheck(model, objectKey, mapped.values);
   const notes: MigrationNoteCode[] = [...mapped.notes, ...(checked.ok ? checked.notes : [])];
   const name = typeof mapped.values[map.nameField] === 'string' ? String(mapped.values[map.nameField]) : undefined;

@@ -57,3 +57,11 @@ test('schema: step kinds are closed and an action keeps the admin fields', () =>
   const plain = withAction(convert(a => { delete a.inputs; delete a.steps; return a; }));
   assert.deepEqual(issues(plain), []);
 });
+
+test('enum inputs (F10-6): a code group that exists, and only on an enum input (R05)', () => {
+  const withInput = input => withAction(convert(a => { a.inputs.push({ key: 'why', labelKey: 'lead.label', required: true, ...input }); return a; }));
+  assert.deepEqual(issues(withInput({ type: 'enum', codeGroup: 'lead_exclusion_reason' })), []);
+  assert.deepEqual(issues(withInput({ type: 'enum', codeGroup: 'nope' })), ['R05_UNKNOWN_CODE_GROUP inputs[why]/codeGroup']);
+  assert.deepEqual(issues(withInput({ type: 'enum' })), ['R05_UNKNOWN_CODE_GROUP inputs[why]/codeGroup']);
+  assert.deepEqual(issues(withInput({ type: 'text', codeGroup: 'lead_exclusion_reason' })), ['R05_UNKNOWN_CODE_GROUP inputs[why]/codeGroup']);
+});

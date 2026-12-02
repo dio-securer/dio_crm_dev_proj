@@ -22,10 +22,17 @@ const fieldKey = id => id.replace(/^lead\./, '').replace(/[A-Z]/g, c => `_${c.to
  * Fields the engine lead has beyond the old lead grid contract, each decided by dio (F3-5): the HIRA sync exclusion flag
  * is a common read-only field; the converted_* references are filled only by the conversion action (F3-6 design); inflow_source is
  * the F8 sample field added with `pnpm crm add-field` (F8 design, 2026-12-01); lead_source, eupmyeondong and open_date
- * carry old lead columns for the F9 migration (F9 design, 2026-12-01). Everything else must still match the contracts in both directions.
+ * carry old lead columns for the F9 migration (F9 design, 2026-12-01); the F10-6 fields come from the current CRM manual
+ * (F10 design §7, approved 2026-12-02). Everything else must still match the contracts in both directions.
  */
 const ENGINE_ONLY = { hira_sync_exclude_yn: 'boolean', converted_account: 'reference', converted_contact: 'reference', converted_opportunity: 'reference', status_change_reason: 'text',
-  inflow_source: 'enum', lead_source: 'enum', eupmyeondong: 'text', open_date: 'date' };
+  inflow_source: 'enum', lead_source: 'enum', eupmyeondong: 'text', open_date: 'date',
+  interest_product: 'text', mql: 'boolean', keyman_title: 'enum', keyman_note: 'text', chair_count: 'integer', staff_count: 'integer', pay_doctor_count: 'integer',
+  monthly_implant_count: 'integer', monthly_sales: 'decimal', other_brand_ratio: 'decimal', system_note: 'text', has_lab: 'boolean', has_ct: 'boolean',
+  has_scanner: 'boolean', has_activator: 'boolean', has_3d_printer: 'boolean', has_milling: 'boolean', exclusion_detail: 'text', map_exclude: 'boolean',
+  hospital_type: 'enum', doctor_count: 'integer', specialist_count: 'integer', website: 'text', zip_code: 'text' };
+/** Old contract columns that are choices since F10-6 (text before). */
+const NOW_ENUM = ['keyman_type', 'main_system', 'sub_system', 'exclusion_reason', 'sido', 'sigungu'];
 
 const loaded = m.bundleFromFiles(metadataFiles());
 const lead = () => loaded.bundle.objects.find(o => o.object.key === 'lead');
@@ -59,7 +66,7 @@ test('the default list view is the managed column order of the lead grid', () =>
 test('every lead field has its expected type', () => {
   const types = Object.fromEntries(lead().object.fields.map(f => [f.key, f.type]));
   const expected = Object.fromEntries(Object.keys(types).map(key => [key, 'text']));
-  Object.assign(expected, { status: 'enum', updated_at: 'datetime' }, ENGINE_ONLY);
+  Object.assign(expected, { status: 'enum', updated_at: 'datetime' }, ENGINE_ONLY, Object.fromEntries(NOW_ENUM.map(k => [k, 'enum'])));
   assert.deepEqual(types, expected);
 });
 

@@ -1,0 +1,23 @@
+{
+  "key": "lead_exclusion_reason",
+  "values": [
+    {
+      "active": true,
+      "code": "NOT_INTERESTED",
+      "labelKey": "lead.exclusion_reason.NOT_INTERESTED",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "NOT_FIT",
+      "labelKey": "lead.exclusion_reason.NOT_FIT",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "OTHER",
+      "labelKey": "lead.exclusion_reason.OTHER",
+      "order": 2
+    }
+  ]
+}

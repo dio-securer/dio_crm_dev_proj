@@ -18,7 +18,8 @@ function filesUnder(dir) {
   return out;
 }
 const ACCESS = 'metadata/objects/lead/access.json';
-const FIELDS = 'metadata/objects/lead/fields.json';
+// F10-6: the lead fields are kept in chunks (fields/01.json, 02.json); the fields these tests change are in the first.
+const FIELDS = 'metadata/objects/lead/fields/01.json';
 const box = makeSandbox({ files: filesUnder('metadata') });
 const p6 = () => box.result('protect-result.json').rules.find(rule => rule.id === 'P6');
 const dump = value => `${JSON.stringify(value, null, 2)}\n`;

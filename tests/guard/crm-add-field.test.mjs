@@ -38,20 +38,22 @@ test('add-field writes the field with the field editor checks; refusals exit 1 a
   fs.mkdirSync(path.join(dir, 'packages'));
   fs.symlinkSync(path.join(root, 'packages/engine'), path.join(dir, 'packages/engine'), 'dir');
   const read = p => fs.readFileSync(path.join(dir, p), 'utf8');
-  const fields = read('metadata/objects/lead/fields.json');
+  // F10-6: the lead fields are kept in chunks (fields/01.json, 02.json); a new field goes to the last chunk.
+  const LAST = 'metadata/objects/lead/fields/02.json';
+  const fields = read(LAST);
   const dry = runAddField(dir, [...args, '--dry-run'], '2026-12-01');
   assert.equal(dry.exitCode, 0);
-  assert.equal(read('metadata/objects/lead/fields.json'), fields);
+  assert.equal(read(LAST), fields);
   const r = runAddField(dir, args, '2026-12-01');
   assert.deepEqual([r.exitCode, r.files], [0, dry.files]);
-  assert.deepEqual(r.files, ['metadata/codes/lead_source_kind.json', 'metadata/objects/lead/fields.json', 'metadata/objects/lead/screens/detail.json',
+  assert.deepEqual(r.files, ['metadata/codes/lead_source_kind.json', LAST, 'metadata/objects/lead/screens/detail/03.json',
     'metadata/terms/en-US/lead.json', 'metadata/terms/ko-KR/lead.json']);
-  const added = JSON.parse(read('metadata/objects/lead/fields.json')).fields.find(f => f.key === 'source_kind');
+  const added = JSON.parse(read(LAST)).fields.find(f => f.key === 'source_kind');
   assert.equal(added.enumCodeGroup, 'lead_source_kind');
   assert.deepEqual(JSON.parse(read('metadata/codes/lead_source_kind.json')).values.map(v => v.code), ['WEB', 'EXPO']);
-  const after = read('metadata/objects/lead/fields.json');
+  const after = read(LAST);
   const again = { exitCode: 1, refusals: [{ path: 'changes[#0]/field/key', reason: 'KEY_TAKEN', detail: 'source_kind' }] };
   assert.deepEqual(runAddField(dir, args), again);
   assert.equal(runAddField(dir, ['nothing', 'a_b', 'text', '--label-ko', 'k', '--label-en', 'e']).exitCode, 1);
-  assert.equal(read('metadata/objects/lead/fields.json'), after);
+  assert.equal(read(LAST), after);
 });

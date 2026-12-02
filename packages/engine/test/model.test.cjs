@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loadRuntimeModel } = require('../dist');
-const { readMetadata } = require('./metadata-files.cjs');
+const { readMetadata, editJson } = require('./metadata-files.cjs');
 
 test('the real metadata/ loads into a model with no errors', () => {
   const { model, issues } = loadRuntimeModel(readMetadata());
@@ -22,12 +22,7 @@ test('the real metadata/ loads into a model with no errors', () => {
 });
 
 test('fields are found by alias', () => {
-  const files = readMetadata().map(f => {
-    if (f.path !== 'metadata/objects/lead/fields.json') return f;
-    const doc = JSON.parse(f.content);
-    doc.fields.find(x => x.key === 'owner_name').aliases = ['owner'];
-    return { ...f, content: JSON.stringify(doc) };
-  });
+  const files = editJson(readMetadata(), 'metadata/objects/lead/fields.json', doc => { doc.fields.find(x => x.key === 'owner_name').aliases = ['owner']; });
   const { model, issues } = loadRuntimeModel(files);
   assert.deepEqual(issues.filter(i => i.severity === 'error'), []);
   assert.equal(model.field('lead', 'owner').key, 'owner_name');

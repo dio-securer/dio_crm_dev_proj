@@ -11,10 +11,15 @@ describe('screen layout', () => {
     expect(JSON.stringify(keys(contact, 'detail'))).not.toContain('secret');
   });
 
-  it('lays out the real lead screens: two tabs on detail, one on create', () => {
+  it('lays out the real lead screens: four tabs on detail, one on create', () => {
     const detail = placeScreen(lead, detailScreen(lead)!), create = placeScreen(lead, formScreen(lead, 'create')!);
-    expect(detail.map(t => [t.label, t.sections.map(s => s.title)])).toEqual([['Basics', ['General', 'Region']], ['Key person', ['Key person details', 'Systems in use']]]);
-    expect(create.map(t => t.sections.map(s => s.fields.map(f => f.field.key)))).toEqual([[['hospital_name', 'status', 'owner_name', 'phone', 'business_no', 'inflow_source'], ['sido', 'sigungu', 'address']]]);
+    expect(detail.map(t => [t.label, t.sections.map(s => s.title)])).toEqual([['Basics', ['General', 'Address', 'Key person details']],
+      ['Hospital', ['Hospital size', 'Systems in use', 'Business']], ['HIRA', ['HIRA information']], ['Exclusion', ['Exclusion']]]);
+    expect(create.map(t => t.sections.map(s => s.fields.map(f => f.field.key)))).toEqual([[
+      ['hospital_name', 'status', 'owner_name', 'phone', 'lead_source', 'interest_product', 'open_date', 'website'],
+      ['zip_code', 'sido', 'sigungu', 'eupmyeondong', 'address'],
+      ['keyman_surname', 'keyman_title', 'keyman_type', 'keyman_mobile', 'keyman_email'],
+    ]]);
   });
 
   it('drops a section, and then a tab, that has no visible field', () => {

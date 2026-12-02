@@ -2,7 +2,7 @@
 // feature, inputs, field and object access) and `runActionSteps` runs the steps inside the caller's transaction on the
 // locked row. A direct action runs both at once; an action under approval prepares as the requester, and at the last
 // approval prepares again as the requester and runs the steps then (engine-approval-decide.ts).
-import { actionFeatureOn, canAction, checkActionInputs, engineAction, flowCreatedState, flowStepSources, fromInput, matchesPredicate, readableValues, selfFieldsRead, stepValues, transitionLanded, withOwnerDefault } from '@dio-crm/engine';
+import { actionFeatureOn, canAction, checkActionInputs, engineAction, flowCreatedState, flowStepSources, fromInput, matchesPredicate, readableValues, ruleErrors, rulesOf, ruleWriteRefusals, selfFieldsRead, stepValues, transitionLanded, withOwnerDefault } from '@dio-crm/engine';
 import type { ActionInputs, RecordValue, Transition } from '@dio-crm/engine';
 import type { RecordTx, StoredRecord } from '../../database/crm-obj-store';
 import { trimAccessValues } from './access-values';
@@ -26,7 +26,8 @@ export async function prepareAction(records: EngineRecords, caller: Caller, obje
   const actor = self.caller.actor;
   const allowed = actor.grants ? canAction(actor.grants, action.permission) : actor.permissions.includes(action.permission);
   if (!allowed) throw new EngineApiError(403, 'ACTION_DENIED');
-  const checked = checkActionInputs(action, body);
+  const model = self.current.model;
+  const checked = checkActionInputs(action, body, group => model.codeValues(group).filter(c => c.active).map(c => c.code));
   if (!checked.ok) throw new EngineApiError(400, 'INVALID_ACTION_INPUT', checked.errors.map(e => ({ code: e.code as any, field: e.input })));
   // A step that copies a field of the record needs read access to that field: the action must not copy what the actor cannot see.
   if (self.access && selfFieldsRead(action).some(f => !self.access!(f).read)) throw new EngineApiError(403, 'ACTION_DENIED');
@@ -88,6 +89,10 @@ export async function runActionSteps(p: PreparedAction, tx: RecordTx, before: St
       await typedRefs(objectKey, step.values, made.values);
       const values = trimAccessValues(self.rules, made.values);
       if (!matchesPredicate(self.predicate, { ...current.values, ...values })) throw new EngineApiError(403, 'ACCESS_DENIED');
+      // F10-6: a field a rule makes required on the values after the step must be filled (e.g. the key person's surname
+      // from the key person meeting on). Rule read-only marks do not apply: a step fills what the screen shows read-only.
+      const required = ruleWriteRefusals(rulesOf(self.current.model, objectKey), current.values, { ...current.values, ...values }, []);
+      if (required.length) throw new EngineApiError(400, 'RULE_REFUSED', ruleErrors(required));
       current = dryRun ? { id: current.id, values: { ...current.values, ...values } } : await tx.update(self.shape, self.scope, current, values);
     }
   }

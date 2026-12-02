@@ -1,0 +1,193 @@
+{
+  "fields": [
+    {
+      "aliases": [],
+      "key": "keyman_note",
+      "labelKey": "lead.field.keyman_note",
+      "maxLength": 1000,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "chair_count",
+      "labelKey": "lead.field.chair_count",
+      "min": 0,
+      "required": false,
+      "system": false,
+      "type": "integer"
+    },
+    {
+      "aliases": [],
+      "key": "staff_count",
+      "labelKey": "lead.field.staff_count",
+      "min": 0,
+      "required": false,
+      "system": false,
+      "type": "integer"
+    },
+    {
+      "aliases": [],
+      "key": "pay_doctor_count",
+      "labelKey": "lead.field.pay_doctor_count",
+      "min": 0,
+      "required": false,
+      "system": false,
+      "type": "integer"
+    },
+    {
+      "aliases": [],
+      "key": "monthly_implant_count",
+      "labelKey": "lead.field.monthly_implant_count",
+      "min": 0,
+      "required": false,
+      "system": false,
+      "type": "integer"
+    },
+    {
+      "aliases": [],
+      "key": "monthly_sales",
+      "labelKey": "lead.field.monthly_sales",
+      "min": 0,
+      "precision": 18,
+      "required": false,
+      "scale": 0,
+      "system": false,
+      "type": "decimal"
+    },
+    {
+      "aliases": [],
+      "key": "other_brand_ratio",
+      "labelKey": "lead.field.other_brand_ratio",
+      "max": 100,
+      "min": 0,
+      "precision": 5,
+      "required": false,
+      "scale": 2,
+      "system": false,
+      "type": "decimal"
+    },
+    {
+      "aliases": [],
+      "key": "system_note",
+      "labelKey": "lead.field.system_note",
+      "maxLength": 1000,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "has_lab",
+      "labelKey": "lead.field.has_lab",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "has_ct",
+      "labelKey": "lead.field.has_ct",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "has_scanner",
+      "labelKey": "lead.field.has_scanner",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "has_activator",
+      "labelKey": "lead.field.has_activator",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "has_3d_printer",
+      "labelKey": "lead.field.has_3d_printer",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "has_milling",
+      "labelKey": "lead.field.has_milling",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "exclusion_detail",
+      "labelKey": "lead.field.exclusion_detail",
+      "maxLength": 1000,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "map_exclude",
+      "labelKey": "lead.field.map_exclude",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "account_hira_account_type",
+      "key": "hospital_type",
+      "labelKey": "lead.field.hospital_type",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "doctor_count",
+      "labelKey": "lead.field.doctor_count",
+      "min": 0,
+      "required": false,
+      "system": false,
+      "type": "integer"
+    },
+    {
+      "aliases": [],
+      "key": "specialist_count",
+      "labelKey": "lead.field.specialist_count",
+      "min": 0,
+      "required": false,
+      "system": false,
+      "type": "integer"
+    },
+    {
+      "aliases": [],
+      "format": "url",
+      "key": "website",
+      "labelKey": "lead.field.website",
+      "maxLength": 500,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "format": "zip",
+      "key": "zip_code",
+      "labelKey": "lead.field.zip_code",
+      "maxLength": 5,
+      "required": false,
+      "system": false,
+      "type": "text"
+    }
+  ]
+}

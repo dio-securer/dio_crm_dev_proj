@@ -12,6 +12,42 @@
       "code": "CRM",
       "labelKey": "lead.lead_source.CRM",
       "order": 1
+    },
+    {
+      "active": true,
+      "code": "REFERRAL",
+      "labelKey": "lead.lead_source.REFERRAL",
+      "order": 2
+    },
+    {
+      "active": true,
+      "code": "SEMINAR",
+      "labelKey": "lead.lead_source.SEMINAR",
+      "order": 3
+    },
+    {
+      "active": true,
+      "code": "EXHIBITION",
+      "labelKey": "lead.lead_source.EXHIBITION",
+      "order": 4
+    },
+    {
+      "active": true,
+      "code": "WEBSITE",
+      "labelKey": "lead.lead_source.WEBSITE",
+      "order": 5
+    },
+    {
+      "active": true,
+      "code": "WEBINAR_SIGNUP",
+      "labelKey": "lead.lead_source.WEBINAR_SIGNUP",
+      "order": 6
+    },
+    {
+      "active": true,
+      "code": "WEBINAR_ATTEND",
+      "labelKey": "lead.lead_source.WEBINAR_ATTEND",
+      "order": 7
     }
   ]
 }

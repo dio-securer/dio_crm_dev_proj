@@ -51,6 +51,7 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 ## 엔진 동작 (F3-6)
 
 `actions.json` 의 동작은 admin ACTION 항목 그대로이고, 엔진 동작이면 `inputs`(사용자가 넣는 칸)와 `steps`(단계)를 더 적는다. 설계는 [F3-conversion](design/F3-conversion.md) 에 있다.
+F10-6: 입력 형은 `reference`·`text`·`enum` 이다. `enum` 입력은 코드 묶음 `codeGroup` 을 꼭 적고, 다른 형에는 적지 않는다. 어기거나 없는 묶음이면 R05_UNKNOWN_CODE_GROUP 이다. 실행할 때 그 묶음의 활성 코드만 받는다(BAD_ENUM).
 
 - 단계는 `create`(개체 `object` 에 기록 하나를 만듦, `onlyIfEmpty` 입력이 비어 있을 때만)와 `update-self`(원래 기록을 고침) 두 가지다. 최대 10개, 한 트랜잭션.
 - 값(`values`)은 필드마다 출처 하나: `{from:"self",field}`(원래 기록의 필드), `{from:"record"}`(원래 기록의 id), `{from:"step",step}`(앞 단계가 만든 기록의 id), `{from:"input",input,otherwise?}`(입력, 비면 `otherwise`), `{from:"value",value}`(고정값).

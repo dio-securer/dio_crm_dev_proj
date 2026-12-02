@@ -42,6 +42,8 @@ export function checkActionSteps(ctx: Context, entity: string, action: EngineAct
     const p = `${path}/inputs${at(input.key, i)}`;
     checkLabel(ctx, input.labelKey, `${p}/labelKey`);
     if (input.type === 'reference' && (!input.referenceObject || !ctx.objects.has(input.referenceObject))) ctx.add('R06_UNKNOWN_REFERENCE_OBJECT', `${p}/referenceObject`, { entity: input.referenceObject ?? '-' });
+    if ((input.type === 'enum') !== (input.codeGroup !== undefined) || (input.codeGroup !== undefined && !(ctx.bundle.codes?.groups ?? []).some(g => g.key === input.codeGroup)))
+      ctx.add('R05_UNKNOWN_CODE_GROUP', `${p}/codeGroup`, { group: input.codeGroup ?? '-' });
   });
   const done = new Map<string, string>();
   (action.steps ?? []).forEach((step, i) => {

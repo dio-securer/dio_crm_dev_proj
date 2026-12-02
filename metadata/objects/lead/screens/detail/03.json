@@ -1,0 +1,32 @@
+{
+  "fields": {
+    "entity": "lead",
+    "extensionDefinitions": [],
+    "fields": [
+      {
+        "key": "exclusion_detail",
+        "labelKey": "lead.field.exclusion_detail",
+        "order": 1,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "exclusion",
+        "visible": true
+      },
+      {
+        "key": "map_exclude",
+        "labelKey": "lead.field.map_exclude",
+        "order": 2,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "exclusion",
+        "visible": true
+      }
+    ]
+  },
+  "screen": {
+    "entity": "lead",
+    "screenKey": "detail",
+    "sections": [],
+    "tabs": []
+  }
+}

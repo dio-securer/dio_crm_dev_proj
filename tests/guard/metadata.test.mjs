@@ -18,7 +18,8 @@ function filesUnder(dir) {
   return out;
 }
 const LEAD = filesUnder('metadata');
-const FIELDS = 'metadata/objects/lead/fields.json';
+// F10-6: the lead fields are kept in chunks (fields/01.json, 02.json); the fields these tests change are in the first.
+const FIELDS = 'metadata/objects/lead/fields/01.json';
 const VIEWS = 'metadata/objects/lead/list-views.json';
 const KO = 'metadata/terms/ko-KR/lead.json';
 const json = text => JSON.parse(text);

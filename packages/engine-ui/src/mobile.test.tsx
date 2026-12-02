@@ -20,7 +20,7 @@ describe('narrow-screen layout (F10-9)', () => {
   it('a phone is offered only when it can be dialled', () => {
     expect(phoneOf(model.fields, { phone: ' 02-123-4567 ' })).toBe('02-123-4567');
     expect(phoneOf(model.fields, { phone: 'javascript:alert(1)' })).toBeUndefined();
-    expect(phoneOf(base.fields, { phone: '02-123-4567' })).toBeUndefined();
+    expect(phoneOf(base.fields.map(f => ({ ...f, format: undefined })), { phone: '02-123-4567' })).toBeUndefined();
   });
   it('a card: the first column as title, the workflow state as badge, three more columns', () => {
     const columns = columnsOf(model, viewOf(model, undefined));

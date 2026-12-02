@@ -115,8 +115,10 @@ export type ActionValueSource =
 export const actionInputSchema = z.object({
   key: lowerSnake,
   labelKey: key,
-  type: z.enum(['text', 'reference']),
+  type: z.enum(['text', 'reference', 'enum']),
   referenceObject: lowerSnake.optional(),
+  /** F10-6: the code group of an `enum` input; the value must be one of its active codes. */
+  codeGroup: key.optional(),
   required: z.boolean().default(false),
   maxLength: z.number().int().positive().max(4000).optional(),
 }).strict();

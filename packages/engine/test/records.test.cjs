@@ -31,17 +31,17 @@ test('a valid create returns the values by field key', () => {
 test('required fields are needed on create, may be left out on update, and may not be blanked', () => {
   assert.deepEqual(codes({}), ['REQUIRED:hospital_name', 'REQUIRED:status']);
   assert.deepEqual(codes({ ...base, hospital_name: '' }), ['REQUIRED:hospital_name']);
-  assert.deepEqual(codes({ phone: '1' }, 'update'), []);
+  assert.deepEqual(codes({ phone: '010-1234-5678' }, 'update'), []);
   assert.deepEqual(codes({ status: null }, 'update'), ['REQUIRED:status']);
   assert.deepEqual(codes({}, 'update'), ['EMPTY:']);
 });
 
 test('system and read-only fields cannot be written', () => {
-  assert.deepEqual([...readOnlyFields(m, 'lead')], ['status_change_reason', 'updated_at', 'hira_sync_exclude_yn', 'converted_account', 'converted_contact', 'converted_opportunity']);
+  assert.deepEqual([...readOnlyFields(m, 'lead')], ['updated_at', 'status_change_reason', 'converted_account', 'converted_contact', 'converted_opportunity', 'hira_sync_exclude_yn']);
   assert.deepEqual(codes({ ...base, updated_at: '2026-01-01T00:00:00Z' }), ['SYSTEM_FIELD:updated_at']);
   assert.deepEqual(codes({ sync_key: 'x' }, 'update'), ['SYSTEM_FIELD:sync_key']);
   const ro = model(files => editJson(files, 'metadata/objects/lead/screens/detail.json', d => { d.fields.fields.find(f => f.key === 'phone').readOnly = true; }));
-  const r = validateWrite(ro, 'lead', { phone: '010' }, 'update');
+  const r = validateWrite(ro, 'lead', { phone: '010-1234-5678' }, 'update');
   assert.deepEqual(r.errors, [{ code: 'READ_ONLY_FIELD', field: 'phone' }]);
   assert.equal(validateWrite(ro, 'lead', { phone: null }, 'update').ok, false, 'a read-only field cannot be cleared either');
 });

@@ -63,7 +63,7 @@ describe('lead workflow through the engine with the repository security settings
 
   it('a sales rep moves forward and excludes with a reason, cannot revert; a manager reverts with a reason', async () => {
     const { api } = await engineFixture(leadApprovalOff(readMetadata({ security: true })));
-    const lead = await api.create(sales, 'lead', { hospital_name: 'H1' });
+    const lead = await api.create(sales, 'lead', { hospital_name: 'H1', keyman_surname: 'Kim' });
     expect(lead.values.status).toBe('NEW');
     await expect(api.update(sales, 'lead', lead.id, { status: 'KEYMAN_MEETING' })).rejects.toMatchObject({ status: 400, code: 'STATE_CHANGE_NEEDS_ACTION' });
     expect((await api.action(sales, 'lead', lead.id, 'to_first_visit', {})).values.status).toBe('FIRST_VISIT');
@@ -81,7 +81,7 @@ describe('lead workflow through the engine with the repository security settings
 
   it('convert runs only from KEYMAN_MEETING while the workflow is on (a change from F3: it used to run from any open state)', async () => {
     const { api } = await engineFixture(leadApprovalOff(readMetadata({ security: true })));
-    const lead = await api.create(sales, 'lead', { ...LEAD });
+    const lead = await api.create(sales, 'lead', { ...LEAD, keyman_surname: 'Kim' });
     await expect(api.action(sales, 'lead', lead.id, 'convert', {})).rejects.toMatchObject({ status: 400, code: 'TRANSITION_NOT_ALLOWED' });
     await api.action(sales, 'lead', lead.id, 'to_first_visit', {});
     await api.action(sales, 'lead', lead.id, 'to_keyman_meeting', {});
@@ -99,7 +99,7 @@ describe('actions available in the current state (F4-4)', () => {
 
   it('lists only what the actor may run from the record\'s state, and follows the state', async () => {
     const { api } = await engineFixture(leadApprovalOff(readMetadata({ security: true })));
-    const lead = await api.create(sales, 'lead', { ...LEAD });
+    const lead = await api.create(sales, 'lead', { ...LEAD, keyman_surname: 'Kim' });
     expect(await keys(api, sales, lead.id)).toEqual(['exclude', 'to_first_visit']);
     expect(await keys(api, manager, lead.id)).toEqual(['exclude', 'to_first_visit']);
     await api.action(sales, 'lead', lead.id, 'to_first_visit', {});

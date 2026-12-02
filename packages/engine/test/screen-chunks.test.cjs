@@ -4,22 +4,25 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { FieldAdmin, MetadataVersions, ScreenAdmin, loadRuntimeModel, memoryVersionStore } = require('../dist');
 const { screenEntryFiles, fitsLimits } = require('@dio-crm/contracts/metadata');
-const { readMetadata } = require('./metadata-files.cjs');
+const { readMetadata, readJson } = require('./metadata-files.cjs');
 
 const ADMIN = { userId: 'ad', permissions: ['config.edit', 'config.publish.scope'] };
 const DETAIL = 'metadata/objects/lead/screens/detail.json';
-const detail = () => JSON.parse(readMetadata().find(f => f.path === DETAIL).content);
-/** The lead detail screen with a new tab of 30 sections: enough to pass the file limits. */
+const CREATE = 'metadata/objects/lead/screens/create.json';
+// F10-6: the lead detail screen is itself kept in chunks now; `detail()` is the joined screen.
+const detail = () => readJson(readMetadata(), DETAIL);
+const isDetail = p => p === DETAIL || p.startsWith('metadata/objects/lead/screens/detail/');
+/** The lead detail screen with a new tab of 10 sections (the lead's own screen already passes the file limits). */
 function big() {
   const e = detail();
   e.screen.tabs.push({ id: 'more', labelKey: e.screen.tabs[0].labelKey, order: 9 });
-  for (let i = 0; i < 30; i++) e.screen.sections.push({ id: `more${i}`, tabId: 'more', titleKey: e.screen.sections[0].titleKey, order: 10 + i, columns: 2 });
+  for (let i = 0; i < 10; i++) e.screen.sections.push({ id: `more${i}`, tabId: 'more', titleKey: e.screen.sections[0].titleKey, order: 10 + i, columns: 2 });
   return e;
 }
-const chunked = () => { const files = screenEntryFiles('lead', big()); return [...readMetadata().filter(f => f.path !== DETAIL), ...files]; };
+const chunked = () => { const files = screenEntryFiles('lead', big()); return [...readMetadata().filter(f => !isDetail(f.path)), ...files]; };
 
 test('the writer keeps a screen that fits as one file and splits a large one into chunks within the limits', () => {
-  assert.deepEqual(screenEntryFiles('lead', detail()).map(f => f.path), [DETAIL]);
+  assert.deepEqual(screenEntryFiles('lead', readJson(readMetadata(), CREATE)).map(f => f.path), [CREATE]);
   const files = screenEntryFiles('lead', big());
   assert.ok(files.length >= 2);
   assert.deepEqual(files.map(f => f.path), files.map((_, i) => `metadata/objects/lead/screens/detail/0${i + 1}.json`));
@@ -33,7 +36,7 @@ test('read: the chunks join into the same screen; a gap or a chunk folder next t
   assert.deepEqual(JSON.parse(JSON.stringify(got)), big());
   const gap = chunked().map(f => (f.path.endsWith('detail/02.json') ? { ...f, path: f.path.replace('02.json', '07.json') } : f));
   assert.ok(loadRuntimeModel(gap).issues.some(i => i.code === 'F02_MISPLACED_FILE'));
-  assert.ok(loadRuntimeModel([...chunked(), readMetadata().find(f => f.path === DETAIL)]).issues.some(i => i.code === 'F02_MISPLACED_FILE'));
+  assert.ok(loadRuntimeModel([...chunked(), { path: DETAIL, content: JSON.stringify(detail()) }]).issues.some(i => i.code === 'F02_MISPLACED_FILE'));
 });
 
 async function setup(files) {
@@ -62,8 +65,7 @@ test('the field editor places a new field on a chunked screen and leaves the oth
   const { id } = await new FieldAdmin(versions).stage('lead', { changes: [{ op: 'add', field: { key: 'chairs', type: 'integer' }, labels: L, place: [{ screen: 'detail', section: 'info' }] }], baseVersionId: v1 }, ADMIN);
   const v = await versions.version(id);
   const before = await versions.version(v1);
-  const create = 'metadata/objects/lead/screens/create.json';
-  assert.equal(v.files.find(f => f.path === create).content, before.files.find(f => f.path === create).content);
+  assert.equal(v.files.find(f => f.path === CREATE).content, before.files.find(f => f.path === CREATE).content);
   const s = loadRuntimeModel(v.files).model.object('lead').screens.find(x => x.screen.screenKey === 'detail');
   assert.ok(s.fields.fields.some(f => f.key === 'chairs' && f.sectionId === 'info'));
   assert.ok(!v.files.some(f => f.path === DETAIL));

@@ -3,6 +3,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { MetadataVersions, memoryVersionStore } from '@dio-crm/engine';
+import { joinScreenChunks, screenEntryFiles } from '@dio-crm/contracts/metadata';
 import type { PublishedCheck, PublishedPointer } from '../../src/database/crm-meta-published';
 import { syncPublishedNames } from '../../src/database/crm-obj-name-sync';
 import { applyObjectSchema } from '../../src/database/crm-obj-schema';
@@ -18,8 +19,10 @@ const repo = path.resolve(__dirname, '../../..');
 /**
  * The repository metadata. Without `security`, metadata/security/ (profiles, permission sets, org charts; F2-7) is left
  * out, so storage and API tests are narrowed by row access only; engine-security-metadata.spec reads it all.
+ * Without `lead: 'real'`, the lead's F10-6 value checks are taken off (plainLead), so the API tests of earlier stages keep
+ * their short sample values; engine-lead-f10.spec reads the lead as it is.
  */
-export function readMetadata(opts: { security?: boolean } = {}): File[] {
+export function readMetadata(opts: { security?: boolean; lead?: 'real' | 'plain' } = {}): File[] {
   const out: File[] = [];
   const walk = (dir: string) => {
     for (const e of fs.readdirSync(path.join(repo, dir), { withFileTypes: true })) {
@@ -28,11 +31,51 @@ export function readMetadata(opts: { security?: boolean } = {}): File[] {
     }
   };
   walk('metadata');
-  return opts.security ? out : out.filter(f => !f.path.startsWith('metadata/security/'));
+  const files = opts.security ? out : out.filter(f => !f.path.startsWith('metadata/security/'));
+  return opts.lead === 'real' ? files : plainLead(files);
 }
+/**
+ * The JSON file at `file` changed by `edit`. When the repository keeps it in chunks (`fields/NN.json`,
+ * `screens/<screen>/NN.json`, F10-5), the chunks are joined for the edit and split again after it.
+ */
 export function editJson(files: File[], file: string, edit: (doc: any) => void): File[] {
-  return files.map(f => { if (f.path !== file) return f; const doc = JSON.parse(f.content); edit(doc); return { ...f, content: JSON.stringify(doc) }; });
+  if (files.some(f => f.path === file)) return files.map(f => { if (f.path !== file) return f; const doc = JSON.parse(f.content); edit(doc); return { ...f, content: JSON.stringify(doc) }; });
+  const prefix = file.replace(/\.json$/, '/');
+  const chunks = files.filter(f => f.path.startsWith(prefix) && /^\d{2}\.json$/.test(f.path.slice(prefix.length))).sort((a, b) => a.path.localeCompare(b.path));
+  if (!chunks.length) return files;
+  const docs = chunks.map(c => JSON.parse(c.content)), others = files.filter(f => !chunks.includes(f));
+  if (file.endsWith('/fields.json')) {
+    const doc = { fields: docs.flatMap(d => d.fields) };
+    edit(doc);
+    const home = new Map<string, number>(docs.flatMap((d, i) => d.fields.map((x: { key: string }) => [x.key, i] as [string, number])));
+    const parts: unknown[][] = docs.map(() => []);
+    for (const x of doc.fields) parts[home.get(x.key) ?? parts.length - 1].push(x);
+    return [...others, ...chunks.map((c, i) => ({ ...c, content: JSON.stringify({ fields: parts[i] }) }))];
+  }
+  const entry = joinScreenChunks(docs);
+  edit(entry);
+  return [...others, ...screenEntryFiles(file.split('/')[2], entry)];
 }
+/** Lead fields that were text before F10-6 and are choices now. */
+const NOW_ENUM = ['keyman_type', 'main_system', 'sub_system', 'exclusion_reason', 'sido', 'sigungu'];
+/**
+ * The lead without its F10-6 value checks: no formats (phone, e-mail, business number, user), the six old text fields
+ * text again, and the exclusion reason a text input again. Everything else (new fields, screens, rules) stays.
+ */
+export const plainLead = (files: File[]): File[] => {
+  const fields = editJson(files, 'metadata/objects/lead/fields.json', doc => {
+    for (const f of doc.fields) {
+      delete f.format;
+      if (NOW_ENUM.includes(f.key)) { f.type = 'text'; delete f.enumCodeGroup; delete f.dependsOn; }
+    }
+  });
+  return fields.map(f => {
+    if (!f.path.startsWith('metadata/objects/lead/actions/')) return f;
+    const doc = JSON.parse(f.content);
+    for (const a of doc.actions) for (const i of a.inputs ?? []) if (a.key === 'exclude' && i.key === 'reason') { i.type = 'text'; i.maxLength = 500; delete i.codeGroup; }
+    return { ...f, content: JSON.stringify(doc) };
+  });
+};
 export const ACCESS = 'metadata/objects/lead/access.json';
 export const caller = (userId: string, companyId = 1, more: Partial<Caller['actor']> = {}): Caller =>
   ({ companyId, actor: { userId, permissions: [], roles: ['BRANCH_MANAGER'], memberIds: [], unitIds: [], ...more } });
@@ -81,3 +124,9 @@ export const LEAD_APPROVAL = 'metadata/objects/lead/approval.json';
 export const leadApprovalOff = (files: File[]): File[] => editJson(files.filter(f => f.path !== LEAD_APPROVAL), 'metadata/security/permission-sets.json', doc => {
   for (const set of doc.items) if (set.key === 'lead_sales') delete set.actions['lead.status.revert'];
 });
+/** The JSON document at `file`, joined from its chunks when the repository keeps it in chunks (as editJson). */
+export function readJson(files: File[], file: string): any {
+  let doc: unknown;
+  editJson(files, file, d => { doc = structuredClone(d); });
+  return doc;
+}

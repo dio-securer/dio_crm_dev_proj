@@ -1,5 +1,14 @@
 {
   "aliases": [],
+  "duplicateKeys": [
+    [
+      "hospital_name",
+      "phone"
+    ],
+    [
+      "business_no"
+    ]
+  ],
   "key": "lead",
   "labelKey": "lead.label",
   "pluralLabelKey": "lead.plural"

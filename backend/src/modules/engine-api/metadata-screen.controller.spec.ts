@@ -7,7 +7,7 @@ import { Test } from '@nestjs/testing';
 import { AdminVersions, MetadataVersions, ScreenAdmin, WorkflowAdmin, memoryVersionStore } from '@dio-crm/engine';
 import { env } from '../../config/env';
 import { AuthGuard } from '../../security/security';
-import { readMetadata } from '../../../test/support/engine-fixture';
+import { readJson, readMetadata } from '../../../test/support/engine-fixture';
 import { MetadataAdmin } from './metadata-admin';
 import { MetadataAdminController, MetadataAdminService, MetadataScreenController, MetadataWorkflowController } from './metadata-admin.controller';
 
@@ -26,6 +26,8 @@ const ADMIN = ['config.edit', 'config.publish.scope'];
 const COMPANY_ADMIN = ['config.edit', 'config.publish'];
 const V = '/api/engine/metadata/versions', S = '/api/engine/metadata/screens', W = '/api/engine/metadata/workflows';
 const DETAIL = 'metadata/objects/lead/screens/detail.json';
+// F10-6: the lead detail screen is kept in chunks (screens/detail/NN.json).
+const isDetail = (p: string) => p.startsWith('metadata/objects/lead/screens/detail/');
 const published = async () => (await versions.published())!;
 
 beforeAll(async () => {
@@ -61,7 +63,7 @@ describe('screen editor routes (F6-1)', () => {
   it('reads the screen, the UI model and the base version; unknown screen 404', async () => {
     const r = await call('GET', `${S}/lead/detail?locale=en-US`, token('ca', COMPANY_ADMIN));
     expect(r.status).toBe(200);
-    expect(r.body.entry).toEqual(JSON.parse(readMetadata().find(f => f.path === DETAIL)!.content));
+    expect(r.body.entry).toEqual(readJson(readMetadata(), DETAIL));
     expect(r.body.publishedVersionId).toBe((await published()).id);
     expect(r.body.canPublish).toBe(false);
     expect(r.body.ui.locale).toBe('en-US');
@@ -93,10 +95,11 @@ describe('screen editor routes (F6-1)', () => {
     expect(staged.status).toBe(201);
     const id = staged.body.id;
     const files = await call('GET', `${S}/lead/detail/versions/${id}/files`, ca);
-    expect(files.body.files.map((f: any) => f.path)).toEqual([DETAIL]);
+    expect(files.body.files.length).toBeGreaterThan(0);
+    expect(files.body.files.every((f: any) => isDetail(f.path))).toBe(true);
     expect((await call('POST', `${V}/${id}/publish`, ca)).status).toBe(403);
     expect((await call('POST', `${V}/${id}/publish`, ad))).toMatchObject({ status: 200, body: { id, status: 'published' } });
-    const phone = (f: any) => JSON.parse(f.files.find((x: any) => x.path === DETAIL).content).fields.fields.find((x: any) => x.key === 'phone').sectionId;
+    const phone = (f: any) => readJson(f.files, DETAIL).fields.fields.find((x: any) => x.key === 'phone').sectionId;
     expect(phone(await published())).toBe('region');
     expect((await call('POST', `${V}/rollback`, ad)).status).toBe(200);
     expect(phone(await published())).toBe('info');

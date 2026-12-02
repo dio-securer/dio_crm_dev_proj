@@ -66,7 +66,9 @@ export function ActionPanel({ model, run, onDone, available, approvalActions = [
           {current.inputs.map(i => (
             <label key={i.key} className="engine-cell">
               <span>{i.label}{i.required ? ` (${textOf(model, TEXT.required)})` : ''}</span>
-              <input name={i.key} type="text" inputMode={i.type === 'reference' ? 'numeric' : undefined} maxLength={i.maxLength} required={i.required} />
+              {i.type === 'enum'
+                ? <select name={i.key} required={i.required} defaultValue=""><option value="" />{(i.options ?? []).map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select>
+                : <input name={i.key} type="text" inputMode={i.type === 'reference' ? 'numeric' : undefined} maxLength={i.maxLength} required={i.required} />}
             </label>
           ))}
           {failure && <p className="engine-error" role="alert">{errorText(model, failure.code)}</p>}

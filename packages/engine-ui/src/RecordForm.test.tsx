@@ -12,16 +12,19 @@ describe('generic form: the real lead create screen', () => {
     const markup = html(<RecordForm model={lead} mode="create" onSubmit={noop} onCancel={noop} />);
     expect(markup).toContain('data-engine="form" data-mode="create" data-object="lead"');
     expect(markup).toContain('<h1>Lead · New</h1>');
-    expect(all(markup, /<h2>([^<]+)<\/h2>/g)).toEqual(['General', 'Region']);
-    expect(all(markup, /data-field="(\w+)"/g)).toEqual(['hospital_name', 'status', 'owner_name', 'phone', 'business_no', 'inflow_source', 'sido', 'sigungu', 'address']);
+    expect(all(markup, /<h2>([^<]+)<\/h2>/g)).toEqual(['General', 'Address', 'Key person details']);
+    expect(all(markup, /data-field="(\w+)"/g)).toEqual(['hospital_name', 'status', 'owner_name', 'phone', 'lead_source', 'interest_product', 'open_date', 'website',
+      'zip_code', 'sido', 'sigungu', 'eupmyeondong', 'address', 'keyman_surname', 'keyman_title', 'keyman_type', 'keyman_mobile', 'keyman_email']);
     expect(markup).toMatch(/<label for="engine-field-hospital_name">Hospital name<span class="engine-required" title="required"> \*<\/span><\/label>/);
     expect(markup).toContain('<label for="engine-field-phone">Phone</label>');
     expect(input(markup, 'hospital_name')).toMatch(/type="text"/);
     expect(input(markup, 'hospital_name')).toContain('required=""');
     expect(input(markup, 'phone')).not.toContain('required');
     expect(input(markup, 'status')).toMatch(/^<select/);
-    expect(all(markup, /<option value="([^"]*)"/g)).toEqual(['', 'NEW', 'FIRST_VISIT', 'KEYMAN_MEETING', 'CONTACT_EXCLUDED', 'CONVERTED',
-      '', 'REFERRAL', 'PHONE', 'CONFERENCE', 'WEB', 'OTHER']);
+    const options = (key: string) => all(markup.match(new RegExp(`<select[^>]*id="engine-field-${key}"[\\s\\S]*?</select>`))?.[0] ?? '', /<option value="([^"]*)"/g);
+    expect(options('status')).toEqual(['', 'NEW', 'FIRST_VISIT', 'KEYMAN_MEETING', 'CONTACT_EXCLUDED', 'CONVERTED']);
+    expect(options('lead_source')).toEqual(['', 'HIRA', 'CRM', 'REFERRAL', 'SEMINAR', 'EXHIBITION', 'WEBSITE', 'WEBINAR_SIGNUP', 'WEBINAR_ATTEND']);
+    expect(options('keyman_type')).toEqual(['', 'DOCTOR', 'MANAGER', 'STAFF']);
     expect(markup).toContain('<option value="NEW">New</option>');
     expect(markup).not.toContain('role="alert"');
     expect(markup).not.toContain('<legend>');
@@ -41,7 +44,7 @@ describe('generic form: the real lead create screen', () => {
     expect(markup).toContain('<h1>Lead · Edit</h1>');
     expect(input(markup, 'hospital_name')).toContain('value="Alpha Clinic"');
     expect(markup).toContain('<option value="NEW" selected="">New</option>');
-    expect(all(markup, /<legend>([^<]+)<\/legend>/g)).toEqual(['Basics', 'Key person']);
+    expect(all(markup, /<legend>([^<]+)<\/legend>/g)).toEqual(['Basics', 'Hospital', 'HIRA', 'Exclusion']);
     expect(input(markup, 'updated_at')).toContain('disabled=""');
     expect(input(markup, 'hospital_name')).not.toContain('disabled');
   });

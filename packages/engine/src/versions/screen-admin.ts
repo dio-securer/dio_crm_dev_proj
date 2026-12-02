@@ -41,6 +41,12 @@ const SCREEN = /^[a-z][a-z0-9_-]{0,99}$/;
 export const screenPath = (objectKey: string, screenKey: string) => `metadata/objects/${objectKey}/screens/${screenKey}.json`;
 export const termPath = (locale: string, namespace: string) => `metadata/terms/${locale}/${namespace}.json`;
 const pathsOf = (objectKey: string, screenKey: string) => [screenPath(objectKey, screenKey), ...REQUIRED_LOCALES.map(l => termPath(l, objectKey))];
+/** F10-6: the place of a path among the editor's files (the screen file or its chunks first, then the terms), or -1. */
+function placeOf(objectKey: string, screenKey: string, path: string): number {
+  const paths = pathsOf(objectKey, screenKey), chunk = screenPath(objectKey, screenKey).replace(/\.json$/, '/');
+  if (path.startsWith(chunk) && /^\d{2}\.json$/.test(path.slice(chunk.length))) return 0;
+  return paths.indexOf(path);
+}
 
 function withTerms(files: MetadataFile[], namespace: string, labels: NewLabel[]): MetadataFile[] {
   if (!labels.length) return files;
@@ -112,8 +118,8 @@ export class ScreenAdmin {
     const v = await this.versions.version(versionId);
     if (!v) throw new VersionError('NOT_FOUND');
     const base = v.baseId === undefined ? undefined : await this.versions.version(v.baseId);
-    const paths = pathsOf(objectKey, screenKey);
-    return v.files.filter(f => paths.includes(f.path) && base?.files.find(b => b.path === f.path)?.content !== f.content)
-      .sort((a, b) => paths.indexOf(a.path) - paths.indexOf(b.path)).map(f => ({ path: f.path, content: f.content }));
+    const at = (path: string) => placeOf(objectKey, screenKey, path);
+    return v.files.filter(f => at(f.path) >= 0 && base?.files.find(b => b.path === f.path)?.content !== f.content)
+      .sort((a, b) => at(a.path) - at(b.path) || a.path.localeCompare(b.path)).map(f => ({ path: f.path, content: f.content }));
   }
 }

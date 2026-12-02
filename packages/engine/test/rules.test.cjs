@@ -41,13 +41,18 @@ test('load checks: loosening, hiding a required field, a system field, a non-eng
 
 test('writes: read-only on the values before, required on the values after; SAVE rules too, ACTION rules not', () => {
   const rules = rulesOf(loadRuntimeModel(readMetadata()).model, 'lead');
-  const converted = { status: 'CONVERTED', hospital_name: 'H', phone: '1' };
+  const converted = { status: 'CONVERTED', hospital_name: 'H', phone: '1', keyman_surname: 'Kim' };
   assert.deepEqual(ruleWriteRefusals(rules, converted, { ...converted, phone: '2' }, ['phone']),
     [{ rule: 'converted_lock', messageKey: 'lead.rule.converted_lock', field: 'phone', effect: 'readOnly' }]);
   assert.deepEqual(ruleWriteRefusals(rules, converted, { ...converted, sido: 'S' }, ['sido']), []);
   // Leaving the converted state does not unlock in the same save; reaching it does not lock the fields of that save.
   assert.equal(ruleWriteRefusals(rules, converted, { ...converted, status: 'NEW', phone: '2' }, ['status', 'phone']).length, 1);
-  assert.deepEqual(ruleWriteRefusals(rules, { status: 'NEW' }, { status: 'CONVERTED', phone: '2' }, ['status', 'phone']), []);
+  // F10-6 (decision 2): from the key person meeting on, the surname is required; here it is the only refusal.
+  assert.deepEqual(ruleWriteRefusals(rules, { status: 'NEW' }, { status: 'CONVERTED', phone: '2' }, ['status', 'phone']),
+    [{ rule: 'keyman_name', messageKey: 'lead.rule.keyman_name', field: 'keyman_surname', effect: 'required' }]);
+  assert.deepEqual(ruleWriteRefusals(rules, { status: 'NEW' }, { status: 'CONVERTED', phone: '2', keyman_surname: 'Kim' }, ['status', 'phone']), []);
+  assert.equal(ruleWriteRefusals(rules, { status: 'FIRST_VISIT' }, { status: 'KEYMAN_MEETING' }, ['status']).length, 1);
+  assert.deepEqual(ruleWriteRefusals(rules, { status: 'NEW' }, { status: 'FIRST_VISIT' }, ['status']), []);
   assert.deepEqual(ruleWriteRefusals(rules, {}, { keyman_mobile: '010' }, ['keyman_mobile']),
     [{ rule: 'keyman_name', messageKey: 'lead.rule.keyman_name', field: 'keyman_surname', effect: 'required' }]);
   assert.deepEqual(ruleWriteRefusals(rules, {}, { keyman_surname: 'Kim', keyman_mobile: '010' }, ['keyman_surname', 'keyman_mobile']), []);
@@ -70,7 +75,7 @@ test('UI model: rules with field keys, effects by kind, the message in the local
   const model = loadRuntimeModel(files).model;
   const ui = buildUiModel(model, 'lead', 'en-US');
   assert.deepEqual(ui.rules.find(r => r.id === 'converted_lock').effects.map(e => `${e.effect}:${e.target}`), ['readOnly:hospital_name', 'readOnly:business_no', 'readOnly:phone', 'readOnly:address']);
-  assert.equal(ui.rules.find(r => r.id === 'keyman_name').message, "Enter the key person's surname when you enter their mobile.");
+  assert.equal(ui.rules.find(r => r.id === 'keyman_name').message, "Enter the key person's surname from the key person meeting on, or when you enter their mobile.");
   const ko = JSON.parse(readMetadata().find(f => f.path === 'metadata/terms/ko-KR/lead.json').content);
   assert.equal(buildUiModel(model, 'lead', 'ko-KR').rules.find(r => r.id === 'converted_lock').message, ko['lead.rule.converted_lock']);
   const hidePhone = { sets: [{ objects: { lead: { read: true, create: true, edit: true } }, fields: { lead: { '*': { read: true, edit: true }, phone: { read: false, edit: false } } } }] };

@@ -2,50 +2,63 @@
   "entity": "lead",
   "rules": [
     {
-      "id": "converted_lock",
-      "trigger": "DISPLAY",
       "condition": {
-        "op": "eq",
         "field": "status",
+        "op": "eq",
         "value": "CONVERTED"
       },
       "effects": [
         {
-          "target": "hospital_name",
-          "readOnly": true
+          "readOnly": true,
+          "target": "hospital_name"
         },
         {
-          "target": "business_no",
-          "readOnly": true
+          "readOnly": true,
+          "target": "business_no"
         },
         {
-          "target": "phone",
-          "readOnly": true
+          "readOnly": true,
+          "target": "phone"
         },
         {
-          "target": "address",
-          "readOnly": true
+          "readOnly": true,
+          "target": "address"
         }
       ],
-      "errorKey": "lead.rule.converted_lock"
+      "errorKey": "lead.rule.converted_lock",
+      "id": "converted_lock",
+      "trigger": "DISPLAY"
     },
     {
-      "id": "keyman_name",
-      "trigger": "DISPLAY",
       "condition": {
-        "op": "not",
-        "arg": {
-          "op": "isEmpty",
-          "field": "keyman_mobile"
-        }
+        "args": [
+          {
+            "field": "status",
+            "op": "in",
+            "value": [
+              "KEYMAN_MEETING",
+              "CONVERTED"
+            ]
+          },
+          {
+            "arg": {
+              "field": "keyman_mobile",
+              "op": "isEmpty"
+            },
+            "op": "not"
+          }
+        ],
+        "op": "any"
       },
       "effects": [
         {
-          "target": "keyman_surname",
-          "required": true
+          "required": true,
+          "target": "keyman_surname"
         }
       ],
-      "errorKey": "lead.rule.keyman_name"
+      "errorKey": "lead.rule.keyman_name",
+      "id": "keyman_name",
+      "trigger": "DISPLAY"
     }
   ]
 }

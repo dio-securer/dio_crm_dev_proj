@@ -8,7 +8,7 @@ import { checkValue } from './values';
 import { RecordError, RecordValue } from './types';
 
 export type ActionInputs = Record<string, RecordValue>;
-export interface ActionError { code: 'UNKNOWN_INPUT' | 'REQUIRED' | 'TYPE' | 'TOO_LONG' | 'NOT_OBJECT'; input?: string }
+export interface ActionError { code: 'UNKNOWN_INPUT' | 'REQUIRED' | 'TYPE' | 'TOO_LONG' | 'BAD_ENUM' | 'NOT_OBJECT'; input?: string }
 
 /** The action with steps, or undefined (an admin action without steps is not an engine action). */
 export function engineAction(model: RuntimeModel, objectKey: string, actionKey: string): EngineAction | undefined {
@@ -44,7 +44,8 @@ const ID = /^[1-9][0-9]{0,17}$/;
 const isPlain = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
 
 /** The user's inputs: known keys only, reference inputs as record ids, text within its length. Every error is reported. */
-export function checkActionInputs(action: EngineAction, body: unknown): { ok: true; inputs: ActionInputs } | { ok: false; errors: ActionError[] } {
+/** `codes` (F10-6): the active codes of a code group, for `enum` inputs; without it an enum input is refused. */
+export function checkActionInputs(action: EngineAction, body: unknown, codes?: (group: string) => readonly string[]): { ok: true; inputs: ActionInputs } | { ok: false; errors: ActionError[] } {
   if (body !== undefined && body !== null && !isPlain(body)) return { ok: false, errors: [{ code: 'NOT_OBJECT' }] };
   const given = (body ?? {}) as Record<string, unknown>, errors: ActionError[] = [], inputs: ActionInputs = {};
   const defs = action.inputs ?? [];
@@ -57,6 +58,7 @@ export function checkActionInputs(action: EngineAction, body: unknown): { ok: tr
     const text = String(raw).trim();
     if (d.type === 'reference' && !ID.test(text)) { errors.push({ code: 'TYPE', input: d.key }); continue; }
     if (d.type === 'text' && text.length > (d.maxLength ?? 4000)) { errors.push({ code: 'TOO_LONG', input: d.key }); continue; }
+    if (d.type === 'enum' && !(codes && d.codeGroup && codes(d.codeGroup).includes(text))) { errors.push({ code: 'BAD_ENUM', input: d.key }); continue; }
     inputs[d.key] = text;
   }
   return errors.length ? { ok: false, errors } : { ok: true, inputs };

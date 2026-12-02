@@ -7,6 +7,7 @@ import { checkValue } from '../records/values';
 import { activeWorkflow, STATE_FIELD } from '../records/workflow';
 import { ruleEffects, rulesOf } from '../rules/effects';
 import type { MigrationMap, MigrationNoteCode } from './map';
+import { resolveCodes } from './codes';
 
 export type ImportErrorCode = 'UNKNOWN_CODE' | 'TOO_LONG' | 'REQUIRED' | 'BAD_VALUE' | 'UNKNOWN_FIELD';
 export interface ImportError { code: ImportErrorCode; field: string }
@@ -24,14 +25,17 @@ function bitOf(raw: unknown): unknown {
   return raw;
 }
 
-/** Old row -> engine values (not yet checked). `owners` maps an old user number to the user's public id. */
-export function mapRow(map: MigrationMap, row: OldRow, owners: (oldUserId: string) => string | undefined): { values: Record<string, unknown>; notes: MigrationNoteCode[] } {
+/**
+ * Old row -> engine values (not yet checked). `owners` maps an old user number to the user's public id. With `model`, old
+ * text in `code` columns becomes codes (codes.ts); without it, it is left as text (and the import check refuses it).
+ */
+export function mapRow(map: MigrationMap, row: OldRow, owners: (oldUserId: string) => string | undefined, model?: RuntimeModel): { values: Record<string, unknown>; notes: MigrationNoteCode[] } {
   const values: Record<string, unknown> = {}, notes: MigrationNoteCode[] = [];
   for (const c of map.columns) {
     const raw = row[c.source];
     if (blank(raw)) { values[c.field] = null; continue; }
     switch (c.convert) {
-      case 'text': values[c.field] = typeof raw === 'string' ? raw.trim() : typeof raw === 'number' ? String(raw) : raw; break;
+      case 'text': case 'code': values[c.field] = typeof raw === 'string' ? raw.trim() : typeof raw === 'number' ? String(raw) : raw; break;
       case 'bit': values[c.field] = bitOf(raw); break;
       case 'date': values[c.field] = dateOf(raw); break;
       case 'owner': {
@@ -42,6 +46,7 @@ export function mapRow(map: MigrationMap, row: OldRow, owners: (oldUserId: strin
       }
     }
   }
+  if (model) notes.push(...resolveCodes(model, map, values));
   if (map.linkState) {
     const stateColumn = map.columns.find(c => c.field === STATE_FIELD)?.source;
     if (stateColumn && row[stateColumn] === map.linkState.value) notes.push(map.linkState.note);

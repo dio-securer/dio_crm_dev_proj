@@ -5,7 +5,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { AdminVersions, FieldAdmin } from '@dio-crm/engine';
-import { caller, engineFixture, readMetadata } from '../../../test/support/engine-fixture';
+import { caller, editJson, engineFixture, readMetadata } from '../../../test/support/engine-fixture';
 
 const chart = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../../metadata/security/org/virtual_domestic_sales.json'), 'utf8'));
 const ADMIN = { userId: 'f8-check', permissions: ['config.edit', 'config.publish.scope'] };
@@ -14,7 +14,9 @@ const ADD = { op: 'add', field: { key: 'f8_check_note', type: 'text', maxLength:
 
 describe('F8 flow on company -1 (synthetic twin of run-f8-check.mjs)', () => {
   it('adds a field and its column, writes and reads it, hides it, rolls back, adds it again on a new column', async () => {
-    const { api, versions } = await engineFixture(readMetadata({ security: true }), { approved: async () => chart });
+    // The settings as F8 had them: inflow_source shown (F10-6 hides it, decided 2026-12-02).
+    const f8 = editJson(readMetadata({ security: true }), 'metadata/objects/lead/fields.json', d => { delete d.fields.find((f: any) => f.key === 'inflow_source').deprecated; });
+    const { api, versions } = await engineFixture(f8, { approved: async () => chart });
     const fields = new FieldAdmin(versions), admin = new AdminVersions(versions);
     const rep = caller('v-sales-gangnam-1', -1, { roles: ['SALES_REP'] });
     const repo = (await versions.published())!.id;

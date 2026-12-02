@@ -1,0 +1,23 @@
+{
+  "key": "lead_keyman_type",
+  "values": [
+    {
+      "active": true,
+      "code": "DOCTOR",
+      "labelKey": "lead.keyman_type.DOCTOR",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "MANAGER",
+      "labelKey": "lead.keyman_type.MANAGER",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "STAFF",
+      "labelKey": "lead.keyman_type.STAFF",
+      "order": 2
+    }
+  ]
+}
