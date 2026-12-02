@@ -9,7 +9,7 @@ import { trimAccessValues } from './access-values';
 import { assertNotPending } from './engine-approval-request';
 import type { Caller, EngineRecords } from './engine-records';
 import { EngineApiError } from './engine-records';
-import { confirmUsers } from './engine-users';
+import { confirmUsers } from './engine-user-check';
 import { duplicatesOf } from './engine-duplicates';
 import type { Duplicate } from './engine-duplicates';
 

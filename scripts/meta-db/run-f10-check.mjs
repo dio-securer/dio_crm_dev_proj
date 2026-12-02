@@ -24,7 +24,7 @@ async function main() {
   try {
     const { api, people, who } = await openCheck(step, secrets, ctx, { actor: 'f10-real-db-check', note: 'F10 check: repository metadata' });
     const { CrmPeople } = dist('database/crm-people.js');
-    const { searchUsers } = dist('modules/engine-api/engine-users.js');
+    const { searchUsers } = dist('modules/engine-api/engine-user-check.js');
     const { changeOwners } = dist('modules/engine-api/engine-owner.js');
     const rep = who(people.rep, 'SALES_REP'), head = who(people.head, 'BRANCH_MANAGER');
     const errorsOf = async (work, status, code) => {
