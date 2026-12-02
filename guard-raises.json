@@ -1,5 +1,18 @@
 {
   "schemaVersion": 1,
   "note": "예외 선언. 기준선을 올리거나, legacy 목록에 파일을 넣거나, 테스트를 지우거나 줄이는 변경은 여기에 정확히 선언해야 보호 검사(--protect)를 통과한다. 선언은 PR 요약 맨 위에 나오고 사람이 확인한다. 병합된 뒤에는 지운다. 쓰는 법: docs/framework/ci-gates.md",
-  "raises": []
+  "raises": [
+    {
+      "rule": "P6",
+      "file": "metadata/security/profiles.json",
+      "from": null,
+      "to": {
+        "kind": "grant-widened",
+        "role": "SALES_REP",
+        "gained": "account:delete, activity:delete, contact:delete, lead:delete, opportunity:delete"
+      },
+      "reason": "주인이 2026-12-02 스레드에서 영업 사원도 자기 레코드를 지우게 하라고 승인함(세일즈포스 현행과 같음). 행 권한 안의 자기 레코드만 지움.",
+      "changeId": "REQ-4"
+    }
+  ]
 }
