@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // F9 real-database check (owner's PC): moving old leads into the engine lead on the synthetic company -1. It puts a few old
-// leads into dbo.crm_lead of company -1 (a normal one owned by a salesperson of the approved chart, a converted one whose
-// owner is unknown, one with an unknown state, a deleted one, one without a hospital name), then: a dry run writes nothing;
+// leads into dbo.crm_lead of company -1 (a normal one owned by a salesperson of the approved chart, a converted one without
+// an owner, one with an unknown state, a deleted one, one without a hospital name), then: a dry run writes nothing;
 // a run creates two engine records with their links; the salesperson reads theirs through the engine API with the moved
 // values; a second run finds both the same; a changed old row updates only that field (one change row); a record changed
 // in the engine is a conflict and keeps its engine value; the old rows are only read. Deletes, at the end, everything it
@@ -67,7 +67,7 @@ async function main() {
         return String(r.public_id).toUpperCase();
       };
       const mine = await put('KEYMAN_MEETING', `F9 check ${started} A`, people.rep);
-      await put('CONVERTED', `F9 check ${started} B`, '00000000-0000-0000-0000-000000000000');
+      await put('CONVERTED', `F9 check ${started} B`, null);
       await put('LOST', `F9 check ${started} C`, people.rep);
       await put('NEW', `F9 check ${started} D`, people.rep, 1);
       await put('NEW', ' ', people.rep);
@@ -77,7 +77,8 @@ async function main() {
       const r = await run(false);
       same(counts(r), { NEW: 2, DELETED: 1, REFUSED: 2 }, 'counts');
       same(r.refusals, { 'UNKNOWN_CODE status': 1, 'REQUIRED hospital_name': 1 }, 'refusals');
-      same(r.notes, { OWNER_UNKNOWN: 1, CONVERTED_LINK_DROPPED: 1 }, 'notes');
+      // B has no owner at all (NULL), which is not an unknown owner: only its converted note.
+      same(r.notes, { CONVERTED_LINK_DROPPED: 1 }, 'notes');
       same((await q("SELECT COUNT(*) AS n FROM dbo.[crm_obj_lead] WHERE [company_id] = @company AND [created_by] LIKE N'migration:%'")).recordset[0].n, 0, 'records');
     });
     const moved = await step('run: two engine records with links; the salesperson reads theirs with the moved values', async () => {
