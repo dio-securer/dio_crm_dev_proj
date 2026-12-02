@@ -12,7 +12,7 @@ export const COMPANY = -1;
 export const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const backendRequire = createRequire(path.join(repo, 'backend/package.json'));
 export const dist = rel => backendRequire(path.join(repo, 'backend/dist/src', rel));
-const contracts = createRequire(path.join(repo, 'packages/contracts/package.json'))(path.join(repo, 'packages/contracts/dist/metadata/index.js'));
+export const contracts = createRequire(path.join(repo, 'packages/contracts/package.json'))(path.join(repo, 'packages/contracts/dist/metadata/index.js'));
 export const must = (ok, text) => { if (!ok) throw new Error(text); };
 export const same = (a, b, what) => must(JSON.stringify(a) === JSON.stringify(b), `${what}: ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`);
 export const expectCode = async (work, status, code) => {

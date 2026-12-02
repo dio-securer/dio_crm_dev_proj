@@ -40,7 +40,8 @@ async function main() {
     const events = async (c, ids) => (await heard(c, ids)).map(n => n.eventKey);
     const statusBy = async id => (await api.history(rep, 'lead', id)).changes.filter(c => c.field === 'status').map(c => [c.to, key(c.by)]);
     const ask = async (actor, id, action, reason) => {
-      const r = await api.action(actor, 'lead', id, action, { reason });
+      // F10: the exclusion reason is a choice; the text goes to the detail.
+      const r = await api.action(actor, 'lead', id, action, action === 'exclude' ? { reason: 'OTHER', detail: reason } : { reason });
       must(r.approval?.status === 'PENDING', `no pending approval: ${JSON.stringify(r.approval ?? null)}`);
       return r;
     };
@@ -59,7 +60,7 @@ async function main() {
     await step('the lead is locked: edit 409, another action 409, a second request 409', async () => {
       await expectCode(() => api.update(rep, 'lead', lead.id, { phone: '010' }), 409, 'APPROVAL_PENDING');
       await expectCode(() => api.action(rep, 'lead', lead.id, 'to_first_visit', {}), 409, 'APPROVAL_PENDING');
-      await expectCode(() => api.action(rep, 'lead', lead.id, 'exclude', { reason: 'again' }), 409, 'APPROVAL_PENDING');
+      await expectCode(() => api.action(rep, 'lead', lead.id, 'exclude', { reason: 'OTHER', detail: 'again' }), 409, 'APPROVAL_PENDING');
       const a = await api.available(rep, 'lead', lead.id);
       same([a.actions, a.pending?.requestId, a.pending?.isRequester, a.pending?.isApprover], [[], first.requestId, true, false], 'available while locked');
     });
@@ -97,7 +98,7 @@ async function main() {
     await step('asked again, the branch head approves: CONTACT_EXCLUDED, history by the salesperson, salesperson notified', async () => {
       const r = await ask(rep, lead.id, 'exclude', 'F5 check exclude');
       const d = await decideApproval(api, head, r.approval.requestId, 'approve', { comment: 'F5 check ok' });
-      same([d.request.status, d.record?.values.status, d.record?.values.exclusion_reason], ['APPROVED', 'CONTACT_EXCLUDED', 'F5 check exclude'], 'approval');
+      same([d.request.status, d.record?.values.status, d.record?.values.exclusion_reason, d.record?.values.exclusion_detail], ['APPROVED', 'CONTACT_EXCLUDED', 'OTHER', 'F5 check exclude'], 'approval');
       same(await statusBy(lead.id), [['NEW', key(people.rep)], ['CONTACT_EXCLUDED', key(people.rep)]], 'status history');
       same(await events(rep, [lead.id]), ['APPROVAL_REJECTED', 'APPROVAL_APPROVED'], 'salesperson notifications');
       same((await api.available(rep, 'lead', lead.id)).pending, null, 'pending');

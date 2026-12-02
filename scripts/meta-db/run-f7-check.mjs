@@ -54,7 +54,7 @@ async function main() {
       for (const s of ['account', 'contact', 'opportunity']) if (r.created[s]) created.push([s, r.created[s]]);
       same(r.values.status, 'CONVERTED', 'status');
       await expectCode(() => api.update(rep, 'lead', lead.id, { phone: '02-0000-0000' }), 400, 'RULE_REFUSED');
-      same((await api.update(rep, 'lead', lead.id, { sido: 'F7' })).values.sido, 'F7', 'sido');
+      same((await api.update(rep, 'lead', lead.id, { sido: '11' })).values.sido, '11', 'sido'); // F10: sido is a choice
     });
     const model = await step('the rule editor reads the lead rules (admin); a non-admin is refused', async () => {
       const m = await rules.read('lead', ADMIN, 'ko-KR');

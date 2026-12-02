@@ -74,10 +74,10 @@ async function main() {
     });
     await step('exclude with a blank reason is refused (400)', () => expectCode(() => api.action(rep, 'lead', other.id, 'exclude', { reason: '   ' }), 400, 'INVALID_ACTION_INPUT'));
     await step('exclude with a reason, approved by the branch head: NEW -> CONTACT_EXCLUDED', async () => {
-      const r = await api.action(rep, 'lead', other.id, 'exclude', { reason: 'F4 check exclude' });
+      const r = await api.action(rep, 'lead', other.id, 'exclude', { reason: 'OTHER', detail: 'F4 check exclude' });
       same([r.approval?.status, key(r.approval?.approver ?? ''), r.values.status], ['PENDING', key(people.head), 'NEW'], 'request');
       const d = await decideApproval(api, head, r.approval.requestId, 'approve', {});
-      same([d.record?.values.status, d.record?.values.exclusion_reason], ['CONTACT_EXCLUDED', 'F4 check exclude'], 'status and reason');
+      same([d.record?.values.status, d.record?.values.exclusion_reason, d.record?.values.exclusion_detail], ['CONTACT_EXCLUDED', 'OTHER', 'F4 check exclude'], 'status and reason');
     });
     await step('history: every status change with who made it', async () => {
       const status = (await api.history(rep, 'lead', lead.id)).changes.filter(c => c.field === 'status');
