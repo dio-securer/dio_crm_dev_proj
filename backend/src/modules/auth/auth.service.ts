@@ -108,13 +108,14 @@ export class AuthService {
       WHERE ur.user_id=@userId AND p.is_active=1
     `, { userId: row.user_id });
 
+    // bigint columns come back from the SQL Server driver as strings; the token carries numbers.
     return {
-      sub: row.user_id,
+      sub: Number(row.user_id),
       publicId: row.public_id,
       loginId: row.login_id,
       name: row.user_name,
-      companyId: row.company_id,
-      organizationId: row.organization_id ?? undefined,
+      companyId: Number(row.company_id),
+      organizationId: row.organization_id == null ? undefined : Number(row.organization_id),
       roles: roleResult.recordset.map(x => x.role_code),
       permissions: permissionResult.recordset.map(x => x.permission_code),
       scope: roleResult.recordset[0]?.data_scope ?? 'SELF'
