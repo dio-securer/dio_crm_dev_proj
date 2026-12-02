@@ -1,7 +1,7 @@
 // Cross-reference checks inside one object bundle: data fields, screens, list views, actions, rules, workflow.
 import { checkActionSteps } from './check-action';
 import { Context, at, checkCondition, checkFeatureAndPermission, checkLabel, checkUnique, fieldIndex, useField } from './context';
-import { ActionValueSource, DECIMAL_DEFAULT, EngineAction, ObjectBundle, TEXT_TYPES } from './schemas';
+import { ActionValueSource, DECIMAL_DEFAULT, EngineAction, ObjectBundle, RANGE_TYPES, TEXT_TYPES } from './schemas';
 import { checkAccess } from './check-access';
 import { KIND_LABELS } from './messages';
 
@@ -30,6 +30,10 @@ function checkDataFields(ctx: Context, ob: ObjectBundle, base: string) {
     option('scale', f.type === 'decimal');
     option('enumCodeGroup', f.type === 'enum');
     option('referenceObject', f.type === 'reference');
+    option('format', TEXT_TYPES.includes(f.type));
+    option('min', RANGE_TYPES.includes(f.type));
+    option('max', RANGE_TYPES.includes(f.type));
+    if (f.min !== undefined && f.max !== undefined && f.min > f.max) ctx.add('R10_RANGE_ORDER', `${p}/min`, { field: f.key, min: f.min, max: f.max });
     if (f.type === 'decimal') {
       // A missing precision or scale takes its default, so precision 3 alone is DECIMAL(3,4): no database can make that column.
       const precision = f.precision ?? DECIMAL_DEFAULT.precision, scale = f.scale ?? DECIMAL_DEFAULT.scale;

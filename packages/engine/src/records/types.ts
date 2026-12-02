@@ -5,6 +5,8 @@ export type WriteMode = 'create' | 'update';
 export type RecordErrorCode =
   | 'NOT_OBJECT' | 'EMPTY' | 'UNKNOWN_FIELD' | 'DUPLICATE_FIELD' | 'SYSTEM_FIELD' | 'READ_ONLY_FIELD'
   | 'NOT_PERMITTED' | 'REQUIRED' | 'TYPE' | 'TOO_LONG' | 'OUT_OF_RANGE' | 'BAD_ENUM'
+  /** A text that does not match the field's input format (F10-1). */
+  | 'BAD_FORMAT'
   /** A reference value that points at no record the actor can see (F3-6). */
   | 'NOT_FOUND'
   /** The state field of an active workflow, written directly instead of through a transition's action (F4-2). */

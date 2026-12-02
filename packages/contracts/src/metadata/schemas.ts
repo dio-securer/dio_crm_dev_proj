@@ -28,6 +28,11 @@ export const REQUIRED_LOCALES = (P.TERM.shape.translations.element.shape.locale 
 export const SCOPES = configDocumentBaseSchema.shape.scope.options;
 
 const lowerSnake = z.string().max(100).regex(/^[a-z][a-z0-9_]*$/);
+/** F10-1: input formats a text field can demand (checked on save by the engine, shown by the screen). */
+export const FIELD_FORMATS = ['email', 'phone', 'url', 'bizno', 'zip', 'user'] as const;
+export type FieldFormat = typeof FIELD_FORMATS[number];
+/** F10-1: field types that take a min / max range. */
+export const RANGE_TYPES: readonly string[] = ['integer', 'decimal'];
 const key = z.string().min(1).max(100);
 export const deprecationSchema = z.object({ since: z.string().min(1).max(40), replacedBy: key.optional() }).strict();
 
@@ -42,6 +47,9 @@ export const fieldDefSchema = z.object({
   scale: z.number().int().min(0).max(18).optional(),
   enumCodeGroup: key.optional(),
   referenceObject: lowerSnake.optional(),
+  format: z.enum(FIELD_FORMATS).optional(),
+  min: z.number().finite().optional(),
+  max: z.number().finite().optional(),
   deprecated: deprecationSchema.optional(),
   aliases: z.array(lowerSnake).default([]),
 }).strict();

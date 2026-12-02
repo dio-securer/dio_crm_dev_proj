@@ -6,7 +6,7 @@ import { REQUIRED_LOCALES, canonicalJson, namespaceOf } from '@dio-crm/contracts
 import type { FieldDef, MetadataBundle, MetadataFile } from '@dio-crm/contracts/metadata';
 import { STATE_FIELD } from '../records/workflow';
 import { fieldUses } from './field-uses';
-import { FIELD_OPS, MAX_CHANGES, TEXT_MAX, isPlain, labelsOf, lengthOf, newFieldOf, optionsOf } from './field-edit-input';
+import { FIELD_OPS, MAX_CHANGES, TEXT_MAX, checkOf, isPlain, labelsOf, lengthOf, newFieldOf, optionsOf } from './field-edit-input';
 import type { FieldRefusal, FieldRefusalReason, Labels, OptionInput } from './field-edit-input';
 
 export interface FieldEditResult { files: MetadataFile[]; refusals: FieldRefusal[]; notes: FieldRefusal[] }
@@ -104,7 +104,8 @@ export function applyFieldChanges(files: readonly MetadataFile[], bundle: Metada
       const file = set.get(target) ?? { fields: [] };
       file.fields.push({ aliases: [], key: field.key, labelKey, required: field.required === true, system: false, type: field.type,
         ...(field.maxLength !== undefined ? { maxLength: field.maxLength } : {}), ...(field.precision !== undefined ? { precision: field.precision } : {}),
-        ...(field.scale !== undefined ? { scale: field.scale } : {}), ...(field.type === 'enum' ? { enumCodeGroup: group } : {}) });
+        ...(field.scale !== undefined ? { scale: field.scale } : {}), ...(field.type === 'enum' ? { enumCodeGroup: group } : {}),
+        ...(field.format ? { format: field.format } : {}), ...(field.min !== undefined ? { min: field.min } : {}), ...(field.max !== undefined ? { max: field.max } : {}) });
       set.set(target, file);
       set.term(labelKey, labels);
       if (options) writeOptions(group, field.key, options);
@@ -158,6 +159,16 @@ export function applyFieldChanges(files: readonly MetadataFile[], bundle: Metada
       if (blocking.length) { blocking.forEach(site => refuse(path, 'IN_USE', site)); return; }
       def.deprecated = { since: today };
       return fromLayout(key);
+    }
+    if (c.op === 'check') {
+      // F10-1: a format or range checks new saves only; values already stored stay as they are.
+      const check = checkOf(now.type, c, path, refuse, { min: now.min, max: now.max });
+      if (!check) return;
+      for (const name of ['format', 'min', 'max'] as const) {
+        if (check[name] === undefined) continue;
+        if (check[name] === null) delete def[name]; else def[name] = check[name];
+      }
+      return;
     }
     if (!now.deprecated) return refuse(path, 'NOT_HIDDEN', key);
     delete def.deprecated;

@@ -52,6 +52,16 @@ describe('field editor draft (F8-3)', () => {
     ]);
   });
 
+  it('F10-1: format and range become one check change; a blank clears, min above max is a hint', () => {
+    const m: FieldEditorModel = { ...model, fields: [...model.fields, { key: 'chairs', type: 'integer', label: 'Chairs', labels: L('c', 'Chairs'), required: false, system: false, hidden: false, uses: [], min: 0, max: 50 }] };
+    const d = draftsOf(m);
+    d.note = { ...d.note, format: 'email' };
+    d.chairs = { ...d.chairs, min: '', max: '80' };
+    expect(changesOf(m, d, [])).toEqual([{ op: 'check', key: 'note', format: 'email' }, { op: 'check', key: 'chairs', min: null, max: 80 }]);
+    d.chairs = { ...d.chairs, min: '90' };
+    expect(problemsOf(m, d, [])).toEqual([{ key: 'chairs', problem: 'range' }]);
+  });
+
   it('cannot hide system, required or used fields', () => {
     expect(model.fields.map(hideBlock)).toEqual(['required', undefined, undefined, 'used', undefined, 'system']);
   });

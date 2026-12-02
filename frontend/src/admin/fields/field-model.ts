@@ -8,27 +8,34 @@ export const EDITABLE_TYPES = ['text', 'integer', 'decimal', 'date', 'datetime',
 export const FIELD_KEY = /^[a-z][a-z0-9_]{0,59}$/;
 export const OPTION_CODE = /^[A-Z][A-Z0-9_]{0,49}$/;
 export const TEXT_MAX = 4000;
+/** F10-1: input formats of text fields; numbers take a range. */
+export const FORMATS = ['email', 'phone', 'url', 'bizno', 'zip', 'user'] as const;
+export const RANGE_TYPES = ['integer', 'decimal'];
 
 export interface Option { code: string; labels: Labels; active: boolean }
 export interface ModelField {
   key: string; type: string; label: string; labels: Labels; required: boolean; system: boolean; hidden: boolean;
   maxLength?: number; precision?: number; scale?: number; options?: Option[]; uses: string[]; workflowState?: boolean;
+  format?: string; min?: number; max?: number;
 }
 export interface FieldEditorModel {
   object: string; label: string; locales: Locale[]; fields: ModelField[];
   screens: { key: string; sections: { id: string; label: string }[] }[]; publishedVersionId: number; canPublish: boolean;
 }
-export interface FieldDraft { labels: Labels; required: boolean; maxLength: string; options?: Option[]; hidden: boolean }
+export interface FieldDraft { labels: Labels; required: boolean; maxLength: string; options?: Option[]; hidden: boolean; format: string; min: string; max: string }
 export interface NewFieldDraft { key: string; type: string; required: boolean; labels: Labels; maxLength: string; options: Option[]; place: { screen: string; section: string }[] }
 export type FieldChange = Record<string, unknown> & { op: string };
-export type Problem = 'key' | 'keyTaken' | 'label' | 'options' | 'optionCode' | 'length' | 'place';
+export type Problem = 'key' | 'keyTaken' | 'label' | 'options' | 'optionCode' | 'length' | 'place' | 'range';
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const lengthText = (n: number | undefined) => (n === undefined ? '' : String(n));
+const numberOut = (s: string) => (s.trim() === '' ? null : Number(s));
+const badNumber = (s: string) => s.trim() !== '' && !Number.isFinite(Number(s));
 
 export function draftsOf(model: FieldEditorModel): Record<string, FieldDraft> {
   return Object.fromEntries(model.fields.map(f => [f.key, {
     labels: { ...f.labels }, required: f.required, maxLength: lengthText(f.maxLength), hidden: f.hidden,
+    format: f.format ?? '', min: lengthText(f.min), max: lengthText(f.max),
     ...(f.options ? { options: f.options.map(o => ({ ...o, labels: { ...o.labels } })) } : {}),
   }]));
 }
@@ -62,6 +69,11 @@ export function changesOf(model: FieldEditorModel, drafts: Record<string, FieldD
     if (f.required && !d.required) out.push({ op: 'optional', key: f.key });
     if (d.maxLength !== lengthText(f.maxLength)) out.push({ op: 'length', key: f.key, maxLength: lengthOut(d.maxLength) });
     if (d.options && f.options && !same(optionsOut(d.options), f.options)) out.push({ op: 'options', key: f.key, options: optionsOut(d.options) });
+    const check: Record<string, unknown> = {};
+    if (d.format !== (f.format ?? '')) check.format = d.format || null;
+    if (d.min !== lengthText(f.min)) check.min = numberOut(d.min);
+    if (d.max !== lengthText(f.max)) check.max = numberOut(d.max);
+    if (Object.keys(check).length) out.push({ op: 'check', key: f.key, ...check });
   }
   return out;
 }
@@ -94,6 +106,7 @@ export function problemsOf(model: FieldEditorModel, drafts: Record<string, Field
     if (LOCALES.some(l => !d.labels[l].trim())) list.push('label');
     if (f.type === 'text' && (badLength(d.maxLength, 1) || (d.maxLength.trim() !== '' && Number(d.maxLength) < (f.maxLength ?? TEXT_MAX)))) list.push('length');
     if (d.options && f.options && !same(d.options, f.options)) optionProblems(d.options, list);
+    if (badNumber(d.min) || badNumber(d.max) || (d.min.trim() && d.max.trim() && Number(d.min) > Number(d.max))) list.push('range');
     for (const p of [...new Set(list)]) out.push({ key: f.key, problem: p });
   }
   return out;

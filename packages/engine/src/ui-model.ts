@@ -2,7 +2,7 @@
 // already canonical, screens and views in display order. Pure. It carries settings only: no rows, no access rules.
 import { actionFeatureOn } from './records/actions';
 import { REQUIRED_LOCALES, isCreateScreen } from '@dio-crm/contracts/metadata';
-import type { FieldDef, ObjectBundle } from '@dio-crm/contracts/metadata';
+import type { FieldDef, FieldFormat, ObjectBundle } from '@dio-crm/contracts/metadata';
 import type { RuntimeModel } from './model';
 import { readOnlyFields } from './records/validate';
 
@@ -12,6 +12,8 @@ export interface UiField {
   /** The API refuses to write this field (a system field, or read-only on some screen). */
   readOnly: boolean; deprecated: boolean;
   maxLength?: number; precision?: number; scale?: number; options?: UiOption[]; referenceObject?: string;
+  /** F10-1: the input format of a text field and the range of a number field, checked again by the server. */
+  format?: FieldFormat; min?: number; max?: number;
 }
 export interface UiScreenField { key: string; sectionId: string; label: string; visible: boolean; required: boolean; readOnly: boolean; order: number }
 export interface UiScreen {
@@ -53,6 +55,9 @@ function uiField(model: RuntimeModel, f: FieldDef, text: (key: string) => string
   if (f.precision !== undefined) out.precision = f.precision;
   if (f.scale !== undefined) out.scale = f.scale;
   if (f.referenceObject !== undefined) out.referenceObject = f.referenceObject;
+  if (f.format !== undefined) out.format = f.format;
+  if (f.min !== undefined) out.min = f.min;
+  if (f.max !== undefined) out.max = f.max;
   if (f.type === 'enum' && f.enumCodeGroup) out.options = model.codeValues(f.enumCodeGroup).filter(c => c.active).map(c => ({ code: c.code, label: text(c.labelKey) }));
   return out;
 }

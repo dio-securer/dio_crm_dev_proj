@@ -18,6 +18,8 @@ export interface FieldEditorOption { code: string; labels: Record<string, string
 export interface FieldEditorField {
   key: string; type: string; label: string; labels: Record<string, string>; required: boolean; system: boolean; hidden: boolean;
   maxLength?: number; precision?: number; scale?: number; options?: FieldEditorOption[];
+  /** F10-1: the input format and range. */
+  format?: string; min?: number; max?: number;
   /** Places that keep the field from being hidden (metadata paths); empty when it can be hidden. */
   uses: string[];
   /** The choices are the workflow's states: changed in the workflow editor only. */
@@ -66,6 +68,7 @@ export class FieldAdmin {
       fields: ob.object.fields.map(f => ({
         key: f.key, type: f.type, label: text(f.labelKey), labels: both(f.labelKey), required: f.required, system: f.system, hidden: f.deprecated !== undefined,
         ...(f.maxLength !== undefined ? { maxLength: f.maxLength } : {}), ...(f.precision !== undefined ? { precision: f.precision } : {}), ...(f.scale !== undefined ? { scale: f.scale } : {}),
+        ...(f.format ? { format: f.format } : {}), ...(f.min !== undefined ? { min: f.min } : {}), ...(f.max !== undefined ? { max: f.max } : {}),
         ...(f.type === 'enum' && f.enumCodeGroup ? { options: model.codeValues(f.enumCodeGroup).map(c => ({ code: c.code, labels: both(c.labelKey), active: c.active })) } : {}),
         uses: uses.get(f.key) ?? [],
         ...(ob.workflow && f.key === 'status' ? { workflowState: true } : {}),

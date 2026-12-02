@@ -1,6 +1,7 @@
 // One value against one field type. Returns the normalised value or the error code; null is handled by the caller.
 import type { FieldDef } from '@dio-crm/contracts/metadata';
 import { CODE_MAX, DECIMAL_DEFAULT, RecordErrorCode, RecordValue, TEXT_DEFAULT_MAX } from './types';
+import { inRange, normalizeFormat } from './formats';
 
 type Checked = { value: RecordValue } | { error: RecordErrorCode };
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -30,8 +31,20 @@ function decimal(value: unknown, field: FieldDef): Checked {
   return Math.abs(value) >= 10 ** (precision - scale) ? { error: 'OUT_OF_RANGE' } : { value };
 }
 
-/** `activeCodes` are the active codes of the field's enum code group. */
+/** `activeCodes` are the active codes of the field's enum code group. F10-1: then the text format and the number range. */
 export function checkValue(field: FieldDef, value: unknown, activeCodes: readonly string[]): Checked {
+  const checked = checkType(field, value, activeCodes);
+  if ('error' in checked) return checked;
+  if (field.format && typeof checked.value === 'string') {
+    const normal = normalizeFormat(field.format, checked.value);
+    if (normal === undefined) return { error: 'BAD_FORMAT' };
+    return normal.length > (field.maxLength ?? TEXT_DEFAULT_MAX) ? { error: 'TOO_LONG' } : { value: normal };
+  }
+  if (typeof checked.value === 'number' && !inRange(field, checked.value)) return { error: 'OUT_OF_RANGE' };
+  return checked;
+}
+
+function checkType(field: FieldDef, value: unknown, activeCodes: readonly string[]): Checked {
   switch (field.type) {
     case 'text': return text(value, field.maxLength ?? TEXT_DEFAULT_MAX);
     case 'reference': return text(value, CODE_MAX);

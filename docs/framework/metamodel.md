@@ -95,6 +95,8 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 `maxLength` 는 `text` 에만, `precision`·`scale` 은 `decimal` 에만, `enumCodeGroup` 은 `enum` 에만(꼭 있어야 함), `referenceObject` 는 `reference` 에만(꼭 있어야 함) 쓴다.
 `decimal` 의 `scale` 은 `precision` 보다 클 수 없다. 적지 않으면 `precision` 18, `scale` 4 로 본다(`DECIMAL_DEFAULT`). 그래서 `precision: 3` 만 적으면 오류(R10_DECIMAL_SCALE)다.
 
+F10-1: 글자 필드에는 입력 형식 `format`(email, phone, url, bizno, zip, user)을, 정수·소수 필드에는 범위 `min`·`max` 를 둘 수 있다. 다른 형에 두면 R10_OPTION_NOT_ALLOWED, `min` 이 `max` 보다 크면 R10_RANGE_ORDER 다. 엔진은 저장할 때 이 형식과 범위를 검사한다(BAD_FORMAT, OUT_OF_RANGE).
+
 ## 검사 함수
 
 | 함수 | 하는 일 |
@@ -170,6 +172,7 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 | `R10_ENUM_NEEDS_GROUP` | error | `validateBundle` | 선택형 필드 "{field}" 에 코드 그룹이 없습니다. |
 | `R10_OPERATOR_TYPE` | error | `validateBundle` | 필드 "{field}"({type}) 은(는) 크기 비교("{op}")를 할 수 없습니다. |
 | `R10_OPTION_NOT_ALLOWED` | error | `validateBundle` | 필드 "{field}"({type}) 에는 "{option}" 을(를) 쓸 수 없습니다. |
+| `R10_RANGE_ORDER` | error | `validateBundle` | 필드 "{field}" 의 최솟값 {min} 이(가) 최댓값 {max} 보다 큽니다. |
 | `R10_REFERENCE_NEEDS_OBJECT` | error | `validateBundle` | 참조 필드 "{field}" 에 참조 대상 개체가 없습니다. |
 | `R10_REQUIRED_HIDDEN` | error | `validateBundle` | 필수 필드 "{field}" 이(가) 하나뿐인 입력 화면 "{screen}" 에 보이지 않습니다. |
 | `R11_ACCESS_FIELD_TYPE` | error | `validateBundle` | 행 권한 규칙의 필드 "{field}"({type}) 에는 사용자·조직 ID 를 담을 수 없습니다. 글자(text)나 참조(reference) 필드를 쓰세요. |

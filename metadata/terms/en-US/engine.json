@@ -52,6 +52,7 @@
   "engine.error.BAD_BOX": "Unknown approval box.",
   "engine.error.BAD_COUNT_FIELD": "This field cannot be counted.",
   "engine.error.BAD_ENUM": "Choose one of the listed values.",
+  "engine.error.BAD_FORMAT": "The value is not in the expected format.",
   "engine.error.BAD_SEARCH": "Enter 1 to 100 characters to search.",
   "engine.error.BAD_STATUS": "Unknown approval status.",
   "engine.error.BAD_UNREAD": "Use true or false for unread.",

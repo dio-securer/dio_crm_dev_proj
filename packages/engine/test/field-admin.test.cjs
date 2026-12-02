@@ -140,3 +140,24 @@ test('stage: STALE_BASE after another publish; the comparison with the published
   await rejects(s.admin.stage('lead', { changes: [{ op: 'hide', key: 'keyman_major' }], baseVersionId: s.v1 }, ADMIN), 'STALE_BASE');
   await rejects(s.admin.stage('lead', { changes: [SOURCE], baseVersionId: (await s.versions.published()).id }, { userId: 'x', permissions: [] }), 'FORBIDDEN');
 });
+
+test('check (F10-1): a format on text, a range on numbers, null clears; a new field can carry them; the rest is refused', async () => {
+  const s = await setup();
+  const base = (await s.versions.published()).id;
+  const got = await reasons(s.admin.stage('lead', { baseVersionId: base, changes: [
+    { op: 'check', key: 'open_date', format: 'email' }, { op: 'check', key: 'phone', format: 'fax' }, { op: 'check', key: 'sido', min: 1 },
+    { op: 'add', field: { key: 'chairs', type: 'integer', min: 9, max: 1 }, labels: L('k', 'e') },
+  ] }, ADMIN));
+  assert.deepEqual(got, ['FORMAT changes[#0]/format', 'FORMAT changes[#1]/format', 'RANGE changes[#2]/min', 'RANGE changes[#3]/field/min']);
+  await stagePublish(s, [{ op: 'check', key: 'phone', format: 'phone' }, { op: 'add', field: { key: 'chairs', type: 'integer', min: 0, max: 99 }, labels: L('k', 'Chairs') }]);
+  let model = await modelOf(s.versions);
+  assert.equal(model.field('lead', 'phone').format, 'phone');
+  assert.deepEqual([model.field('lead', 'chairs').min, model.field('lead', 'chairs').max], [0, 99]);
+  assert.deepEqual(validateWrite(model, 'lead', { hospital_name: 'H', status: 'NEW', phone: 'abc', chairs: 100 }, 'create').errors.map(e => e.code).sort(), ['BAD_FORMAT', 'OUT_OF_RANGE']);
+  // A max below the stored min is refused; null clears.
+  assert.deepEqual(await reasons(s.admin.stage('lead', { baseVersionId: (await s.versions.published()).id, changes: [{ op: 'check', key: 'chairs', max: -1 }] }, ADMIN)), ['RANGE changes[#0]/min']);
+  await stagePublish(s, [{ op: 'check', key: 'phone', format: null }, { op: 'check', key: 'chairs', min: null, max: null }]);
+  model = await modelOf(s.versions);
+  assert.equal(model.field('lead', 'phone').format, undefined);
+  assert.equal(model.field('lead', 'chairs').max, undefined);
+});
