@@ -3,7 +3,8 @@
 // fields shown with each workflow state (stateDetails, F10-4).
 import { Context, at, checkLabel, fieldIndex, useField } from './context';
 import { DETAILS } from './messages';
-import type { FieldDef, ObjectBundle } from './schemas';
+import type { FieldDef, Formula, ObjectBundle } from './schemas';
+import { FORMULA_TYPES } from './schemas';
 
 type Groups = NonNullable<Context['bundle']['codes']>['groups'];
 
@@ -67,4 +68,38 @@ export function checkStateDetails(ctx: Context, ob: ObjectBundle, base: string) 
 export function checkObjectLinks(ctx: Context, ob: ObjectBundle, base: string) {
   checkDuplicateKeys(ctx, ob, base);
   checkStateDetails(ctx, ob, base);
+  checkFormulas(ctx, ob, base);
+}
+
+/** The fields a formula reads, in order of appearance. */
+export function formulaFields(f: Formula, out: string[] = []): string[] {
+  if ('field' in f) out.push(f.field);
+  else if ('args' in f) f.args.forEach(a => formulaFields(a, out));
+  else if ('arg' in f) formulaFields(f.arg, out);
+  return out;
+}
+
+/** REQ-6: a formula sits on a number field, reads live number fields of the same object, and no chain of formulas loops. */
+export function checkFormulas(ctx: Context, ob: ObjectBundle, base: string) {
+  const byKey = new Map(ob.object.fields.map(f => [f.key, f]));
+  const bad = (f: FieldDef, i: number, detail: string) => ctx.add('C11_FORMULA', `${base}/object/fields${at(f.key, i)}/formula`, { name: f.key, detail });
+  ob.object.fields.forEach((f, i) => {
+    if (!f.formula) return;
+    if (!FORMULA_TYPES.includes(f.type)) return bad(f, i, DETAILS.formulaType);
+    if (f.required) return bad(f, i, DETAILS.formulaRequired);
+    for (const name of formulaFields(f.formula)) {
+      const used = byKey.get(name);
+      if (!used || used.deprecated || !FORMULA_TYPES.includes(used.type)) return bad(f, i, DETAILS.formulaField);
+    }
+    // Follow formulas through the fields they read: reaching this field again is a loop.
+    const seen = new Set<string>(), todo = formulaFields(f.formula);
+    while (todo.length) {
+      const name = todo.pop()!;
+      if (name === f.key) return bad(f, i, DETAILS.formulaLoop);
+      if (seen.has(name)) continue;
+      seen.add(name);
+      const next = byKey.get(name)?.formula;
+      if (next) todo.push(...formulaFields(next));
+    }
+  });
 }
