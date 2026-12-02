@@ -4,7 +4,7 @@ import { Context, at, checkCondition, checkFeatureAndPermission, checkLabel, che
 import { ActionValueSource, DECIMAL_DEFAULT, EngineAction, ObjectBundle, RANGE_TYPES, TEXT_TYPES } from './schemas';
 import { checkAccess } from './check-access';
 import { KIND_LABELS } from './messages';
-import { checkDependsOn, checkDuplicateKeys } from './check-links';
+import { checkDependsOn, checkObjectLinks } from './check-links';
 
 /** A create screen is one whose screenKey is `create` or starts with `create_` / `create-`. */
 export const isCreateScreen = (screenKey: string) => /^create($|[_-])/.test(screenKey);
@@ -234,5 +234,5 @@ export function checkObject(ctx: Context, ob: ObjectBundle, index: number): void
   checkRulesWorkflow(ctx, ob, base);
   checkCreateSteps(ctx, ob, base);
   checkAccess(ctx, ob, base);
-  checkDuplicateKeys(ctx, ob, base);
+  checkObjectLinks(ctx, ob, base);
 }

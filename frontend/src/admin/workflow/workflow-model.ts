@@ -2,7 +2,9 @@
 // The server checks the map with the load checks (F4-1) before it stages it; nothing here decides what is valid.
 export type Condition = Record<string, unknown>;
 export interface Transition { from: string; to: string; actionKey: string; guard: Condition }
-export interface Workflow { enabled: boolean; entity: string; startState: string; states: string[]; transitions: Transition[] }
+/** F10-4: the fields shown under the stage bar while a record is in `state`, and a guide text (a term key). */
+export interface StateDetail { state: string; keyFields: string[]; guideKey?: string }
+export interface Workflow { enabled: boolean; entity: string; startState: string; states: string[]; transitions: Transition[]; stateDetails?: StateDetail[] }
 export interface Choice { code?: string; key?: string; label: string }
 export interface EditorModel {
   object: string;
@@ -41,7 +43,32 @@ export function removeTransition(w: Workflow, index: number): Workflow {
 /** States in or out of the map; the states always keep the order of the code group. */
 export function toggleState(w: Workflow, codes: readonly string[], code: string): Workflow {
   const has = w.states.includes(code);
-  return { ...w, states: codes.filter(c => (c === code ? !has : w.states.includes(c))) };
+  const next = { ...w, states: codes.filter(c => (c === code ? !has : w.states.includes(c))) };
+  return has && w.stateDetails ? withDetails(next, w.stateDetails.filter(d => d.state !== code)) : next;
+}
+
+/** At most this many key fields per state (the contract's limit). */
+export const MAX_KEY_FIELDS = 8;
+export const stateDetailOf = (w: Workflow, state: string): StateDetail => w.stateDetails?.find(d => d.state === state) ?? { state, keyFields: [] };
+const withDetails = (w: Workflow, details: StateDetail[]): Workflow => {
+  const { stateDetails: _old, ...rest } = w;
+  return details.length ? { ...rest, stateDetails: details } : rest;
+};
+
+/** A key field in or out of a state's list (added at the end, never past the limit). */
+export function toggleKeyField(w: Workflow, state: string, field: string): Workflow {
+  const d = stateDetailOf(w, state), has = d.keyFields.includes(field);
+  if (!has && d.keyFields.length >= MAX_KEY_FIELDS) return w;
+  return setStateDetail(w, { ...d, keyFields: has ? d.keyFields.filter(f => f !== field) : [...d.keyFields, field] });
+}
+
+/** Replaces a state's entry; an entry with no key field and no guide is left out. Entries keep the order of the states. */
+export function setStateDetail(w: Workflow, detail: StateDetail): Workflow {
+  const { guideKey, ...rest } = detail;
+  const clean: StateDetail = guideKey ? { ...rest, guideKey } : rest;
+  const others = (w.stateDetails ?? []).filter(d => d.state !== detail.state);
+  const all = clean.keyFields.length || clean.guideKey ? [...others, clean] : others;
+  return withDetails(w, all.sort((a, b) => w.states.indexOf(a.state) - w.states.indexOf(b.state)));
 }
 
 export interface Box { state: string; x: number; y: number }

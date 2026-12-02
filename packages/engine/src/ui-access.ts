@@ -37,7 +37,7 @@ export function restrictUiModel(ui: UiModel, grants: PermissionGrants | undefine
   const objectKey = ui.object.key;
   const access = fieldAccessOf(grants, objectKey)!;
   const readable = (key: string) => access(key).read;
-  return {
+  const out: UiModel = {
     ...ui,
     fields: ui.fields.filter(f => readable(f.key)).map(f => (access(f.key).edit ? f : { ...f, readOnly: true })),
     screens: ui.screens.map(s => ({
@@ -51,7 +51,12 @@ export function restrictUiModel(ui: UiModel, grants: PermissionGrants | undefine
     // unreadable fields are dropped. The server enforces every rule whatever the screen got.
     rules: ui.rules?.filter(r => filterFields(model, objectKey, r.condition).every(readable))
       .map(r => ({ ...r, effects: r.effects.filter(e => e.effect === 'actionOff' || readable(e.target)) })),
+    // F10-4: no stage bar without the state; key fields the actor cannot read are left out.
+    stages: ui.stages && readable(ui.stages.field)
+      ? { ...ui.stages, details: ui.stages.details.map(d => ({ ...d, keyFields: d.keyFields.filter(readable) })) } : undefined,
   };
+  if (!out.stages) delete out.stages;
+  return out;
 }
 
 /**

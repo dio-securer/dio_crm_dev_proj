@@ -1,8 +1,9 @@
 // The generic create / edit form (F2-5): the screen's sections and fields as inputs by field type. The server checks
 // the values; a refused save comes back as errors that are shown under their fields.
 import { FormEvent, useState } from 'react';
-import type { EngineUiModel, FieldValue, RecordData, UiField, UiOption, UserHit } from './types';
+import type { EngineUiModel, FieldValue, RecordData, UserHit } from './types';
 import { UserInput } from './UserInput';
+import { FieldInput } from './FieldInput';
 import { FormMode, PlacedField, formScreen, placeScreen } from './layout';
 import { FormErrors, FormState, InputValue, NO_ERRORS, fromInput, initialState, linkedOptions, payloadOf, setLinked } from './form-values';
 import { formRuleEffects, ruleMessages } from './rules';
@@ -19,28 +20,6 @@ export interface RecordFormProps {
   initialInput?: FormState;
   /** F10-3: searches the company's users for `format: user` fields; without it they are text boxes. */
   findUsers?: (text: string) => Promise<UserHit[]>;
-}
-
-const INPUT_TYPE: Record<string, string> = { integer: 'number', decimal: 'number', date: 'date', datetime: 'datetime-local' };
-
-function FieldInput({ field, id, value, disabled, invalid, describedBy, required, onChange, options = field.options ?? [] }: {
-  field: UiField; id: string; value: InputValue; disabled: boolean; invalid: boolean; describedBy?: string; required: boolean; onChange: (value: InputValue) => void; options?: UiOption[];
-}) {
-  const common = { id, name: field.key, disabled, required, 'aria-invalid': invalid || undefined, 'aria-describedby': describedBy };
-  if (field.type === 'boolean') return <input {...common} required={false} type="checkbox" checked={value === true} onChange={e => onChange(e.target.checked)} />;
-  if (field.type === 'enum') {
-    const current = String(value);
-    return (
-      <select {...common} value={current} onChange={e => onChange(e.target.value)}>
-        <option value="" />
-        {/* A stored code that is no longer active stays selectable, so opening the form does not silently change it. */}
-        {current !== '' && !options.some(o => o.code === current) && <option value={current}>{current}</option>}
-        {options.map(o => <option key={o.code} value={o.code}>{o.label}</option>)}
-      </select>
-    );
-  }
-  const step = field.type === 'decimal' ? 'any' : field.type === 'integer' ? 1 : undefined;
-  return <input {...common} type={INPUT_TYPE[field.type] ?? 'text'} step={step} maxLength={field.type === 'text' ? field.maxLength : undefined} value={String(value)} onChange={e => onChange(e.target.value)} />;
 }
 
 export function RecordForm({ model, mode, record, errors = NO_ERRORS, busy = false, onSubmit, onCancel, initialInput, findUsers }: RecordFormProps) {

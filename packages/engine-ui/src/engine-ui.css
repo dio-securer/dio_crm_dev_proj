@@ -65,3 +65,13 @@
 .engine-owner-change { align-items: center; background: var(--surface-soft); border: 1px solid var(--border); border-radius: var(--radius-sm); display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 12px; padding: 10px 14px; }
 .engine-pick { width: 32px; }
 .engine-banner.engine-notice { background: var(--dio-blue-100); border-color: var(--dio-blue-600); color: var(--text); }
+/* F10-4: the stage bar and the current stage's key fields. */
+.engine-stage { border: 1px solid var(--border); border-radius: var(--radius-sm); margin: 0 0 16px; padding: 12px 14px; }
+.engine-stage-steps { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.engine-stage-step { background: var(--surface-muted); border-radius: 999px; color: var(--text-muted); font-size: .85rem; padding: 4px 12px; }
+.engine-stage-passed { background: var(--success-bg); color: var(--success); }
+.engine-stage-current { background: var(--dio-blue-600); color: var(--surface); font-weight: 700; }
+.engine-stage-guide { color: var(--text-muted); font-size: .85rem; margin: 10px 0 0; }
+.engine-stage-fields { display: grid; gap: 10px; margin-top: 12px; }
+.engine-stage-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.engine-stage-value { margin: 0; min-height: 1.4em; }

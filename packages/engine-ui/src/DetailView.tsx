@@ -12,9 +12,11 @@ export interface DetailViewProps {
   editable?: boolean;
   /** Related lists, rendered under the fields. */
   children?: ReactNode;
+  /** F10-4: shown above the tabs (the stage bar). */
+  top?: ReactNode;
 }
 
-export function DetailView({ model, record, navigate, display, initialTab, editable = true, children }: DetailViewProps) {
+export function DetailView({ model, record, navigate, display, initialTab, editable = true, children, top }: DetailViewProps) {
   const screen = detailScreen(model);
   const tabs = screen ? placeScreen(model, screen) : [];
   const [chosen, setChosen] = useState(initialTab);
@@ -33,6 +35,7 @@ export function DetailView({ model, record, navigate, display, initialTab, edita
           {editable && <button type="button" className="engine-button engine-primary" data-edit onClick={() => navigate({ mode: 'edit', id: record.id })}>{textOf(model, TEXT.edit)}</button>}
         </div>
       </header>
+      {top}
       {tabs.length > 1 && (
         <div className="engine-tabs" role="tablist">
           {tabs.map(t => <button key={t.id} type="button" role="tab" id={`engine-tab-${t.id}`} aria-selected={t.id === active?.id} className="engine-tab" onClick={() => setChosen(t.id)}>{t.label}</button>)}

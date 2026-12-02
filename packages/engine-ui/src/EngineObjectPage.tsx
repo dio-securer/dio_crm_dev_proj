@@ -15,6 +15,7 @@ import { FormErrors, NO_ERRORS } from './form-values';
 import { columnsOf, viewOf } from './layout';
 import { saveRecord } from './save';
 import { DuplicateNote } from './OwnerChange';
+import { StageBar } from './StageBar';
 
 type Notice = { id: string; duplicates: { key: string[]; count: number }[] };
 import { DisplayOptions, TEXT, errorText, textOf } from './text';
@@ -97,10 +98,14 @@ function DetailScreen({ client, model, locale, id, navigate, display, notice }: 
   const refresh = () => { record.reload(); actions.reload(); };
   // F5-5: while a request is open the record is locked; the edit button is hidden (the server refuses the write anyway).
   const locked = actions.state === 'ready' && !!actions.data?.available?.pending;
+  // F10-4: the current stage's key fields are saved like the form; the record and its actions are read again after.
+  const save = async (values: Record<string, FieldValue>) => { const r = await saveRecord(client, model, 'edit', values, id); if (r.ok) refresh(); return r; };
+  const findUsers = useCallback((text: string) => client.users!(text).then(r => r.items), [client]);
   return (
     <Pending loaded={record} model={model}>
       {() => record.state === 'ready' && (
-        <DetailView model={model} record={record.data} navigate={navigate} display={display} editable={!locked}>
+        <DetailView model={model} record={record.data} navigate={navigate} display={display} editable={!locked}
+          top={model.stages && <StageBar key={stamp} model={model} record={record.data} display={display} editable={!locked} save={save} findUsers={client.users ? findUsers : undefined} />}>
           {notice?.id === record.data.id && <DuplicateNote model={model} duplicates={notice.duplicates} />}
           {model.related.map(r => <RelatedLoader key={`${r.object}.${r.field}`} client={client} locale={locale} parentId={record.data.id} related={r} navigate={navigate} display={display} />)}
           {client.action && <Pending loaded={actions} model={model}>{() => actions.state === 'ready' && actions.data && <ActionArea client={client} model={model} id={record.data.id} state={actions.data} onDone={refresh} display={display} />}</Pending>}

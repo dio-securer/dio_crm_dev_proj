@@ -99,6 +99,8 @@ F10-1: 글자 필드에는 입력 형식 `format`(email, phone, url, bizno, zip,
 
 F10-2: 코드 묶음은 위 묶음 `parentGroup` 을 가질 수 있다. 그러면 모든 값에 위 묶음의 코드 `parent` 가 있어야 하고, 위아래 연결이 돌면 안 된다. 선택형 필드의 `dependsOn` 은 같은 개체의 다른 선택형 필드이고, 그 필드의 코드 묶음이 이 필드 코드 묶음의 `parentGroup` 이어야 한다. 어기면 C10_PARENT 다. 엔진은 저장할 때 아래 값의 `parent` 가 위 값과 다르면 PARENT_MISMATCH 로 거절한다. 한 파일에 들어가지 않는 코드 묶음은 `codes/<묶음>/01.json, 02.json …` 으로 나눈다(각 파일은 값 일부를 가진 같은 묶음).
 
+F10-4: 업무 흐름(workflow.json)의 `stateDetails` 는 상태마다 상세 화면 단계 막대 아래 보일 핵심 항목 `keyFields`(필드, 최대 8개)와 안내 문구 `guideKey`(용어 키, 선택)를 둔다. 상태가 `states` 에 없거나 두 번 나오거나, 필드가 개체에 없거나 두 번 나오면 W10_STATE_DETAIL 이다. 핵심 항목은 쓰이는 필드로 세어 숨길 수 없다.
+
 F10-5: 한 파일에 들어가지 않는 화면은 `objects/<개체>/screens/<화면>/01.json, 02.json …` 으로 나눈다. 각 파일은 같은 화면의 화면 설정 전체 꼴이고, 읽을 때 번호 순서로 탭·구역·필드 배치를 이어 붙인다. 쓰는 쪽(화면 편집기, 필드 편집기, `filesFromBundle`)은 첫 파일에 탭과 구역을, 그 뒤에 필드 배치를 넣고, 한 파일에 들어가면 나누지 않는다. 한 파일과 조각 폴더를 함께 두거나 번호가 비면 F02 다.
 
 ## 검사 함수
@@ -199,6 +201,7 @@ F10-5: 한 파일에 들어가지 않는 화면은 `objects/<개체>/screens/<�
 | `W04_WORKFLOW_UNREACHABLE` | warning | `validateBundle` | 상태 "{state}" 은(는) 시작 상태에서 어떤 전이로도 갈 수 없습니다. |
 | `W05_WORKFLOW_ACTION_OUTSIDE` | error | `validateBundle` | 동작 "{action}" 이(가) 상태(status)를 바꾸지만 업무 흐름의 어느 전이에도 붙어 있지 않습니다. 상태는 전이에 붙은 동작으로만 바꿉니다. |
 | `W06_WORKFLOW_CREATE_STATE` | error | `validateBundle` | 동작 "{action}" 이(가) 업무 흐름이 켜진 개체 "{entity}" 의 기록을 만들면서 상태(status)를 시작 상태 "{state}" 가 아닌 값으로 넣습니다. 비워 두거나 "{state}" 를 넣으세요. |
+| `W10_STATE_DETAIL` | error | `validateBundle` | 단계 "{state}" 의 핵심 항목 설정(stateDetails)이 맞지 않습니다: {detail}. |
 <!-- issue-codes:end -->
 
 ## 하위 호환의 허용 표

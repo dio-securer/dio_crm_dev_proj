@@ -7,6 +7,7 @@ export const TEXT = {
   prev: 'engine.action.prev', next: 'engine.action.next', retry: 'engine.action.retry', empty: 'engine.list.empty', view: 'engine.list.view',
   page: 'engine.list.page', search: 'engine.list.search', searchGo: 'engine.list.searchGo', total: 'engine.list.total', loading: 'engine.loading', yes: 'engine.yes', no: 'engine.no', relatedEmpty: 'engine.related.empty', history: 'engine.history.title', historyEmpty: 'engine.history.empty', historyAt: 'engine.history.at', historyBy: 'engine.history.by', historyField: 'engine.history.field', historyFrom: 'engine.history.from', historyTo: 'engine.history.to', actionRun: 'engine.action.run', actionDone: 'engine.action.done', required: 'engine.form.required',
   ownerChange: 'engine.owner.change', ownerSelected: 'engine.owner.selected', pick: 'engine.list.pick', duplicates: 'engine.duplicates',
+  stage: 'engine.stage.title',
   userSearch: 'engine.user.search', userNone: 'engine.user.none', userClear: 'engine.user.clear',
   errorPrefix: 'engine.error.', unknownError: 'engine.error.UNKNOWN',
 } as const;

@@ -44,7 +44,11 @@ export interface UiModel {
   texts: Record<string, string>;
   /** Admin rules (F7): conditions with field keys, tightening effects only, the message in the locale. The server enforces them again. */
   rules?: UiRule[];
+  /** F10-4: the workflow's states in order and, per state, the key fields shown under the stage bar; absent when the workflow is off. */
+  stages?: UiStages;
 }
+/** `ends`: states no transition leaves (the closing stages, shown last). */
+export interface UiStages { field: string; states: string[]; ends: string[]; details: { state: string; keyFields: string[]; guide?: string }[] }
 export type UiRuleEffect = 'hidden' | 'required' | 'readOnly' | 'actionOff';
 export interface UiRule { id: string; trigger: 'DISPLAY' | 'SAVE' | 'ACTION'; condition: unknown; effects: { target: string; effect: UiRuleEffect }[]; message: string }
 
@@ -110,6 +114,10 @@ export function buildUiModel(model: RuntimeModel, objectKey: string, locale: str
       inputs: (a.inputs ?? []).map(i => ({ key: i.key, label: text(i.labelKey), type: i.type, required: i.required, ...(i.referenceObject ? { referenceObject: i.referenceObject } : {}), ...(i.maxLength ? { maxLength: i.maxLength } : {}) })),
     })),
     texts,
+    ...(ob.workflow?.enabled ? { stages: {
+      field: real('status'), states: ob.workflow.states, ends: ob.workflow.states.filter(st => !ob.workflow!.transitions.some(t => t.from === st)),
+      details: (ob.workflow.stateDetails ?? []).map(d => ({ state: d.state, keyFields: d.keyFields.map(real), ...(d.guideKey ? { guide: text(d.guideKey) } : {}) })),
+    } } : {}),
     rules: (ob.rules?.rules ?? []).map(r => ({
       id: r.id, trigger: r.trigger, condition: canonicalCondition(r.condition, real), message: text(r.errorKey),
       effects: r.effects.flatMap(e => {

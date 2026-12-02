@@ -51,7 +51,8 @@ test('lead in ko-KR takes every label and fixed text from the ko-KR terms', () =
 
 test('it carries settings only: no rows, no access rules, nothing outside the object', () => {
   const ui = buildUiModel(load(), 'lead', 'en-US');
-  assert.deepEqual(Object.keys(ui).sort(), ['actions', 'fields', 'listViews', 'locale', 'object', 'related', 'rules', 'screens', 'texts']);
+  assert.deepEqual(Object.keys(ui).sort(), ['actions', 'fields', 'listViews', 'locale', 'object', 'related', 'rules', 'screens', 'stages', 'texts']);
+  // F10-4: `stages` is the workflow's states and key fields (settings), since lead's workflow is on.
   // F7: `rules` are the admin rules (rules.json, with their conditions); row access rules (access.json) never come.
   const { rules, ...rest } = ui;
   assert.doesNotMatch(JSON.stringify(rest), /ownerField|"rules"|"access"|"filter"|"steps"|"condition"/);

@@ -122,6 +122,7 @@
   "engine.owner.change": "Change owner",
   "engine.owner.selected": "{count} selected",
   "engine.related.empty": "No related records.",
+  "engine.stage.title": "Stages",
   "engine.user.clear": "Clear",
   "engine.user.none": "Not chosen",
   "engine.user.search": "Find a person by name",

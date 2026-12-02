@@ -1,6 +1,7 @@
 // Links between fields: linked choices (F10-2), code groups below other groups (parentGroup / parent) and enum fields below
-// other fields (dependsOn); and the field groups that make two records look like the same one (duplicateKeys, F10-5).
-import { Context, at, useField } from './context';
+// other fields (dependsOn); the field groups that make two records look like the same one (duplicateKeys, F10-5); and the
+// fields shown with each workflow state (stateDetails, F10-4).
+import { Context, at, checkLabel, fieldIndex, useField } from './context';
 import { DETAILS } from './messages';
 import type { FieldDef, ObjectBundle } from './schemas';
 
@@ -38,4 +39,32 @@ export function checkDependsOn(ctx: Context, f: FieldDef, up: FieldDef | undefin
 /** Each field of a duplicate key is a field of the object (R02 otherwise); it counts as used, so it cannot be hidden. */
 export function checkDuplicateKeys(ctx: Context, ob: ObjectBundle, base: string) {
   (ob.object.duplicateKeys ?? []).forEach((group, i) => group.forEach((name, j) => useField(ctx, ob.object.key, name, `${base}/object/duplicateKeys[#${i}][#${j}]`)));
+}
+
+/** W10 (F10-4): each state's key fields and guide: a state of the workflow, listed once, with fields of the object, each once. */
+export function checkStateDetails(ctx: Context, ob: ObjectBundle, base: string) {
+  const wf = ob.workflow;
+  if (!wf) return;
+  const states = new Set(wf.states), seen = new Set<string>(), fields = fieldIndex(ob);
+  (wf.stateDetails ?? []).forEach((d, i) => {
+    const p = `${base}/workflow/stateDetails${at(d.state, i)}`, bad = (path: string, detail: string) => ctx.add('W10_STATE_DETAIL', path, { state: d.state, detail });
+    if (!states.has(d.state)) bad(`${p}/state`, DETAILS.stateUnknown);
+    if (seen.has(d.state)) bad(`${p}/state`, DETAILS.stateTwice);
+    seen.add(d.state);
+    const keys = new Set<string>();
+    d.keyFields.forEach((name, j) => {
+      const path = `${p}/keyFields[#${j}]`, found = fields.get(name);
+      if (!found) return bad(path, DETAILS.keyFieldUnknown);
+      if (keys.has(found.key)) bad(path, DETAILS.keyFieldTwice);
+      keys.add(found.key);
+      useField(ctx, ob.object.key, name, path);
+    });
+    checkLabel(ctx, d.guideKey, `${p}/guideKey`);
+  });
+}
+
+/** The checks of this file that look at one object. */
+export function checkObjectLinks(ctx: Context, ob: ObjectBundle, base: string) {
+  checkDuplicateKeys(ctx, ob, base);
+  checkStateDetails(ctx, ob, base);
 }
