@@ -1,4 +1,5 @@
 /* Styles of the generic engine screens (F2-5). Colours come from the design tokens only (frontend/src/styles/tokens.css). */
+@import './engine-mobile.css';
 .engine-ui { color: var(--text); display: block; }
 .engine-page { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); margin: 0; padding: 20px 24px 24px; }
 .engine-header { align-items: flex-start; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; margin-bottom: 16px; }
@@ -65,13 +66,17 @@
 .engine-owner-change { align-items: center; background: var(--surface-soft); border: 1px solid var(--border); border-radius: var(--radius-sm); display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 12px; padding: 10px 14px; }
 .engine-pick { width: 32px; }
 .engine-banner.engine-notice { background: var(--dio-blue-100); border-color: var(--dio-blue-600); color: var(--text); }
-/* F10-4: the stage bar and the current stage's key fields. */
-.engine-stage { border: 1px solid var(--border); border-radius: var(--radius-sm); margin: 0 0 16px; padding: 12px 14px; }
-.engine-stage-steps { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; }
-.engine-stage-step { background: var(--surface-muted); border-radius: 999px; color: var(--text-muted); font-size: .85rem; padding: 4px 12px; }
-.engine-stage-passed { background: var(--success-bg); color: var(--success); }
-.engine-stage-current { background: var(--dio-blue-600); color: var(--surface); font-weight: 700; }
-.engine-stage-guide { color: var(--text-muted); font-size: .85rem; margin: 10px 0 0; }
+/* F10-4: the stage bar (numbered steps, the shape of the legacy lead progress) and the current stage's key fields. */
+.engine-stage { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; margin: 0 0 16px; padding: 15px; }
+.engine-stage-steps { display: flex; gap: 4px; list-style: none; margin: 0; overflow-x: auto; padding: 0; }
+.engine-stage-step { align-items: center; display: grid; flex: 1 1 0; gap: 7px; justify-items: center; min-width: 64px; position: relative; text-align: center; }
+.engine-stage-step + .engine-stage-step::before { border-top: 1px solid var(--border-strong); content: ''; left: calc(-50% + 18px); position: absolute; right: calc(50% + 18px); top: 13px; }
+.engine-stage-dot { align-items: center; background: var(--surface-muted); border-radius: 50%; color: var(--text-muted); display: grid; font-size: 11px; font-weight: 800; height: 27px; justify-content: center; width: 27px; }
+.engine-stage-passed .engine-stage-dot { background: var(--info); color: var(--surface); }
+.engine-stage-current .engine-stage-dot { background: var(--dio-navy-800); box-shadow: 0 0 0 4px var(--dio-blue-100); color: var(--surface); }
+.engine-stage-step small { color: var(--text-muted); font-size: 11px; }
+.engine-stage-current small { color: var(--text); font-weight: 700; }
+.engine-stage-guide { color: var(--text-muted); font-size: .85rem; margin: 12px 0 0; }
 .engine-stage-fields { display: grid; gap: 10px; margin-top: 12px; }
 .engine-stage-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
 .engine-stage-value { margin: 0; min-height: 1.4em; }

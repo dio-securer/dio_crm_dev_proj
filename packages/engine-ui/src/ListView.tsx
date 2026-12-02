@@ -1,6 +1,7 @@
 // The generic list (F2-5): one list view of the object as a table. Columns, labels and code labels come from the model.
 import type { CountsPage, EngineUiModel, ListPage, Navigate, RecordData, UiField, UserHit } from './types';
 import { OwnerChange } from './OwnerChange';
+import { RecordCards } from './RecordCards';
 import { columnsOf, viewOf } from './layout';
 import { DisplayOptions, TEXT, displayValue, textOf } from './text';
 
@@ -63,7 +64,7 @@ export function ListView({ model, viewKey, page, navigate, display, search, coun
   return (
     <section className="engine-page" data-engine="list" data-object={model.object.key}>
       <header className="engine-header">
-        <h1>{model.object.pluralLabel}</h1>
+        <div><p className="engine-kicker">{model.object.label}</p><h1>{model.object.pluralLabel}</h1></div>
         <div className="engine-actions">
           {model.listViews.length > 1 && (
             <label className="engine-inline">
@@ -84,6 +85,7 @@ export function ListView({ model, viewKey, page, navigate, display, search, coun
       {owners && owners.picked.size > 0 && <OwnerChange model={model} selected={[...owners.picked]} findUsers={owners.findUsers} change={owners.change} onDone={owners.onDone} />}
       <RecordTable model={model} columns={columns} rows={page.items} onOpen={id => navigate({ mode: 'detail', id })}
         emptyText={textOf(model, TEXT.empty)} caption={view?.label ?? model.object.pluralLabel} display={display} selected={owners?.picked} onToggle={owners?.toggle} />
+      <RecordCards model={model} columns={columns} rows={page.items} onOpen={id => navigate({ mode: 'detail', id })} display={display} />
       <footer className="engine-pager">
         <button type="button" className="engine-button" disabled={page.offset <= 0} onClick={() => go(Math.max(0, page.offset - page.limit))}>{textOf(model, TEXT.prev)}</button>
         <span>{textOf(model, TEXT.page)} {pageNumber}</span>

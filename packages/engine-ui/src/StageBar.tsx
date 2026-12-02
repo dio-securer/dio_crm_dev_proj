@@ -59,7 +59,10 @@ export function StageBar({ model, record, display, editable, save, findUsers }: 
   return (
     <section className="engine-stage" data-stage-bar data-state={String(current ?? '')}>
       <ol className="engine-stage-steps" aria-label={textOf(model, TEXT.stage)}>
-        {stageSteps(model, current).map(s => <li key={s.state} className={`engine-stage-step engine-stage-${s.place}`} data-step={s.state} aria-current={s.place === 'current' ? 'step' : undefined}>{s.label}</li>)}
+        {stageSteps(model, current).map((s, i) => (
+          <li key={s.state} className={`engine-stage-step engine-stage-${s.place}`} data-step={s.state} aria-current={s.place === 'current' ? 'step' : undefined}>
+            <span className="engine-stage-dot" aria-hidden="true">{s.place === 'passed' ? '\u2713' : i + 1}</span><small>{s.label}</small>
+          </li>))}
       </ol>
       {guide && <p className="engine-stage-guide">{guide}</p>}
       {fields.length > 0 && (

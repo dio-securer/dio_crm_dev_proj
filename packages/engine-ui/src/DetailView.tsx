@@ -1,7 +1,12 @@
 // The generic detail screen (F2-5): the `detail` screen's tabs, sections and visible fields, read-only.
+// F10-9: on a narrow screen it takes the shape of the legacy lead detail (docs/framework/design/F10-lead.md §8-2): a top
+// bar (back, more), the header as a card (badge, owner, phone), call / edit shortcuts, and section tabs (summary with the
+// stage bar and the basic information, details, related). The style sheet shows those parts only below 600px.
 import { ReactNode, useState } from 'react';
 import type { EngineUiModel, Navigate, RecordData } from './types';
 import { detailScreen, placeScreen } from './layout';
+import { Icon } from './icons';
+import { badgeOf, basicOf, ownerOf, phoneOf } from './mobile';
 import { DisplayOptions, TEXT, displayValue, textOf } from './text';
 
 export interface DetailViewProps {
@@ -16,49 +21,85 @@ export interface DetailViewProps {
   top?: ReactNode;
 }
 
+export type MobileView = 'summary' | 'info' | 'related';
+const VIEWS: { key: MobileView; text: string }[] = [{ key: 'summary', text: TEXT.summary }, { key: 'info', text: TEXT.info }, { key: 'related', text: TEXT.related }];
+
 export function DetailView({ model, record, navigate, display, initialTab, editable = true, children, top }: DetailViewProps) {
   const screen = detailScreen(model);
   const tabs = screen ? placeScreen(model, screen) : [];
   const [chosen, setChosen] = useState(initialTab);
+  const [view, setView] = useState<MobileView>('summary');
+  const [more, setMore] = useState(false);
   const active = tabs.find(t => t.id === chosen) ?? tabs[0];
   const titleField = tabs[0]?.sections[0]?.fields[0];
   const title = (titleField && displayValue(model, titleField.field, record.values[titleField.field.key], display)) || `${model.object.label} #${record.id}`;
+  const shown = (key: string) => displayValue(model, model.fields.find(f => f.key === key), record.values[key], display);
+  const badge = badgeOf(model, []), owner = ownerOf(tabs), phone = phoneOf(tabs.flatMap(t => t.sections).flatMap(s => s.fields).map(f => f.field), record.values);
+  const basic = basicOf(tabs, record.values, [titleField?.field.key ?? '', badge?.key ?? '']);
+  const edit = () => navigate({ mode: 'edit', id: record.id });
   return (
-    <section className="engine-page" data-engine="detail" data-object={model.object.key} data-record-id={record.id}>
+    <section className="engine-page engine-detail" data-engine="detail" data-object={model.object.key} data-record-id={record.id} data-mobile-view={view}>
+      <div className="engine-m-top">
+        <strong>{model.object.label}</strong>
+        <button type="button" className="engine-m-more" aria-expanded={more} aria-label={textOf(model, TEXT.more)} onClick={() => setMore(!more)}><Icon name="more" size={20} /></button>
+        <button type="button" className="engine-m-back" onClick={() => navigate({ mode: 'list' })}><Icon name="back" size={19} />{textOf(model, TEXT.back)}</button>
+      </div>
       <header className="engine-header">
         <div>
+          <span className="engine-m-icon"><Icon name="building" size={23} /></span>
           <p className="engine-kicker">{model.object.label}</p>
           <h1>{title}</h1>
+          {owner && <p className="engine-m-owner">{owner.label}: {shown(owner.key) || '—'}</p>}
+          {badge && shown(badge.key) && <p className="engine-badge engine-m-badge">{shown(badge.key)}</p>}
+          {phone && <p className="engine-m-facts"><Icon name="phone" size={14} />{phone}</p>}
         </div>
-        <div className="engine-actions">
-          <button type="button" className="engine-button" onClick={() => navigate({ mode: 'list' })}>{textOf(model, TEXT.back)}</button>
-          {editable && <button type="button" className="engine-button engine-primary" data-edit onClick={() => navigate({ mode: 'edit', id: record.id })}>{textOf(model, TEXT.edit)}</button>}
+        <div className={`engine-actions${more ? ' engine-m-open' : ''}`}>
+          <button type="button" className="engine-button engine-m-hide" onClick={() => navigate({ mode: 'list' })}>{textOf(model, TEXT.back)}</button>
+          {editable && <button type="button" className="engine-button engine-primary" data-edit onClick={edit}>{textOf(model, TEXT.edit)}</button>}
         </div>
       </header>
-      {top}
-      {tabs.length > 1 && (
-        <div className="engine-tabs" role="tablist">
-          {tabs.map(t => <button key={t.id} type="button" role="tab" id={`engine-tab-${t.id}`} aria-selected={t.id === active?.id} className="engine-tab" onClick={() => setChosen(t.id)}>{t.label}</button>)}
-        </div>
-      )}
-      {active && (
-        <div role="tabpanel" aria-labelledby={tabs.length > 1 ? `engine-tab-${active.id}` : undefined} data-tab={active.id}>
-          {active.sections.map(section => (
-            <section key={section.id} className="engine-section" data-section={section.id}>
-              <h2>{section.title}</h2>
-              <dl className="engine-grid" style={{ gridTemplateColumns: `repeat(${section.columns}, minmax(0, 1fr))` }}>
-                {section.fields.map(({ screen: placed, field }) => (
-                  <div key={field.key} className="engine-cell" data-field={field.key}>
-                    <dt>{placed.label}</dt>
-                    <dd>{displayValue(model, field, record.values[field.key], display)}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ))}
-        </div>
-      )}
-      {children}
+      <nav className="engine-m-quick" aria-label={textOf(model, TEXT.quick)}>
+        {phone && <a href={`tel:${phone}`}><Icon name="phone" size={18} />{textOf(model, TEXT.callNow)}</a>}
+        {editable && <button type="button" onClick={edit}><Icon name="edit" size={18} />{textOf(model, TEXT.editInfo)}</button>}
+        <button type="button" onClick={() => setView('related')}><Icon name="link" size={18} />{textOf(model, TEXT.related)}</button>
+      </nav>
+      <nav className="engine-m-tabs" aria-label={textOf(model, TEXT.sections)}>
+        {VIEWS.map(v => <button key={v.key} type="button" data-mobile-tab={v.key} aria-pressed={view === v.key} onClick={() => setView(v.key)}>{textOf(model, v.text)}</button>)}
+      </nav>
+      <div className="engine-m-summary">
+        {top}
+        {basic.length > 0 && (
+          <section className="engine-m-basic" data-basic>
+            <div className="engine-m-heading"><h3>{textOf(model, TEXT.basic)}</h3><button type="button" onClick={() => setView('info')}>{textOf(model, TEXT.open)} ›</button></div>
+            <dl>{basic.map(b => <div key={b.field.key} data-basic-field={b.field.key}><dt>{b.label}</dt><dd>{displayValue(model, b.field, record.values[b.field.key], display)}</dd></div>)}</dl>
+          </section>
+        )}
+      </div>
+      <div className="engine-m-info">
+        {tabs.length > 1 && (
+          <div className="engine-tabs" role="tablist">
+            {tabs.map(t => <button key={t.id} type="button" role="tab" id={`engine-tab-${t.id}`} aria-selected={t.id === active?.id} className="engine-tab" onClick={() => setChosen(t.id)}>{t.label}</button>)}
+          </div>
+        )}
+        {active && (
+          <div role="tabpanel" aria-labelledby={tabs.length > 1 ? `engine-tab-${active.id}` : undefined} data-tab={active.id}>
+            {active.sections.map(section => (
+              <section key={section.id} className="engine-section" data-section={section.id}>
+                <h2>{section.title}</h2>
+                <dl className="engine-grid" style={{ gridTemplateColumns: `repeat(${section.columns}, minmax(0, 1fr))` }}>
+                  {section.fields.map(({ screen: placed, field }) => (
+                    <div key={field.key} className="engine-cell" data-field={field.key}>
+                      <dt>{placed.label}</dt>
+                      <dd>{displayValue(model, field, record.values[field.key], display)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="engine-m-related">{children}</div>
     </section>
   );
 }
