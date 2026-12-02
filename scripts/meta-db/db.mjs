@@ -1,4 +1,5 @@
 // Shared helpers of the real-database scripts: the repository metadata as files, and a transaction helper over mssql.
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -65,11 +66,37 @@ export function writeResult(repo, prefix, result) {
   for (const s of result.steps) console.log(`  ${s.ok ? 'ok  ' : 'FAIL'} ${s.name}${s.error ? `: ${s.error}` : ''}`);
 }
 
-/** The widenings of access declared in guard-raises.json (P6): { file, to } of each, as the owner approves them in the PR. */
+/**
+ * The widenings of access declared in guard-raises.json (P6): { file, to } of each, as the owner approves them in the PR.
+ * A declaration is removed once its PR has merged (ci-gates.md), but a real database may still hold a version published
+ * before that change. So, as dio decided (2026-12-02 22:58Z), the declarations of every committed version of the file in
+ * the history of HEAD count too: each was reviewed in its PR. Without git or history only the current file is read.
+ */
 export function declaredWidenings(repo) {
   const file = path.join(repo, 'guard-raises.json');
-  if (!fs.existsSync(file)) return [];
-  const raises = JSON.parse(fs.readFileSync(file, 'utf8')).raises;
-  return (Array.isArray(raises) ? raises : []).filter(r => r && r.rule === 'P6' && typeof r.file === 'string' && r.to && typeof r.to === 'object')
-    .map(r => ({ file: r.file, to: { ...r.to } }));
+  const texts = [...(fs.existsSync(file) ? [fs.readFileSync(file, 'utf8')] : []), ...committedVersions(repo, 'guard-raises.json')];
+  const seen = new Set(), out = [];
+  for (const text of texts) {
+    let raises;
+    try { raises = JSON.parse(text).raises; } catch { continue; }
+    for (const r of Array.isArray(raises) ? raises : []) {
+      if (!(r && r.rule === 'P6' && typeof r.file === 'string' && r.to && typeof r.to === 'object')) continue;
+      const entry = { file: r.file, to: { ...r.to } }, key = JSON.stringify(entry);
+      if (!seen.has(key)) { seen.add(key); out.push(entry); }
+    }
+  }
+  return out;
+}
+
+/** Every committed version of `rel` in the history of HEAD, newest first; [] when git or the history is not there. */
+export function committedVersions(repo, rel) {
+  const git = args => execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
+  try {
+    if (!sameDir(git(['rev-parse', '--show-toplevel']).trim(), repo)) return []; // only the repository's own history
+    return git(['log', '--format=%H', 'HEAD', '--', rel]).split('\n').filter(Boolean).map(sha => git(['show', `${sha}:${rel}`]));
+  } catch { return []; }
+}
+
+function sameDir(a, b) {
+  try { return fs.realpathSync(a) === fs.realpathSync(b); } catch { return false; }
 }
