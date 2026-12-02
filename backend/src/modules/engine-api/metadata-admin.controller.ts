@@ -1,6 +1,6 @@
 // Routes of the admin work on metadata versions (F2-7). Signed-in users only; admin permission is checked by the engine.
 import { Body, Controller, Get, HttpCode, Injectable, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
-import { AdminVersions, MetadataVersions, RuleAdmin, ScreenAdmin, WorkflowAdmin } from '@dio-crm/engine';
+import { AdminVersions, FieldAdmin, MetadataVersions, RuleAdmin, ScreenAdmin, WorkflowAdmin } from '@dio-crm/engine';
 import { AuthenticatedRequest, AuthGuard } from '../../security/security';
 import { DatabaseService } from '../../database/database.service';
 import { SqlMetaVersionStore } from '../../database/crm-meta-version-store';
@@ -11,7 +11,7 @@ export class MetadataAdminService {
   readonly admin: MetadataAdmin;
   constructor(db: DatabaseService) {
     const versions = new MetadataVersions(new SqlMetaVersionStore(db));
-    this.admin = new MetadataAdmin(new AdminVersions(versions), new WorkflowAdmin(versions), new ScreenAdmin(versions), new RuleAdmin(versions));
+    this.admin = new MetadataAdmin(new AdminVersions(versions), new WorkflowAdmin(versions), new ScreenAdmin(versions), new RuleAdmin(versions), new FieldAdmin(versions));
   }
 }
 
@@ -82,4 +82,23 @@ export class MetadataRuleController {
 
   @Get(':object/versions/:id/files')
   files(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Param('id') id: string) { return this.svc.admin.ruleFiles(req.authUser, object, id); }
+}
+
+/** F8-2: the field editor's routes. Staging only; publish and rollback are the version routes above. */
+@Controller('api/engine/metadata/fields')
+@UseGuards(AuthGuard)
+export class MetadataFieldController {
+  constructor(private readonly svc: MetadataAdminService) {}
+
+  @Get()
+  objects(@Req() req: AuthenticatedRequest, @Query('locale') locale: unknown) { return this.svc.admin.fieldObjects(req.authUser, locale); }
+
+  @Get(':object')
+  read(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Query('locale') locale: unknown) { return this.svc.admin.fieldsOf(req.authUser, object, locale); }
+
+  @Post(':object')
+  stage(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Body() body: unknown) { return this.svc.admin.stageFields(req.authUser, object, body); }
+
+  @Get(':object/versions/:id/files')
+  files(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Param('id') id: string) { return this.svc.admin.fieldFiles(req.authUser, object, id); }
 }

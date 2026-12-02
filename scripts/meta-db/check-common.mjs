@@ -54,7 +54,7 @@ export function pickApprovalPeople(chart) {
  * metadata published when it is not what is published. Fills `ctx` (cfg, pool, db). Returns the engine, the version store
  * module and the database.
  */
-export async function connectAndPublish(step, secrets, ctx, { actor, note }) {
+export async function connectAndPublish(step, secrets, ctx, { actor, note, recover }) {
   let conn;
   ctx.cfg = await step('settings', async () => { conn = settingsFrom(process.env); secrets.push(...secretsOf(conn.config)); return { ...conn.summary, company: COMPANY }; });
   const sql = await step('load driver', async () => {
@@ -67,6 +67,9 @@ export async function connectAndPublish(step, secrets, ctx, { actor, note }) {
   await step('connect', async () => { ctx.pool = await new sql.ConnectionPool(conn.config).connect(); });
   const db = ctx.db = transactional(sql, ctx.pool, dist('database/sql-params.js').bindParams);
   await step('apply crm_meta schema', () => meta.applyCrmMetaSchema(db));
+  // A check that stopped before its own rollback may have left its version published (F8 run of 2026-12-02); `recover`
+  // returns those versions, and only those, before the repository metadata is compared.
+  if (recover) await step('roll back what an earlier run of this check left published', () => recover(new engine.MetadataVersions(new meta.SqlMetaVersionStore(db))));
   await step('publish the repository metadata if it is not what is published', async () => {
     const svc = new engine.MetadataVersions(new meta.SqlMetaVersionStore(db)), files = readMetadata(repo);
     const now = await svc.published();
@@ -87,8 +90,8 @@ export async function connectAndPublish(step, secrets, ctx, { actor, note }) {
  * Connects and prepares a check; fills `ctx` as it goes (cfg, pool, db) so the caller's finally can clean up and close.
  * Returns the engine API with the approved chart and the people names source, the chart and the backend modules.
  */
-export async function openCheck(step, secrets, ctx, { actor, note }) {
-  const { engine, db } = await connectAndPublish(step, secrets, ctx, { actor, note });
+export async function openCheck(step, secrets, ctx, { actor, note, recover }) {
+  const { engine, db } = await connectAndPublish(step, secrets, ctx, { actor, note, recover });
   const { SqlObjectRecords } = dist('database/crm-obj-store.js');
   const { EngineRecords } = dist('modules/engine-api/engine-records.js');
   const { PublishedModels, sqlPublishedPorts } = dist('modules/engine-api/published-model.js');

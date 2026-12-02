@@ -23,6 +23,7 @@ import { EditorIndexScreen, ScreenEditorScreen } from './admin/screen/ScreenEdit
 import { useEditorAccess } from './admin/screen/use-editor-access';
 import { WorkflowEditorScreen } from './admin/workflow/WorkflowEditorScreen';
 import { RuleEditorScreen, RuleIndexScreen } from './admin/rules/RuleEditorScreen';
+import { FieldEditorScreen, FieldIndexScreen } from './admin/fields/FieldEditorScreen';
 
 type HqMenu = { screenKey?: string; path?: string; label: string; labelKey: string };
 const hqAdminRoutes: Array<{ screenKey: ScreenKey; path: string; icon: string }> = [
@@ -73,7 +74,7 @@ export default function App() {
   // F5-5: the engine's approval box and notifications, for every signed-in user (each sees only their own).
   if(!hq.enabled)links.push({to:ENGINE_APPROVALS_PATH,labelKey:'nav.engineApprovals',icon:'contract',mobilePrimary:false,end:false},{to:ENGINE_NOTIFICATIONS_PATH,labelKey:'nav.engineNotifications',icon:'report',mobilePrimary:false,end:false});
   // F6-4, F7-4: the settings editors, only for those the editor index answers (config.edit); the server checks every route again.
-  if(editors)links.push({to:'/engine-admin/screens',labelKey:'nav.engineScreens',icon:'ops',mobilePrimary:false,end:false},{to:'/engine-admin/workflow',labelKey:'nav.engineWorkflows',icon:'ops',mobilePrimary:false,end:true},{to:'/engine-admin/rules',labelKey:'nav.engineRules',icon:'ops',mobilePrimary:false,end:false});
+  if(editors)links.push({to:'/engine-admin/screens',labelKey:'nav.engineScreens',icon:'ops',mobilePrimary:false,end:false},{to:'/engine-admin/workflow',labelKey:'nav.engineWorkflows',icon:'ops',mobilePrimary:false,end:true},{to:'/engine-admin/rules',labelKey:'nav.engineRules',icon:'ops',mobilePrimary:false,end:false},{to:'/engine-admin/fields',labelKey:'nav.engineFields',icon:'ops',mobilePrimary:false,end:false});
   if(navigation.pending)return <main role="status">{text('loading')}</main>;
   if(navigation.error)return <main role="alert">{text('error')} <button onClick={navigation.refresh}>{text('retry')}</button></main>;
   if (hq.enabled && menu.isPending) return <main role="status">메뉴를 불러오는 중…</main>;
@@ -92,6 +93,8 @@ export default function App() {
         <Route path="/engine-admin/screens/:object/:screen" element={<ScreenEditorScreen />} />
         <Route path="/engine-admin/rules" element={<RuleIndexScreen />} />
         <Route path="/engine-admin/rules/:object" element={<RuleEditorScreen />} />
+        <Route path="/engine-admin/fields" element={<FieldIndexScreen />} />
+        <Route path="/engine-admin/fields/:object" element={<FieldEditorScreen />} />
         {navigation.managed&&MANAGED_EXTRA_ROUTES.filter(r=>navigation.allowed(r.screen)).map(r=><Route key={r.path} path={r.path} element={r.element}/>)}
         {hq.enabled ? hqRoutes.map(route => <Route key={route.path} path={route.path}
           element={permitted.has(route.screenKey) ? (route.path === '/collection-plans' ? <HqCollectionPlansPage /> : renderScreen(route.screenKey)) : <main role="alert">SCREEN_ACCESS_DENIED</main>} />) : activeRoutes.map(route => {

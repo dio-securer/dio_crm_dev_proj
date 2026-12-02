@@ -1,0 +1,105 @@
+// The field editor's server side (F8-1, docs/framework/design/F8-fields.md §5): read an object's fields with what the editor
+// needs, and stage a version made by applying a change list to the published files (field-edit.ts). Admin work only
+// (config.edit); publish and rollback stay the version routes. A staged version has passed the change checks, the load
+// checks, and the comparison with the published version (ADR 0004, D01-D03 and the other errors): a refused change never
+// becomes a version. The version names its base (STALE_BASE), as the other editors do.
+import { REQUIRED_LOCALES, diffBundles } from '@dio-crm/contracts/metadata';
+import type { MetadataFile } from '@dio-crm/contracts/metadata';
+import { loadRuntimeModel } from '../model';
+import type { MetadataVersions } from './service';
+import type { VersionActor } from './admin';
+import { VersionError } from './types';
+import { canPublish, needEdit, publishedBase } from './editor-base';
+import { applyFieldChanges, objectDir } from './field-edit';
+import { fieldUses } from './field-uses';
+import type { FieldRefusal } from './field-edit-input';
+
+export interface FieldEditorOption { code: string; labels: Record<string, string>; active: boolean }
+export interface FieldEditorField {
+  key: string; type: string; label: string; labels: Record<string, string>; required: boolean; system: boolean; hidden: boolean;
+  maxLength?: number; precision?: number; scale?: number; options?: FieldEditorOption[];
+  /** Places that keep the field from being hidden (metadata paths); empty when it can be hidden. */
+  uses: string[];
+  /** The choices are the workflow's states: changed in the workflow editor only. */
+  workflowState?: boolean;
+}
+export interface FieldEditorModel {
+  object: string; label: string; locales: readonly string[];
+  fields: FieldEditorField[];
+  /** Where a new field can be put: each screen with its sections. */
+  screens: { key: string; sections: { id: string; label: string }[] }[];
+  publishedVersionId: number; canPublish: boolean;
+}
+
+/** FIELD_EDIT_NOT_ALLOWED with every refusal. */
+export class FieldEditError extends VersionError {
+  constructor(readonly refusals: FieldRefusal[]) { super('FIELD_EDIT_NOT_ALLOWED'); }
+}
+export interface FieldStageInput { changes: unknown; baseVersionId: number; note?: string }
+
+const KEY = /^[a-z][a-z0-9_]{0,99}$/;
+const today = () => new Date().toISOString().slice(0, 10);
+/** Paths the field editor may change: the object's files, code groups, term files. */
+const editable = (objectKey: string, path: string) => path.startsWith(`${objectDir(objectKey)}/`) || path.startsWith('metadata/codes/') || path.startsWith('metadata/terms/');
+
+export class FieldAdmin {
+  constructor(private readonly versions: MetadataVersions) {}
+
+  async objects(actor: VersionActor, locale = 'ko-KR'): Promise<{ object: string; label: string }[]> {
+    needEdit(actor);
+    const model = loadRuntimeModel((await publishedBase(this.versions)).files).model;
+    if (!model) throw new VersionError('NOT_FOUND');
+    return model.objectKeys().filter(k => KEY.test(k)).map(k => ({ object: k, label: model.term(model.object(k)!.object.labelKey, locale) ?? k }));
+  }
+
+  async read(objectKey: string, actor: VersionActor, locale = 'ko-KR'): Promise<FieldEditorModel> {
+    needEdit(actor);
+    const base = await publishedBase(this.versions);
+    const model = loadRuntimeModel(base.files).model;
+    const ob = KEY.test(objectKey) ? model?.object(objectKey) : undefined;
+    if (!model || !ob) throw new VersionError('NOT_FOUND');
+    const both = (key: string) => Object.fromEntries(REQUIRED_LOCALES.map(l => [l, model.term(key, l) ?? '']));
+    const text = (key: string) => model.term(key, locale) ?? key;
+    const uses = fieldUses(model.bundle, objectKey);
+    return {
+      object: objectKey, label: text(ob.object.labelKey), locales: REQUIRED_LOCALES,
+      fields: ob.object.fields.map(f => ({
+        key: f.key, type: f.type, label: text(f.labelKey), labels: both(f.labelKey), required: f.required, system: f.system, hidden: f.deprecated !== undefined,
+        ...(f.maxLength !== undefined ? { maxLength: f.maxLength } : {}), ...(f.precision !== undefined ? { precision: f.precision } : {}), ...(f.scale !== undefined ? { scale: f.scale } : {}),
+        ...(f.type === 'enum' && f.enumCodeGroup ? { options: model.codeValues(f.enumCodeGroup).map(c => ({ code: c.code, labels: both(c.labelKey), active: c.active })) } : {}),
+        uses: uses.get(f.key) ?? [],
+        ...(ob.workflow && f.key === 'status' ? { workflowState: true } : {}),
+      })),
+      screens: ob.screens.map(s => ({ key: s.screen.screenKey, sections: s.screen.sections.map(x => ({ id: x.id, label: x.titleKey ? text(x.titleKey) : x.id })) })),
+      publishedVersionId: base.id, canPublish: canPublish(actor),
+    };
+  }
+
+  /** Stages the change list. 409 STALE_BASE, 422 FIELD_EDIT_NOT_ALLOWED (refusals) or 422 INVALID_METADATA (load checks) or INCOMPATIBLE (D01-D03 ...). */
+  async stage(objectKey: string, input: FieldStageInput, actor: VersionActor): Promise<{ id: number; notes: FieldRefusal[] }> {
+    const who = needEdit(actor);
+    const base = await publishedBase(this.versions, input.baseVersionId);
+    const model = loadRuntimeModel(base.files).model;
+    if (!model || !KEY.test(objectKey) || !model.object(objectKey)) throw new VersionError('NOT_FOUND');
+    const applied = applyFieldChanges(base.files, model.bundle, objectKey, input.changes, today());
+    if (applied.refusals.length) throw new FieldEditError(applied.refusals);
+    const loaded = loadRuntimeModel(applied.files);
+    if (!loaded.model) throw new VersionError('INVALID_METADATA', loaded.issues.filter(i => i.severity === 'error'));
+    const broken = diffBundles(model.bundle, loaded.model.bundle).filter(i => i.severity === 'error');
+    if (broken.length) throw new VersionError('INCOMPATIBLE', broken);
+    return { id: await this.versions.stage(applied.files, who, input.note, base.id), notes: applied.notes };
+  }
+
+  /** The files of version `versionId` the field editor may have changed that differ from its base (a removed file: content null). */
+  async changedFiles(objectKey: string, versionId: number, actor: VersionActor): Promise<{ path: string; content: string | null }[]> {
+    needEdit(actor);
+    if (!KEY.test(objectKey)) throw new VersionError('NOT_FOUND');
+    const v = await this.versions.version(versionId);
+    if (!v) throw new VersionError('NOT_FOUND');
+    const base = v.baseId === undefined ? undefined : await this.versions.version(v.baseId);
+    const contentIn = (files: readonly MetadataFile[] | undefined, p: string) => files?.find(f => f.path === p)?.content ?? null;
+    const paths = [...new Set([...v.files, ...(base?.files ?? [])].map(f => f.path))].filter(p => editable(objectKey, p)).sort();
+    return paths.map(p => ({ path: p, content: contentIn(v.files, p) }))
+      .filter(f => (base ? contentIn(base.files, f.path) !== f.content : f.content !== null));
+  }
+}

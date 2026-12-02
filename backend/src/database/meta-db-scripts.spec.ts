@@ -66,4 +66,15 @@ describe('scripts/meta-db', () => {
       fs.rmSync(tmp, { recursive: true });`);
     expect(result).toEqual({ none: [], some: [{ file: 'metadata/objects/lead/access.json', to: { kind: 'subtree', ownerField: 'owner_name' } }], broken: [] });
   });
+  it('migrate-legacy-leads: a dry run for any company, --apply only for company -1 (F9); the report shows no phone or e-mail', () => {
+    const result = run(`import { parseMigrateArgs, reportMarkdown } from './migrate-legacy-leads.mjs';
+      const tried = [['--company', '1'], ['--company', '-1', '--apply'], ['--company', '1', '--apply'], ['--apply'], ['--company', '0'], ['--company', 'x'], ['--company', '1', '--company', '2'], ['--more']];
+      const parsed = tried.map(a => { const r = parseMigrateArgs(a); return r.error ? 'refused' : r; });
+      const md = reportMarkdown({ apply: false, company: 1, runId: 'r', rows: 2, sourceTable: 'crm_lead', counts: { NEW: 1, REFUSED: 1 }, refusals: { 'UNKNOWN_CODE status': 1 }, notes: {},
+        left: [{ source: 'provider_no', reason: 'IDENTIFYING' }], examples: [{ sourceId: 'A1', name: 'Alpha | Clinic', outcome: 'REFUSED', errors: [{ code: 'UNKNOWN_CODE', field: 'status' }] }] }, 'T');
+      console.log(JSON.stringify({ parsed, md }));`);
+    expect(result.parsed).toEqual([{ company: 1, apply: false }, { company: -1, apply: true }, 'refused', 'refused', 'refused', 'refused', 'refused', 'refused']);
+    expect(result.md).toContain('| A1 | Alpha / Clinic | REFUSED | UNKNOWN_CODE status |');
+    expect(result.md).toContain('- provider_no: IDENTIFYING');
+  });
 });

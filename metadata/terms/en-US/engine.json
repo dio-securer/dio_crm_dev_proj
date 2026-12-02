@@ -57,6 +57,7 @@
   "engine.error.BAD_UNREAD": "Use true or false for unread.",
   "engine.error.DUPLICATE_FIELD": "This field was sent twice.",
   "engine.error.EMPTY": "Nothing was changed.",
+  "engine.error.FIELD_RETIRED": "This field is hidden: it takes no new value. You can still clear it.",
   "engine.error.INVALID_ACTION_INPUT": "Some inputs need to be corrected.",
   "engine.error.INVALID_DECISION_INPUT": "Enter a reason of 1 to 500 characters.",
   "engine.error.INVALID_RECORD": "Some values need to be corrected. See the marked fields.",

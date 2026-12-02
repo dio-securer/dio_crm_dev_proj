@@ -57,6 +57,7 @@
   "engine.error.BAD_UNREAD": "unread 는 true 또는 false 로 보내세요.",
   "engine.error.DUPLICATE_FIELD": "같은 필드를 두 번 보냈습니다.",
   "engine.error.EMPTY": "바뀐 내용이 없습니다.",
+  "engine.error.FIELD_RETIRED": "감춘 필드라 새 값을 넣을 수 없습니다. 비우는 것은 됩니다.",
   "engine.error.INVALID_ACTION_INPUT": "입력한 값 중 고칠 것이 있습니다.",
   "engine.error.INVALID_DECISION_INPUT": "사유를 1~500자로 입력하세요.",
   "engine.error.INVALID_RECORD": "고쳐야 할 값이 있습니다. 표시된 필드를 확인하세요.",

@@ -11,3 +11,4 @@ export type { UiModel, UiField, UiOption, UiScreen, UiScreenField, UiListView, U
 export * from './security';
 export { restrictUiModel, uiForActor, viewReadable, filterFields } from './ui-access';
 export * from './approvals';
+export * from './migration';

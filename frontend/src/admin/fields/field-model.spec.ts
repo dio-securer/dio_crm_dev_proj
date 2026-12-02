@@ -1,0 +1,58 @@
+// F8-3: the field editor's draft turns into the change list the server takes, in a fixed order; hints for keys, names,
+// choices and lengths; which fields cannot be hidden.
+import { describe, expect, it } from 'vitest';
+import { changesOf, draftsOf, hideBlock, newField, problemsOf } from './field-model';
+import type { FieldEditorModel, Labels } from './field-model';
+
+const L = (ko: string, en: string): Labels => ({ 'ko-KR': ko, 'en-US': en });
+const model: FieldEditorModel = {
+  object: 'lead', label: 'Lead', locales: ['ko-KR', 'en-US'], publishedVersionId: 3, canPublish: true,
+  screens: [{ key: 'create', sections: [{ id: 'info', label: 'Info' }] }, { key: 'detail', sections: [{ id: 'info', label: 'Info' }] }],
+  fields: [
+    { key: 'name', type: 'text', label: 'Name', labels: L('n', 'Name'), required: true, system: false, hidden: false, uses: [] },
+    { key: 'note', type: 'text', label: 'Note', labels: L('m', 'Note'), required: false, system: false, hidden: false, maxLength: 500, uses: [] },
+    { key: 'kind', type: 'enum', label: 'Kind', labels: L('k', 'Kind'), required: false, system: false, hidden: false, uses: [], options: [{ code: 'A', labels: L('a', 'A'), active: true }] },
+    { key: 'owner', type: 'text', label: 'Owner', labels: L('o', 'Owner'), required: false, system: false, hidden: false, uses: ['objects[lead]/access/rules[#0]/ownerField'] },
+    { key: 'old', type: 'text', label: 'Old', labels: L('o', 'Old'), required: false, system: false, hidden: true, uses: [] },
+    { key: 'updated_at', type: 'datetime', label: 'Updated', labels: L('u', 'Updated'), required: false, system: true, hidden: false, uses: [] },
+  ],
+};
+
+describe('field editor draft (F8-3)', () => {
+  it('no change while the drafts are the published fields', () => {
+    expect(changesOf(model, draftsOf(model), [])).toEqual([]);
+    expect(problemsOf(model, draftsOf(model), [])).toEqual([]);
+  });
+
+  it('new fields first, then each field: label, hide/show, optional, length, options', () => {
+    const d = draftsOf(model);
+    d.name = { ...d.name, required: false, labels: L('n2 ', 'Name') };
+    d.note = { ...d.note, maxLength: '800', hidden: true };
+    d.kind = { ...d.kind, options: [...d.kind.options!, { code: 'B', labels: L('b', 'B'), active: true }] };
+    d.old = { ...d.old, hidden: false };
+    const add = { ...newField(), key: 'source', type: 'enum', labels: L('s', 'Source'), options: [{ code: 'WEB', labels: L('w', 'Web'), active: true }], place: [{ screen: 'detail', section: 'info' }] };
+    expect(changesOf(model, d, [add])).toEqual([
+      { op: 'add', field: { key: 'source', type: 'enum', required: false }, labels: L('s', 'Source'), options: [{ code: 'WEB', labels: L('w', 'Web'), active: true }], place: [{ screen: 'detail', section: 'info' }] },
+      { op: 'label', key: 'name', labels: L('n2', 'Name') }, { op: 'optional', key: 'name' },
+      { op: 'hide', key: 'note' },
+      { op: 'options', key: 'kind', options: [{ code: 'A', labels: L('a', 'A'), active: true }, { code: 'B', labels: L('b', 'B'), active: true }] },
+      { op: 'show', key: 'old' },
+    ]);
+  });
+
+  it('hints: key form and taken, names, choices, lengths, a required new field off the create screen', () => {
+    const d = draftsOf(model);
+    d.note = { ...d.note, maxLength: '100' };
+    d.kind = { ...d.kind, options: [...d.kind.options!, { code: 'a', labels: L('', 'x'), active: true }] };
+    const added = [{ ...newField(), key: 'x_no', labels: L('k', 'e') }, { ...newField(), key: 'name', labels: L('k', '') },
+      { ...newField(), key: 'need', required: true, labels: L('k', 'e'), place: [{ screen: 'detail', section: 'info' }] }, { ...newField(), key: 'pick', type: 'enum', labels: L('k', 'e') }];
+    expect(problemsOf(model, d, added)).toEqual([
+      { key: 'x_no', problem: 'key' }, { key: 'name', problem: 'keyTaken' }, { key: 'name', problem: 'label' }, { key: 'need', problem: 'place' },
+      { key: 'pick', problem: 'options' }, { key: 'note', problem: 'length' }, { key: 'kind', problem: 'optionCode' }, { key: 'kind', problem: 'label' },
+    ]);
+  });
+
+  it('cannot hide system, required or used fields', () => {
+    expect(model.fields.map(hideBlock)).toEqual(['required', undefined, undefined, 'used', undefined, 'system']);
+  });
+});

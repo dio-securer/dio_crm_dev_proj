@@ -45,6 +45,8 @@ export function validateWrite(model: RuntimeModel, objectKey: string, input: unk
     if (field.system) { errors.push({ code: 'SYSTEM_FIELD', field: field.key }); continue; }
     if (readOnly.has(field.key) || (allowed && !allowed.edit)) { errors.push({ code: 'READ_ONLY_FIELD', field: field.key }); continue; }
     const raw = input[name];
+    // F8: a hidden (deprecated) field keeps its values but takes no new one; clearing it is allowed.
+    if (field.deprecated && !isBlank(raw)) { errors.push({ code: 'FIELD_RETIRED', field: field.key }); continue; }
     if (isBlank(raw)) {
       if (field.required) errors.push({ code: 'REQUIRED', field: field.key }); else values[field.key] = null;
       continue;

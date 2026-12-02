@@ -218,6 +218,15 @@
         "required": false,
         "sectionId": "info",
         "visible": true
+      },
+      {
+        "key": "inflow_source",
+        "labelKey": "lead.field.inflow_source",
+        "order": 11,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
       }
     ]
   },

@@ -16,3 +16,9 @@ export { checkScreenEdit, EDITABLE_FIELD_PROPS, NEW_ID, MAX_LABEL, titleKey } fr
 export type { ScreenRefusal, ScreenRefusalReason, NewLabel, ScreenEditCheck } from './screen-edit-check';
 export { RuleAdmin, RuleEditError, checkRuleEdit, rulesPath, ruleMessageKey } from './rule-admin';
 export type { RuleEditorModel, RuleEditorField, RuleEditRefusal, RuleEditRefusalReason, RuleStageInput } from './rule-admin';
+export { FieldAdmin, FieldEditError } from './field-admin';
+export type { FieldEditorModel, FieldEditorField, FieldEditorOption, FieldStageInput } from './field-admin';
+export { applyFieldChanges, codePath } from './field-edit';
+export { fieldUses } from './field-uses';
+export { EDITABLE_TYPES, FIELD_KEY, OPTION_CODE } from './field-edit-input';
+export type { FieldChange, FieldRefusal, FieldRefusalReason, NewField, OptionInput, Placement } from './field-edit-input';
