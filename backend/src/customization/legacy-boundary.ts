@@ -26,7 +26,7 @@ import {ConfiguredOpportunityGateway} from './opportunity-gateway';
 import {ConfiguredContractGateway} from './contract-gateway';
 import {ConfiguredSalesReportGateway} from './sales-report-gateway';
 import {ConfiguredActivityGateway} from './activity-gateway';
-import {ZodError} from 'zod';
+import {ZodError} from 'zod';import {numericIds} from './identity-ids';
 import {hasExtensionPayload,wantsExtensionRead} from './lead-extension-request';
 /** Runs after JWT guards, before any legacy controller/business side effect. */
 @Injectable()
@@ -82,7 +82,7 @@ export class LegacyConfigurationBoundary implements NestInterceptor {
    const roles=await query<{role_code:string;data_scope:string}>(`SELECT r.role_code,r.data_scope FROM crm_user_role ur WITH(HOLDLOCK) JOIN crm_role r WITH(HOLDLOCK) ON r.role_id=ur.role_id WHERE ur.user_id=@userId AND r.is_active=1`,{userId:current.user_id});
    const scopeOrder=['SELF','BRANCH','DIVISION','ALL','SYSTEM'] as const;
    const scope=roles.recordset.length?scopeOrder[Math.min(...roles.recordset.map(r=>Math.max(0,scopeOrder.indexOf(r.data_scope as typeof scopeOrder[number]))))]:'SELF';
-   req.authUser={...token,sub:Number(current.user_id),publicId:current.public_id,companyId:Number(current.company_id),organizationId:current.organization_id==null?undefined:Number(current.organization_id),permissions,roles:roles.recordset.map(r=>r.role_code),scope};
+   req.authUser={...token,...numericIds(current),publicId:current.public_id,permissions,roles:roles.recordset.map(r=>r.role_code),scope};
    return lastValueFrom(next.handle());
   }).catch(error=>{if(error instanceof ConfigError)throw new HttpException({statusCode:error.status,code:error.code,messageKey:`customization.errors.${error.code}`},error.status);if(error instanceof ZodError)throw new HttpException({statusCode:422,code:'INVALID_REQUEST',messageKey:'customization.errors.INVALID_REQUEST'},422);throw error;}));
  }
