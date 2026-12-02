@@ -75,8 +75,9 @@ async function main() {
       const had = await columns();
       const id = await stage([ADD]);
       same((await versions.version(id)).baseId, base.id, 'base_id');
-      // F10: the lead fields and the detail screen are chunk files; a new field goes into the last chunk of each.
-      const changed = (await fields.changedFiles('lead', id, ADMIN)).map(f => f.path.replace(/\/[0-9]+\.json$/, '/*'));
+      // F10: the lead fields and the detail screen are chunk files. The screen is written back whole, so a chunk whose text
+      // differs only in form (CRLF in a Windows checkout) is listed too; what counts is which files, not how many chunks.
+      const changed = [...new Set((await fields.changedFiles('lead', id, ADMIN)).map(f => f.path.replace(/\/[0-9]+\.json$/, '/*')))];
       same(changed, ['metadata/objects/lead/fields/*', 'metadata/objects/lead/screens/detail/*', 'metadata/terms/en-US/lead.json', 'metadata/terms/ko-KR/lead.json'], 'files');
       await admin.publish(id, ADMIN);
       same((await api.update(rep, 'lead', base.lead, { [KEY]: 'first' })).values[KEY], 'first', KEY);
