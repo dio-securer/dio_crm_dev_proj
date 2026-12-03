@@ -21,6 +21,19 @@ export function errorText(model: Pick<EngineUiModel, 'texts'>, code: string): st
   return model.texts[`${TEXT.errorPrefix}${code}`] ?? `${textOf(model, TEXT.unknownError)} (${code})`;
 }
 
+/**
+ * F11-6: how to fix a refusal: `engine.error.<code>.fix.<format>` for a field with an input format, else
+ * `engine.error.<code>.fix`; `{field}` becomes the field's label. Undefined when the code has no hint.
+ */
+export function errorFix(model: Pick<EngineUiModel, 'texts'>, code: string, field?: Pick<UiField, 'label' | 'format'>): string | undefined {
+  const base = `${TEXT.errorPrefix}${code}.fix`;
+  const text = (field?.format ? model.texts[`${base}.${field.format}`] : undefined) ?? model.texts[base];
+  return text?.split('{field}').join(field?.label ?? '');
+}
+/** The message and, when there is one, how to fix it. */
+export const errorWithFix = (model: Pick<EngineUiModel, 'texts'>, code: string, field?: Pick<UiField, 'label' | 'format'>): string =>
+  [errorText(model, code), errorFix(model, code, field)].filter(Boolean).join(' ');
+
 export const fieldOf = (model: EngineUiModel, key: string): UiField | undefined => model.fields.find(f => f.key === key);
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;

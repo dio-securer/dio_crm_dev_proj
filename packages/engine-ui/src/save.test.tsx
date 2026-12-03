@@ -24,9 +24,9 @@ describe('saving through the client', () => {
   it('turns a refusal into form errors mapped onto the fields of the screen that was used', async () => {
     const refused = Object.assign(new Error('INVALID_RECORD'), { statusCode: 400, errorCode: 'INVALID_RECORD', details: [{ code: 'REQUIRED', field: 'name' }, { code: 'SYSTEM_FIELD', field: 'updated_at' }] });
     const { c } = client(async () => { throw refused; });
-    expect(await saveRecord(c, contact, 'create', {})).toEqual({ ok: false, errors: { form: ['Some values need to be corrected. See the marked fields.', 'EN updated_at: This field is filled in by the system.'], fields: { name: ['This field is required.'] } } });
+    expect(await saveRecord(c, contact, 'create', {})).toEqual({ ok: false, errors: { form: ['Some values need to be corrected. See the marked fields.', 'EN updated_at: This field is filled in by the system.'], fields: { name: ['This field is required. Fill in EN name.'] } } });
     // updated_at is on the detail (edit) screen, so there the same error belongs to the field.
-    expect(await saveRecord(c, contact, 'edit', {}, '7')).toMatchObject({ ok: false, errors: { fields: { name: ['This field is required.'], updated_at: ['This field is filled in by the system.'] } } });
+    expect(await saveRecord(c, contact, 'edit', {}, '7')).toMatchObject({ ok: false, errors: { fields: { name: ['This field is required. Fill in EN name.'], updated_at: ['This field is filled in by the system.'] } } });
     const down = client(async () => { throw new TypeError('network'); });
     expect(await saveRecord(down.c, contact, 'create', {})).toEqual({ ok: false, errors: { form: ['Something went wrong. Try again.'], fields: {} } });
   });

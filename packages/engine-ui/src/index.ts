@@ -7,7 +7,7 @@ export { DetailView } from './DetailView';
 export { RecordForm } from './RecordForm';
 export { RelatedList } from './RelatedList';
 export { saveRecord } from './save';
-export { displayValue, errorText, failureOf, textOf, TEXT } from './text';
+export { displayValue, errorFix, errorText, errorWithFix, failureOf, textOf, TEXT } from './text';
 export { columnsOf, detailScreen, formScreen, placeScreen, viewOf } from './layout';
 export { editableFields, fromInput, initialState, mapErrors, payloadOf, toInput, toLocalInput, NO_ERRORS } from './form-values';
 export type { FormErrors, FormState, InputValue } from './form-values';

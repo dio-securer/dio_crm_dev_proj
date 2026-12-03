@@ -16,7 +16,7 @@ import { columnsOf, viewOf } from './layout';
 import { saveRecord } from './save';
 import { DuplicateNote } from './OwnerChange';
 import { StageBar } from './StageBar';
-import { DisplayOptions, TEXT, errorText, failureOf, textOf } from './text';
+import { DisplayOptions, TEXT, errorText, errorWithFix, failureOf, textOf } from './text';
 import { Loaded, useLoad } from './use-load';
 
 type Notice = { id: string; duplicates: { key: string[]; count: number }[] };
@@ -112,7 +112,7 @@ function DetailScreen({ client, model, locale, id, navigate, display, notice }: 
   // F11: shown only when the host can delete and the server says this user may; a refusal (e.g. still referenced) stays on the record.
   const onDelete = client.remove && model.access.delete ? async () => {
     try { await client.remove!(model.object.key, id); navigate({ mode: 'list' }); }
-    catch (error) { setDeleteError(errorText(model, failureOf(error).code)); }
+    catch (error) { setDeleteError(errorWithFix(model, failureOf(error).code)); }
   } : undefined;
   return (
     <Pending loaded={record} model={model}>

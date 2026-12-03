@@ -5,7 +5,7 @@ import { useState } from 'react';
 import type { UiAction } from '@dio-crm/engine';
 import type { EngineUiModel, Failure, LookupQuery, RecordHit } from './types';
 import { RecordPicker } from './RecordPicker';
-import { TEXT, errorText, failureOf, textOf } from './text';
+import { TEXT, errorWithFix, failureOf, textOf } from './text';
 import { APPROVAL_TEXT, say } from './approval-text';
 import { ruleMessages } from './rules';
 
@@ -87,7 +87,12 @@ export function ActionPanel({ model, run, onDone, available, approvalActions = [
             return <div key={i.key} className="engine-cell" data-action-input={i.key}>{caption}
               <RecordPicker model={model} id={`engine-action-${i.key}`} name={i.key} object={i.referenceObject} value={picks[i.key] ?? ''} disabled={busy} required={i.required} parent={up} findRecords={findRecords} onChange={pick} /></div>;
           })}
-          {failure && <p className="engine-error" role="alert">{errorText(model, failure.code)}</p>}
+          {failure && <div className="engine-error" role="alert" data-action-failure>
+            <p>{errorWithFix(model, failure.code)}</p>
+            {/* F11-6: each refused input by its label, with how to fix it. */}
+            {failure.errors.map((e, n) => { const input = current.inputs.find(i => i.key === e.field);
+              return <p key={n} data-failure-field={e.field}>{input ? `${input.label}: ` : ''}{errorWithFix(model, e.code, input ? { label: input.label } : undefined)}</p>; })}
+          </div>}
           <div className="engine-actions">
             <button type="button" className="engine-button" onClick={() => setOpen(undefined)}>{textOf(model, TEXT.cancel)}</button>
             <button type="submit" className="engine-button engine-primary" disabled={busy}>{textOf(model, TEXT.actionRun)}</button>

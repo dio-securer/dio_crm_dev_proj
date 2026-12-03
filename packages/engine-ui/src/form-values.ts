@@ -2,7 +2,7 @@
 // when the form is sent. The form sends what the user changed and nothing else; the server decides what is valid.
 import type { EngineUiModel, FieldValue, Failure, RecordData, UiField, UiOption } from './types';
 import type { FormMode, PlacedTab } from './layout';
-import { errorText, fieldOf } from './text';
+import { errorWithFix, fieldOf } from './text';
 import { ruleMessages } from './rules';
 
 export type InputValue = string | boolean;
@@ -69,10 +69,10 @@ export const NO_ERRORS: FormErrors = { form: [], fields: {} };
  */
 export function mapErrors(model: EngineUiModel, tabs: readonly PlacedTab[], failure: Failure): FormErrors {
   const shown = new Set(tabs.flatMap(t => t.sections).flatMap(s => s.fields).map(f => f.field.key));
-  const out: FormErrors = { form: [errorText(model, failure.code)], fields: {} };
+  const out: FormErrors = { form: [errorWithFix(model, failure.code)], fields: {} };
   for (const e of failure.errors) {
-    // F7: a rule's refusal is told with the rule's own message.
-    const message = e.rule ? ruleMessages(model, [e.rule])[0] : errorText(model, e.code);
+    // F7: a rule's refusal is told with the rule's own message. F11-6: otherwise what went wrong and how to fix it.
+    const message = e.rule ? ruleMessages(model, [e.rule])[0] : errorWithFix(model, e.code, e.field === undefined ? undefined : fieldOf(model, e.field));
     if (e.field !== undefined && shown.has(e.field)) (out.fields[e.field] ??= []).push(message);
     else out.form.push(e.field === undefined ? message : `${fieldOf(model, e.field)?.label ?? e.field}: ${message}`);
   }

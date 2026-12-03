@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { EngineUiModel, Failure, UserHit } from './types';
 import { UserInput } from './UserInput';
-import { TEXT, errorText, failureOf, textOf } from './text';
+import { TEXT, errorWithFix, failureOf, textOf } from './text';
 
 export interface OwnerChangeProps {
   model: EngineUiModel; selected: string[];
@@ -25,7 +25,7 @@ export function OwnerChange({ model, selected, findUsers, change, onDone }: Owne
       <span>{textOf(model, TEXT.ownerSelected).replace('{count}', String(selected.length))}</span>
       <UserInput model={model} id="engine-owner-change" name="owner" value={owner} disabled={busy} required={false} invalid={!!failure} findUsers={findUsers} onChange={setOwner} />
       <button type="button" className="engine-button engine-primary" disabled={busy || !owner || selected.length === 0} onClick={run}>{textOf(model, TEXT.ownerChange)}</button>
-      {failure && <p className="engine-error" role="alert">{errorText(model, failure.code)}</p>}
+      {failure && <p className="engine-error" role="alert">{errorWithFix(model, failure.code)}</p>}
     </div>
   );
 }

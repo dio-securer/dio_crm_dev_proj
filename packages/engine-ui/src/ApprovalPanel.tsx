@@ -5,7 +5,7 @@ import { useState } from 'react';
 import type { ApprovalRequestView, DecisionKind, PendingApproval } from './approval-types';
 import { APPROVAL_TEXT as A, personText, say, statusText, timeText } from './approval-text';
 import type { EngineUiModel, Failure } from './types';
-import { DisplayOptions, TEXT, errorText, failureOf, textOf } from './text';
+import { DisplayOptions, TEXT, errorWithFix, failureOf, textOf } from './text';
 
 export interface ApprovalPanelProps {
   model: EngineUiModel;
@@ -73,7 +73,7 @@ export function ApprovalPanel({ model, pending, items, decide, onDone, display, 
             <span>{t(open === 'approve' ? A.comment : A.reason)}{open === 'reject' ? ` (${textOf(model, TEXT.required)})` : ''}</span>
             <textarea name="text" maxLength={500} required={open === 'reject'} rows={3} />
           </label>
-          {failure && <p className="engine-error" role="alert">{errorText(model, failure.code)}</p>}
+          {failure && <p className="engine-error" role="alert">{errorWithFix(model, failure.code)}</p>}
           <div className="engine-actions">
             <button type="button" className="engine-button" onClick={() => setOpen(undefined)}>{textOf(model, TEXT.cancel)}</button>
             <button type="submit" className="engine-button engine-primary" disabled={busy}>{t(LABEL[open])}</button>
