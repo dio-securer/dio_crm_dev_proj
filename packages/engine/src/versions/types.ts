@@ -20,6 +20,8 @@ export interface VersionRecord {
   baseId?: number;
 }
 export type NewVersion = Omit<VersionRecord, 'id'>;
+/** F11-5: a version without its files, for the version list. */
+export type VersionSummary = Omit<VersionRecord, 'files'>;
 
 export interface VersionEvent {
   versionId: number; action: VersionAction; actor: string; at: string; fromVersionId?: number;
@@ -36,6 +38,8 @@ export interface VersionTx {
   insert(version: NewVersion): Promise<number>;
   update(id: number, change: Partial<Pick<VersionRecord, 'status' | 'publishedAt' | 'previousId'>>): Promise<void>;
   addEvent(event: VersionEvent): Promise<void>;
+  /** F11-5: up to `limit` versions without files, newest first, only those numbered below `before` when given. */
+  list(limit: number, before?: number): Promise<VersionSummary[]>;
 }
 export interface VersionStore { transaction<T>(work: (tx: VersionTx) => Promise<T>): Promise<T> }
 

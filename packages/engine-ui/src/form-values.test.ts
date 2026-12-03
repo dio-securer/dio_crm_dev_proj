@@ -64,9 +64,10 @@ describe('a refused save', () => {
     const failure = { status: 400, code: 'INVALID_RECORD', errors: [{ code: 'REQUIRED', field: 'name' }, { code: 'TYPE', field: 'visits' }, { code: 'TOO_LONG', field: 'name' },
       { code: 'READ_ONLY_FIELD', field: 'secret' }, { code: 'UNKNOWN_FIELD', field: 'ghost' }, { code: 'EMPTY' }] };
     expect(mapErrors(contact, createTabs, failure)).toEqual({
-      form: ['Some values need to be corrected. See the marked fields.', 'EN secret: This field cannot be changed.', 'ghost: This field does not exist.', 'Nothing was changed.'],
-      fields: { name: ['This field is required.', 'The value is too long.'], visits: ['The value has the wrong format.'] },
+      // F11-6: each message says how to fix it, with the field's label, where the code has a hint.
+      form: ['Some values need to be corrected. See the marked fields.', 'EN secret: This field cannot be changed. This value is set by an action (such as conversion) or an administrator.', 'ghost: This field does not exist.', 'Nothing was changed.'],
+      fields: { name: ['This field is required. Fill in EN name.', 'The value is too long. Shorten EN name.'], visits: ['The value has the wrong format. Enter EN visits again as the right kind of value (number, date, ...).'] },
     });
-    expect(mapErrors(contact, createTabs, { status: 403, code: 'ACCESS_DENIED', errors: [] })).toEqual({ form: ['You are not allowed to do this.'], fields: {} });
+    expect(mapErrors(contact, createTabs, { status: 403, code: 'ACCESS_DENIED', errors: [] })).toEqual({ form: ['You are not allowed to do this. Make yourself or someone in your unit the owner. For someone else\'s record, ask its owner or their manager.'], fields: {} });
   });
 });

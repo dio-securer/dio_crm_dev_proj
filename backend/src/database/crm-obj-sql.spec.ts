@@ -25,6 +25,13 @@ describe('record SQL', () => {
     expect(getStatement(lead, scope, { kind: 'anyOf', terms: [{ field: 'owner_name', values: [] }] }, 1, false).text).toContain('AND 1 = 0');
   });
 
+  it('F11-2: only the given record ids, as parameters; an empty list matches nothing', () => {
+    const s = listStatement(lead, scope, { kind: 'all' }, page, { ids: [12, 7] });
+    expect(s.text).toContain('AND 1 = 1 AND [id] IN (@p0, @p1)');
+    expect(s.params).toMatchObject({ p0: 12, p1: 7 });
+    expect(listStatement(lead, scope, { kind: 'all' }, page, { ids: [] }).text).toContain('AND 1 = 1 AND 1 = 0');
+  });
+
   it('carries hostile actor ids and values only as parameters', () => {
     const s = getStatement(lead, scope, { kind: 'anyOf', terms: [{ field: 'owner_name', values: EVIL }] }, 3, true);
     for (const evil of EVIL) expect(s.text).not.toContain(evil);

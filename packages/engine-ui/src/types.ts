@@ -5,7 +5,9 @@ import type { ApprovalRequestView, AvailableActions, DecisionKind } from './appr
 
 export type FieldValue = string | number | boolean | null;
 /** `duplicates` (F10-5): on a save's answer, the likely duplicates (counts per key). */
-export interface RecordData { id: string; values: Record<string, FieldValue>; duplicates?: { key: string[]; count: number }[] }
+/** `labels` (F11-2): per reference field, the names of the records it points at; null for a record the user cannot read. */
+export type RecordLabels = Record<string, Record<string, string | null>>;
+export interface RecordData { id: string; values: Record<string, FieldValue>; duplicates?: { key: string[]; count: number }[]; labels?: RecordLabels }
 /** The engine API's screen model: the object's settings in one language and what the signed-in user may do. */
 /** `delete` (F11): absent means no delete button (an older server or a preview). */
 export type EngineUiModel = UiModel & { access: { read: boolean; create: boolean; edit?: boolean; delete?: boolean; ownerChange?: boolean } };
@@ -17,9 +19,13 @@ export interface CountsPage { counts: { value: FieldValue; count: number }[]; to
 export interface RecordChange { field: string; from: FieldValue; to: FieldValue; at: string; by: string }
 export interface HistoryPage { id: string; changes: RecordChange[] }
 export interface ActionAnswer { id: string; values: Record<string, FieldValue>; created: Record<string, string | null> }
-export interface ListPage { items: RecordData[]; limit: number; offset: number }
+export interface ListPage { items: RecordData[]; limit: number; offset: number; labels?: RecordLabels }
 /** F10-3: one user the picker offers: the id stored, the name and the unit shown. */
 export interface UserHit { id: string; name: string; unit: string | null }
+/** F11-2: one record the picker offers: its id and name. */
+export interface RecordHit { id: string; name: string | null }
+/** F11-2: what the picker asks: name text and, for a record under another, the parent reference. */
+export interface LookupQuery { text: string; ref?: { field: string; value: string } }
 export interface EngineClient {
   model(object: string, locale: string): Promise<EngineUiModel>;
   list(object: string, query: ListQuery): Promise<ListPage>;
@@ -29,7 +35,7 @@ export interface EngineClient {
   /** Optional (F3-5): a host without it shows no history. */
   history?(object: string, id: string): Promise<HistoryPage>;
   /** Optional (F3-6): a host without it shows no action buttons. */
-  action?(object: string, id: string, action: string, inputs: Record<string, string>): Promise<ActionAnswer>;
+  action?(object: string, id: string, action: string, inputs: Record<string, string | boolean>): Promise<ActionAnswer>;
   /** Optional (F4-4): the action keys the actor may run on the record now; a host without it shows every offered action. */
   available?(object: string, id: string): Promise<AvailableActions>;
   /** Optional (F5-3): the record's approval requests, newest first; a host without it shows no approval panel. */
@@ -38,6 +44,8 @@ export interface EngineClient {
   decide?(requestId: string, kind: DecisionKind, body: Record<string, string>): Promise<unknown>;
   /** Optional (F10-3): the company's users whose name holds `text`; a host without it shows user fields as text. */
   users?(text: string): Promise<{ items: UserHit[] }>;
+  /** Optional (F11-2): up to 20 records of `object` by name; a host without it shows reference fields as number boxes. */
+  lookup?(object: string, query: LookupQuery): Promise<{ items: RecordHit[] }>;
   /** Optional (F10-5): the owner of many records at once (all or none). */
   changeOwner?(object: string, ids: string[], owner: string): Promise<{ changed: number }>;
   create(object: string, values: Record<string, FieldValue>): Promise<RecordData>;

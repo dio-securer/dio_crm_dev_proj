@@ -1,0 +1,9 @@
+/* The version screen (F11-5). Colours come from the design tokens only. */
+.version-screen table { width: 100%; border-collapse: collapse; }
+.version-screen th, .version-screen td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.version-screen tr[data-published="true"] { background: var(--surface-muted); }
+.version-diff details { border: 1px solid var(--border); border-radius: var(--radius-sm); margin: 6px 0; padding: 4px 8px; background: var(--surface); }
+.version-diff-lines { font-size: 12px; overflow-x: auto; margin: 4px 0; }
+.version-diff-add { display: block; color: var(--success); background: var(--success-bg); }
+.version-diff-del { display: block; color: var(--danger); background: var(--danger-bg); }
+.version-diff-skip { display: block; color: var(--text-soft); }

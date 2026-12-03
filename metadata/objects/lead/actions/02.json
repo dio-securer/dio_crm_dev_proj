@@ -5,6 +5,59 @@
         "field": "status",
         "op": "in",
         "value": [
+          "NEW",
+          "FIRST_VISIT",
+          "KEYMAN_MEETING"
+        ]
+      },
+      "confirmKey": "lead.action.exclude_confirm",
+      "enabled": true,
+      "featureKey": "lead_workflow",
+      "inputs": [
+        {
+          "codeGroup": "lead_exclusion_reason",
+          "key": "reason",
+          "labelKey": "lead.action.input.reason",
+          "required": true,
+          "type": "enum"
+        },
+        {
+          "key": "detail",
+          "labelKey": "lead.action.input.detail",
+          "maxLength": 1000,
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "key": "exclude",
+      "labelKey": "lead.action.exclude",
+      "permission": "lead.status.change",
+      "steps": [
+        {
+          "key": "done",
+          "kind": "update-self",
+          "values": {
+            "exclusion_detail": {
+              "from": "input",
+              "input": "detail"
+            },
+            "exclusion_reason": {
+              "from": "input",
+              "input": "reason"
+            },
+            "status": {
+              "from": "value",
+              "value": "CONTACT_EXCLUDED"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "condition": {
+        "field": "status",
+        "op": "in",
+        "value": [
           "FIRST_VISIT",
           "KEYMAN_MEETING",
           "CONTACT_EXCLUDED"

@@ -24,11 +24,41 @@
           "type": "reference"
         },
         {
+          "key": "existing_contact",
+          "labelKey": "lead.action.input.existing_contact",
+          "referenceObject": "contact",
+          "required": false,
+          "type": "reference",
+          "within": {
+            "field": "account",
+            "input": "existing_account"
+          }
+        },
+        {
           "key": "opportunity_name",
           "labelKey": "lead.action.input.opportunity_name",
           "maxLength": 200,
           "required": false,
           "type": "text"
+        },
+        {
+          "codeGroup": "opportunity_stage",
+          "key": "opportunity_stage",
+          "labelKey": "lead.action.input.opportunity_stage",
+          "required": false,
+          "type": "enum"
+        },
+        {
+          "key": "close_date",
+          "labelKey": "lead.action.input.close_date",
+          "required": false,
+          "type": "date"
+        },
+        {
+          "key": "skip_opportunity",
+          "labelKey": "lead.action.input.skip_opportunity",
+          "required": false,
+          "type": "boolean"
         }
       ],
       "key": "convert",
@@ -71,6 +101,7 @@
           "key": "contact",
           "kind": "create",
           "object": "contact",
+          "onlyIfEmpty": "existing_contact",
           "values": {
             "account": {
               "from": "input",
@@ -102,6 +133,7 @@
           "key": "opportunity",
           "kind": "create",
           "object": "opportunity",
+          "skipIf": "skip_opportunity",
           "values": {
             "account": {
               "from": "input",
@@ -110,6 +142,10 @@
                 "from": "step",
                 "step": "account"
               }
+            },
+            "close_date": {
+              "from": "input",
+              "input": "close_date"
             },
             "name": {
               "from": "input",
@@ -123,8 +159,12 @@
               "from": "record"
             },
             "stage": {
-              "from": "value",
-              "value": "DISCOVERY"
+              "from": "input",
+              "input": "opportunity_stage",
+              "otherwise": {
+                "from": "value",
+                "value": "DISCOVERY"
+              }
             }
           }
         },
@@ -141,8 +181,12 @@
               }
             },
             "converted_contact": {
-              "from": "step",
-              "step": "contact"
+              "from": "input",
+              "input": "existing_contact",
+              "otherwise": {
+                "from": "step",
+                "step": "contact"
+              }
             },
             "converted_opportunity": {
               "from": "step",
@@ -201,59 +245,6 @@
             "status": {
               "from": "value",
               "value": "KEYMAN_MEETING"
-            }
-          }
-        }
-      ]
-    },
-    {
-      "condition": {
-        "field": "status",
-        "op": "in",
-        "value": [
-          "NEW",
-          "FIRST_VISIT",
-          "KEYMAN_MEETING"
-        ]
-      },
-      "confirmKey": "lead.action.exclude_confirm",
-      "enabled": true,
-      "featureKey": "lead_workflow",
-      "inputs": [
-        {
-          "codeGroup": "lead_exclusion_reason",
-          "key": "reason",
-          "labelKey": "lead.action.input.reason",
-          "required": true,
-          "type": "enum"
-        },
-        {
-          "key": "detail",
-          "labelKey": "lead.action.input.detail",
-          "maxLength": 1000,
-          "required": false,
-          "type": "text"
-        }
-      ],
-      "key": "exclude",
-      "labelKey": "lead.action.exclude",
-      "permission": "lead.status.change",
-      "steps": [
-        {
-          "key": "done",
-          "kind": "update-self",
-          "values": {
-            "exclusion_detail": {
-              "from": "input",
-              "input": "detail"
-            },
-            "exclusion_reason": {
-              "from": "input",
-              "input": "reason"
-            },
-            "status": {
-              "from": "value",
-              "value": "CONTACT_EXCLUDED"
             }
           }
         }

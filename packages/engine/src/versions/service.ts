@@ -5,7 +5,7 @@ import { bundleFromFiles, diffBundles, parseWidenings, wideningKey, wideningOf }
 import type { Issue, MetadataBundle, MetadataFile, Widening } from '@dio-crm/contracts/metadata';
 import { loadRuntimeModel } from '../model';
 import { nextStatus } from './transitions';
-import { VersionError, VersionRecord, VersionStore, VersionTx } from './types';
+import { VersionError, VersionRecord, VersionStore, VersionSummary, VersionTx } from './types';
 
 export type Clock = () => string;
 
@@ -102,6 +102,11 @@ export class MetadataVersions {
   /** One version by id (any status), or undefined. */
   version(id: number): Promise<VersionRecord | undefined> {
     return this.store.transaction(tx => tx.get(id));
+  }
+
+  /** F11-5: up to `limit` versions without their files, newest first, below version `before` when given. */
+  list(limit: number, before?: number): Promise<VersionSummary[]> {
+    return this.store.transaction(tx => tx.list(limit, before));
   }
 
   /** The published version, or undefined before the first publish. */

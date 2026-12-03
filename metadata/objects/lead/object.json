@@ -11,5 +11,6 @@
   ],
   "key": "lead",
   "labelKey": "lead.label",
-  "pluralLabelKey": "lead.plural"
+  "pluralLabelKey": "lead.plural",
+  "titleField": "hospital_name"
 }

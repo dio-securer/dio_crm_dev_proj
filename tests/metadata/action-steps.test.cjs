@@ -45,6 +45,20 @@ test('A01 unknown input, A02 a later or unknown step, A03 a wrong reference, A04
   assert.deepEqual(issues(withAction(convert(a => { a.steps[2].values.updated_at = { from: 'value', value: 'x' }; return a; }))), ['A04_ACTION_SYSTEM_FIELD steps[done]/values/updated_at']);
 });
 
+test('F11-1: skipIf names a true/false input (A01, A05); within names another reference the field points at (A06)', () => {
+  const contact = { key: 'existing_contact', labelKey: 'lead.label', type: 'reference', referenceObject: 'contact', required: false, within: { input: 'existing_account', field: 'account' } };
+  const skip = { key: 'skip', labelKey: 'lead.label', type: 'boolean', required: false };
+  const ok = a => { a.inputs.push(contact, skip); a.steps[1].onlyIfEmpty = 'existing_contact'; a.steps[0].skipIf = 'skip'; return a; };
+  assert.deepEqual(issues(withAction(convert(ok))), []);
+  assert.deepEqual(issues(withAction(convert(a => { ok(a); a.steps[0].skipIf = 'nope'; return a; }))), ['A01_ACTION_UNKNOWN_INPUT steps[account]/skipIf']);
+  assert.deepEqual(issues(withAction(convert(a => { ok(a); a.steps[0].skipIf = 'existing_account'; return a; }))), ['A05_ACTION_SKIP_INPUT steps[account]/skipIf']);
+  for (const within of [{ input: 'nope', field: 'account' }, { input: 'skip', field: 'account' }, { input: 'existing_contact', field: 'account' }, { input: 'existing_account', field: 'phone' }, { input: 'existing_account', field: 'owner' }])
+    assert.deepEqual(issues(withAction(convert(a => { ok(a); a.inputs[1].within = within; return a; }))), ['A06_ACTION_WITHIN inputs[existing_contact]/within'], JSON.stringify(within));
+  const typed = withAction(convert(a => { ok(a); a.inputs[1].within.extra = 1; return a; }));
+  assert.ok(!m.metadataBundleSchema.safeParse(typed).success);
+  for (const type of ['date', 'datetime', 'boolean']) assert.deepEqual(issues(withAction(convert(a => { a.inputs.push({ key: 'x', labelKey: 'lead.label', type, required: false }); return a; }))), [], type);
+});
+
 test('unknown objects and fields are R01 / R02; the permission must be in the admin catalog', () => {
   assert.deepEqual(issues(withAction(convert(a => { a.steps[0].object = 'nope'; return a; }))), ['R01_UNKNOWN_ENTITY steps[account]/object']);
   assert.deepEqual(issues(withAction(convert(a => { a.steps[0].values.nope = { from: 'value', value: 1 }; return a; }))), ['R02_UNKNOWN_FIELD steps[account]/values/nope']);

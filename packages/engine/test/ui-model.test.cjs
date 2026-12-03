@@ -38,7 +38,7 @@ test('lead in en-US: object, fields with options, screens and views in display o
   assert.deepEqual(create.fields.filter(f => f.sectionId === 'info').slice(0, 2).map(f => [f.key, f.label, f.required, f.order]), [['hospital_name', 'Hospital name', true, 0], ['status', 'Status', true, 1]]);
   assert.deepEqual(ui.listViews.map(v => [v.key, v.label, v.pageSize, v.sort]), [['hq_default', 'All leads', 25, [{ field: 'updated_at', direction: 'DESC' }]], ['excluded', 'Excluded leads', 25, [{ field: 'updated_at', direction: 'DESC' }]]]);
   assert.deepEqual(ui.listViews[1].columns, ['hospital_name', 'status', 'owner_name', 'exclusion_reason', 'updated_at']);
-  assert.deepEqual(ui.related, [{ object: 'activity', field: 'lead', label: 'Activities', fieldLabel: 'Lead' }, { object: 'opportunity', field: 'source_lead', label: 'Opportunities', fieldLabel: 'Source lead' }]);
+  assert.deepEqual(ui.related, [{ object: 'activity', field: 'lead', label: 'Activities', fieldLabel: 'Lead', view: 'related' }, { object: 'opportunity', field: 'source_lead', label: 'Opportunities', fieldLabel: 'Source lead' }]);
 });
 
 test('lead in ko-KR takes every label and fixed text from the ko-KR terms', () => {
@@ -103,7 +103,7 @@ test('an enum field offers only the active codes, in their order; the others sta
 
 test('related lists come from reference fields of other objects that point here (deprecated ones left out)', () => {
   const model = load([...readMetadata(), ...visit]);
-  assert.deepEqual(buildUiModel(model, 'lead', 'en-US').related, [{ object: 'activity', field: 'lead', label: 'Activities', fieldLabel: 'Lead' }, { object: 'opportunity', field: 'source_lead', label: 'Opportunities', fieldLabel: 'Source lead' }, { object: 'visit', field: 'lead_ref', label: 'Key person', fieldLabel: 'Lead' }]);
+  assert.deepEqual(buildUiModel(model, 'lead', 'en-US').related, [{ object: 'activity', field: 'lead', label: 'Activities', fieldLabel: 'Lead', view: 'related' }, { object: 'opportunity', field: 'source_lead', label: 'Opportunities', fieldLabel: 'Source lead' }, { object: 'visit', field: 'lead_ref', label: 'Key person', fieldLabel: 'Lead' }]);
   assert.deepEqual(buildUiModel(model, 'visit', 'en-US').related, [{ object: 'visit', field: 'self_ref', label: 'Key person', fieldLabel: 'Leads' }]);
   assert.equal(buildUiModel(model, 'visit', 'en-US').fields[0].referenceObject, 'lead');
   assert.deepEqual(buildUiModel(model, 'visit', 'en-US').listViews, []);
@@ -121,14 +121,32 @@ test('engine actions: label, confirmation and inputs only; narrowed to what the 
   const model = load();
   const ui = buildUiModel(model, 'lead', 'en-US');
   const convert = ui.actions.filter(a => a.permission === 'lead.convert');
-  assert.deepEqual(convert.map(a => [a.key, a.label, a.permission, a.inputs.map(i => i.key)]), [['convert', 'Convert', 'lead.convert', ['existing_account', 'opportunity_name']]]);
+  assert.deepEqual(convert.map(a => [a.key, a.label, a.permission, a.inputs.map(i => i.key)]), [['convert', 'Convert', 'lead.convert', ['existing_account', 'existing_contact', 'opportunity_name', 'opportunity_stage', 'close_date', 'skip_opportunity']]]);
+  // F11-1: the existing contact must lie under the chosen account.
+  assert.deepEqual(convert[0].inputs.find(i => i.key === 'existing_contact').within, { input: 'existing_account', field: 'account' });
   // The lead workflow actions (F4-3) sit next to it, each behind its own permission.
-  assert.deepEqual(ui.actions.filter(a => a.permission !== 'lead.convert').map(a => a.permission).sort(), ['lead.status.change', 'lead.status.change', 'lead.status.change', 'lead.status.revert', 'lead.status.revert', 'lead.status.revert']);
+  assert.deepEqual(ui.actions.filter(a => a.permission !== 'lead.convert').map(a => a.permission).sort(), ['lead.status.change', 'lead.status.change', 'lead.status.change', 'lead.status.change', 'lead.status.revert', 'lead.status.revert', 'lead.status.revert']);
   assert.deepEqual(uiForActor(ui, { userId: 'u', permissions: [] }, model).actions, []);
   assert.equal(uiForActor(ui, { userId: 'u', permissions: ['lead.convert'] }, model).actions.length, 1);
   assert.deepEqual(uiForActor(ui, { userId: 'u', permissions: ['lead.convert'], grants: { sets: [{ key: 's', objects: { lead: { read: true } }, fields: { lead: { '*': { read: true } } } }] } }, model).actions, []);
   const granted = { sets: [{ key: 's', objects: { lead: { read: true } }, fields: { lead: { '*': { read: true } } }, actions: { 'lead.convert': true } }] };
   assert.equal(uiForActor(ui, { userId: 'u', permissions: [], grants: granted }, model).actions.length, 1);
+  // F11-3: an action names the objects its create steps make.
+  assert.deepEqual(convert[0].creates, ['account', 'contact', 'opportunity']);
+  assert.deepEqual(ui.actions.find(a => a.key === 'plan_activity').creates, ['activity']);
+  assert.equal(ui.actions.find(a => a.key === 'exclude').creates, undefined);
+});
+
+test('F11-3: a related list follows the child view named related; an actor who cannot read its sort field keeps the list without it', () => {
+  const { uiForActor } = require('../dist');
+  const model = load();
+  const ui = buildUiModel(model, 'lead', 'en-US');
+  const set = hidden => ({ sets: [{ key: 's', objects: { lead: { read: true }, activity: { read: true }, opportunity: { read: true } },
+    fields: { lead: { '*': { read: true } }, activity: { '*': { read: true }, ...(hidden ? { planned_at: { read: false } } : {}) }, opportunity: { '*': { read: true } } } }] });
+  assert.equal(uiForActor(ui, { userId: 'u', permissions: [], grants: set(false) }, model).related.find(r => r.object === 'activity').view, 'related');
+  const narrowed = uiForActor(ui, { userId: 'u', permissions: [], grants: set(true) }, model).related.find(r => r.object === 'activity');
+  assert.ok(narrowed);
+  assert.equal(narrowed.view, undefined);
 });
 
 test('F10-6: a choice input of an action carries its active codes with labels', () => {

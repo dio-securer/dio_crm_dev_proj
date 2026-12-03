@@ -2,5 +2,6 @@
   "aliases": [],
   "key": "opportunity",
   "labelKey": "opportunity.label",
-  "pluralLabelKey": "opportunity.plural"
+  "pluralLabelKey": "opportunity.plural",
+  "titleField": "name"
 }

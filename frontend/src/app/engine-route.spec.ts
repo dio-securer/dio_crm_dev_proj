@@ -33,6 +33,8 @@ describe('engine screen URLs', () => {
     expect(engineApi.records('lead')).toBe('/api/engine/objects/lead/records');
     expect(engineApi.records('visit', { view: 'v', limit: 20, offset: 40, ref: { field: 'lead_ref', value: '7&x=1' } })).toBe('/api/engine/objects/visit/records?view=v&limit=20&offset=40&ref.lead_ref=7%26x%3D1');
     expect(engineApi.record('a/b', '../1')).toBe('/api/engine/objects/a%2Fb/records/..%2F1');
+    // F11-2: the picker's lookup, with the parent reference.
+    expect(engineApi.lookup('contact', { text: 'K&m', ref: { field: 'account', value: '3' } })).toBe('/api/engine/objects/contact/lookup?q=K%26m&ref.account=3');
   });
 });
 

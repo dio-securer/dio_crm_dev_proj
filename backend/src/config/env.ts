@@ -5,11 +5,12 @@ const schema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   APP_VERSION: z.string().default('0.1.0'),
 
-  CRM_DB_SERVER: z.string().default('192.168.10.152'),
-  CRM_DB_PORT: z.coerce.number().int().min(1).max(65535).default(1616),
-  CRM_DB_DATABASE: z.string().default('smart_web'),
-  CRM_DB_USER: z.string().default('erp'),
-  CRM_DB_PASSWORD: z.string().default('itsp@7735'),
+  // No built-in address, account or password (F11-8): they come only from the environment, and production refuses to start without them.
+  CRM_DB_SERVER: z.string().default('localhost'),
+  CRM_DB_PORT: z.coerce.number().int().min(1).max(65535).default(1433),
+  CRM_DB_DATABASE: z.string().default(''),
+  CRM_DB_USER: z.string().default(''),
+  CRM_DB_PASSWORD: z.string().default(''),
   CRM_DB_ENCRYPT: z.enum(['true', 'false']).default('false'),
   CRM_DB_POOL_MAX: z.coerce.number().int().min(1).max(200).default(20),
   CRM_DB_CONNECT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(10000),
@@ -43,7 +44,9 @@ const schema = z.object({
 }).superRefine((value, ctx) => {
   if (value.NODE_ENV !== 'production') return;
   const invalid = [
-    ['CRM_DB_PASSWORD', value.CRM_DB_PASSWORD === 'CHANGE_ME'],
+    ['CRM_DB_DATABASE', value.CRM_DB_DATABASE.trim() === ''],
+    ['CRM_DB_USER', value.CRM_DB_USER.trim() === ''],
+    ['CRM_DB_PASSWORD', value.CRM_DB_PASSWORD === '' || value.CRM_DB_PASSWORD.startsWith('CHANGE_ME')],
     ['JWT_ACCESS_SECRET', value.JWT_ACCESS_SECRET.startsWith('CHANGE_ME') || value.JWT_ACCESS_SECRET.length < 32],
     ['JWT_REFRESH_SECRET', value.JWT_REFRESH_SECRET.startsWith('CHANGE_ME') || value.JWT_REFRESH_SECRET.length < 32],
     ['CORS_ORIGINS', value.CORS_ORIGINS.trim() === '*' || value.CORS_ORIGINS.trim() === '']

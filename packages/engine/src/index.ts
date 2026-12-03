@@ -6,7 +6,7 @@ export { canAccessRow, filterRows, accessPredicate, matchesPredicate } from './r
 export type { Actor, RowAccessRule, AccessPredicate, Row } from './row-access';
 export * from './versions';
 export * from './records';
-export { buildUiModel, isUiLocale, UI_TEXT_PREFIX } from './ui-model';
+export { buildUiModel, isUiLocale, UI_TEXT_PREFIX, RELATED_VIEW } from './ui-model';
 export type { UiModel, UiField, UiOption, UiScreen, UiScreenField, UiListView, UiRelated, UiAction, UiActionInput, UiRule, UiRuleEffect, UiStages } from './ui-model';
 export * from './security';
 export { restrictUiModel, uiForActor, viewReadable, filterFields } from './ui-access';

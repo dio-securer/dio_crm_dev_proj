@@ -1,8 +1,9 @@
 // The generic create / edit form (F2-5): the screen's sections and fields as inputs by field type. The server checks
 // the values; a refused save comes back as errors that are shown under their fields.
 import { FormEvent, useState } from 'react';
-import type { EngineUiModel, FieldValue, RecordData, UserHit } from './types';
+import type { EngineUiModel, FieldValue, LookupQuery, RecordData, RecordHit, UserHit } from './types';
 import { UserInput } from './UserInput';
+import { RecordPicker } from './RecordPicker';
 import { FieldInput } from './FieldInput';
 import { FormMode, PlacedField, formScreen, placeScreen } from './layout';
 import { FormErrors, FormState, InputValue, NO_ERRORS, fromInput, initialState, linkedOptions, payloadOf, setLinked } from './form-values';
@@ -20,9 +21,11 @@ export interface RecordFormProps {
   initialInput?: FormState;
   /** F10-3: searches the company's users for `format: user` fields; without it they are text boxes. */
   findUsers?: (text: string) => Promise<UserHit[]>;
+  /** F11-2: searches records by name for reference fields; without it they are number boxes. */
+  findRecords?: (object: string, query: LookupQuery) => Promise<RecordHit[]>;
 }
 
-export function RecordForm({ model, mode, record, errors = NO_ERRORS, busy = false, onSubmit, onCancel, initialInput, findUsers }: RecordFormProps) {
+export function RecordForm({ model, mode, record, errors = NO_ERRORS, busy = false, onSubmit, onCancel, initialInput, findUsers, findRecords }: RecordFormProps) {
   const screen = formScreen(model, mode);
   const tabs = screen ? placeScreen(model, screen) : [];
   const [initial] = useState<FormState>(() => initialState(tabs, record));
@@ -46,7 +49,10 @@ export function RecordForm({ model, mode, record, errors = NO_ERRORS, busy = fal
     return (
       <div key={field.key} className={`engine-cell${messages.length ? ' engine-invalid' : ''}`} data-field={field.key}>
         <label htmlFor={id}>{placed.label}{required && <span className="engine-required" title={textOf(model, TEXT.required)}> *</span>}</label>
-        {field.format === 'user' && findUsers
+        {field.type === 'reference' && field.lookup && field.referenceObject && findRecords
+          ? <RecordPicker model={model} id={id} name={field.key} object={field.referenceObject} value={String(state[field.key] ?? '')} disabled={disabled} required={required} invalid={messages.length > 0}
+            describedBy={messages.length ? `${id}-error` : undefined} label={record?.labels?.[field.key]?.[String(state[field.key] ?? '')]} findRecords={findRecords} onChange={value => setState(s => ({ ...s, [field.key]: value }))} />
+          : field.format === 'user' && findUsers
           ? <UserInput model={model} id={id} name={field.key} value={String(state[field.key] ?? '')} disabled={disabled} required={required} invalid={messages.length > 0}
             describedBy={messages.length ? `${id}-error` : undefined} findUsers={findUsers} onChange={value => setState(s => ({ ...s, [field.key]: value }))} />
           : <FieldInput field={field} id={id} value={state[field.key] ?? ''} disabled={disabled} required={required} invalid={messages.length > 0}

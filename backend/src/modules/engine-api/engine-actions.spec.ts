@@ -77,7 +77,7 @@ describe('engine API: actions (F3-6 step 3)', () => {
     const { api } = await engineFixture(leadWorkflowOff(readMetadata({ security: true })));
     const sales = caller('u1', 1, { roles: ['SALES_REP'] });
     const lead = await api.create(sales, 'lead', LEAD1);
-    expect((await api.ui(sales, 'lead', 'en-US')).actions.map(a => a.key).sort()).toEqual(['convert', 'exclude', 'to_first_visit', 'to_keyman_meeting']);
+    expect((await api.ui(sales, 'lead', 'en-US')).actions.map(a => a.key).sort()).toEqual(['convert', 'exclude', 'plan_activity', 'to_first_visit', 'to_keyman_meeting']);
     const r = await api.action(sales, 'lead', lead.id, 'convert', {});
     expect(r.values.status).toBe('CONVERTED');
     expect((await api.get(sales, 'opportunity', r.created.opportunity!)).values.owner_name).toBe('u1');

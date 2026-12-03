@@ -64,9 +64,18 @@ export function checkStateDetails(ctx: Context, ob: ObjectBundle, base: string) 
   });
 }
 
+/** F11-2: the title field is a text field of the object (R02 when unknown, R12 when not text). */
+export function checkTitleField(ctx: Context, ob: ObjectBundle, base: string) {
+  const name = ob.object.titleField;
+  if (name === undefined) return;
+  const type = useField(ctx, ob.object.key, name, `${base}/object/titleField`);
+  if (type && type !== 'text') ctx.add('R12_TITLE_FIELD_TYPE', `${base}/object/titleField`, { field: name, type });
+}
+
 /** The checks of this file that look at one object. */
 export function checkObjectLinks(ctx: Context, ob: ObjectBundle, base: string) {
   checkDuplicateKeys(ctx, ob, base);
+  checkTitleField(ctx, ob, base);
   checkStateDetails(ctx, ob, base);
   checkFormulas(ctx, ob, base);
 }

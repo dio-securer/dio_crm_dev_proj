@@ -2,5 +2,6 @@
   "aliases": [],
   "key": "account",
   "labelKey": "account.label",
-  "pluralLabelKey": "account.plural"
+  "pluralLabelKey": "account.plural",
+  "titleField": "name"
 }

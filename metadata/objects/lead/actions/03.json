@@ -1,0 +1,82 @@
+{
+  "actions": [
+    {
+      "condition": {
+        "field": "status",
+        "op": "ne",
+        "value": "CONTACT_EXCLUDED"
+      },
+      "confirmKey": "lead.action.plan_activity_confirm",
+      "enabled": true,
+      "featureKey": "lead_workflow",
+      "inputs": [
+        {
+          "codeGroup": "activity_visit_purpose",
+          "key": "visit_purpose",
+          "labelKey": "lead.action.input.visit_purpose",
+          "required": false,
+          "type": "enum"
+        },
+        {
+          "key": "activity_date",
+          "labelKey": "lead.action.input.activity_date",
+          "required": true,
+          "type": "date"
+        },
+        {
+          "key": "planned_at",
+          "labelKey": "lead.action.input.planned_at",
+          "required": false,
+          "type": "datetime"
+        },
+        {
+          "key": "subject",
+          "labelKey": "lead.action.input.subject",
+          "maxLength": 200,
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "key": "plan_activity",
+      "labelKey": "lead.action.plan_activity",
+      "permission": "lead.status.change",
+      "steps": [
+        {
+          "key": "activity",
+          "kind": "create",
+          "object": "activity",
+          "values": {
+            "account": {
+              "field": "converted_account",
+              "from": "self"
+            },
+            "activity_date": {
+              "from": "input",
+              "input": "activity_date"
+            },
+            "activity_type": {
+              "from": "value",
+              "value": "VISIT"
+            },
+            "lead": {
+              "from": "record"
+            },
+            "planned_at": {
+              "from": "input",
+              "input": "planned_at"
+            },
+            "subject": {
+              "from": "input",
+              "input": "subject"
+            },
+            "visit_purpose": {
+              "from": "input",
+              "input": "visit_purpose"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "entity": "lead"
+}

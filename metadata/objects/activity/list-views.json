@@ -29,6 +29,37 @@
           "field": "activity_date"
         }
       ]
+    },
+    {
+      "columns": [
+        "subject",
+        "activity_type",
+        "activity_date",
+        "planned_at",
+        "visit_purpose",
+        "owner_name"
+      ],
+      "filter": {
+        "arg": {
+          "field": "activity_date",
+          "op": "isEmpty"
+        },
+        "op": "not"
+      },
+      "key": "related",
+      "labelKey": "activity.view.related",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "DESC",
+          "field": "planned_at"
+        },
+        {
+          "direction": "DESC",
+          "field": "activity_date"
+        }
+      ]
     }
   ]
 }
