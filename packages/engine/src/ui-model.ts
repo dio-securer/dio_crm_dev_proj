@@ -33,8 +33,12 @@ export interface UiListView { key: string; label: string; columns: string[]; sor
 /** An engine action the screen offers as a button (F3-6); the server checks permission and condition again when it runs. */
 /** `within` (F11-1): a reference input lists only records whose `field` is the value of the other input `input`. */
 export interface UiActionInput { key: string; label: string; type: 'text' | 'reference' | 'enum' | 'date' | 'datetime' | 'boolean'; referenceObject?: string; within?: { input: string; field: string }; lookup?: true; required: boolean; maxLength?: number; options?: UiOption[] }
-export interface UiAction { key: string; label: string; confirm: string; permission: string; inputs: UiActionInput[] }
-export interface UiRelated { object: string; field: string; label: string; fieldLabel: string }
+/** `creates` (F11-3): the objects the action's create steps make, so a screen can offer it as "add one" next to that list. */
+export interface UiAction { key: string; label: string; confirm: string; permission: string; inputs: UiActionInput[]; creates?: string[] }
+/** `view` (F11-3): the child's list view named `related`, whose sort and filter the related list follows; such a list is
+ * also previewed in the narrow-screen summary. */
+export const RELATED_VIEW = 'related';
+export interface UiRelated { object: string; field: string; label: string; fieldLabel: string; view?: string }
 export interface UiModel {
   locale: string;
   object: { key: string; label: string; pluralLabel: string };
@@ -92,7 +96,9 @@ function related(model: RuntimeModel, objectKey: string, text: (key: string) => 
   for (const key of model.objectKeys()) {
     const other = model.object(key)!.object;
     for (const f of other.fields) {
-      if (f.type === 'reference' && f.referenceObject === objectKey && !f.deprecated) out.push({ object: other.key, field: f.key, label: text(other.pluralLabelKey), fieldLabel: text(f.labelKey) });
+      if (f.type !== 'reference' || f.referenceObject !== objectKey || f.deprecated) continue;
+      const view = model.object(key)!.listViews?.views.some(v => v.key === RELATED_VIEW) ? { view: RELATED_VIEW } : {};
+      out.push({ object: other.key, field: f.key, label: text(other.pluralLabelKey), fieldLabel: text(f.labelKey), ...view });
     }
   }
   return out;
@@ -116,6 +122,7 @@ export function buildUiModel(model: RuntimeModel, objectKey: string, locale: str
     related: related(model, objectKey, text),
     actions: (ob.actions?.actions ?? []).filter(a => a.enabled && a.steps?.length && actionFeatureOn(model, a)).map(a => ({
       key: a.key, label: text(a.labelKey), confirm: text(a.confirmKey), permission: a.permission,
+      ...(a.steps!.some(s => s.kind === 'create') ? { creates: [...new Set(a.steps!.flatMap(s => (s.kind === 'create' ? [s.object] : [])))] } : {}),
       inputs: (a.inputs ?? []).map(i => ({ key: i.key, label: text(i.labelKey), type: i.type, required: i.required, ...(i.referenceObject ? { referenceObject: i.referenceObject, ...(titleFieldOf(model, i.referenceObject) ? { lookup: true as const } : {}) } : {}), ...(i.within ? { within: { ...i.within } } : {}), ...(i.maxLength ? { maxLength: i.maxLength } : {}),
         ...(i.codeGroup ? { options: model.codeValues(i.codeGroup).filter(c => c.active).map(c => ({ code: c.code, label: text(c.labelKey) })) } : {}) })),
     })),

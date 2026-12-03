@@ -22,12 +22,16 @@ export interface DetailViewProps {
   children?: ReactNode;
   /** F10-4: shown above the tabs (the stage bar). */
   top?: ReactNode;
+  /** F11-3: the narrow-screen summary's preview of a related list (its title and cards); "open" goes to the related view. */
+  preview?: { title: string; body: ReactNode };
+  /** F11-3: narrow-screen shortcuts (e.g. an action that adds a record to the previewed list); each also shows the related view. */
+  quick?: { key: string; label: string; onClick: () => void }[];
 }
 
 export type MobileView = 'summary' | 'info' | 'related';
 const VIEWS: { key: MobileView; text: string }[] = [{ key: 'summary', text: TEXT.summary }, { key: 'info', text: TEXT.info }, { key: 'related', text: TEXT.related }];
 
-export function DetailView({ model, record, navigate, display: given, initialTab, editable = true, onDelete, deleteError, children, top }: DetailViewProps) {
+export function DetailView({ model, record, navigate, display: given, initialTab, editable = true, onDelete, deleteError, children, top, preview, quick = [] }: DetailViewProps) {
   const [asking, setAsking] = useState(false);
   // F11-2: reference values read as the names of the records they point at.
   const display: DisplayOptions = { ...given, labels: record.labels };
@@ -82,6 +86,7 @@ export function DetailView({ model, record, navigate, display: given, initialTab
       <nav className="engine-m-quick" aria-label={textOf(model, TEXT.quick)}>
         {phone && <a href={`tel:${phone}`}><Icon name="phone" size={18} />{textOf(model, TEXT.callNow)}</a>}
         {editable && <button type="button" onClick={edit}><Icon name="edit" size={18} />{textOf(model, TEXT.editInfo)}</button>}
+        {quick.map(q => <button key={q.key} type="button" data-quick={q.key} onClick={() => { q.onClick(); setView('related'); }}><Icon name="edit" size={18} />{q.label}</button>)}
         <button type="button" onClick={() => setView('related')}><Icon name="link" size={18} />{textOf(model, TEXT.related)}</button>
       </nav>
       <nav className="engine-m-tabs" aria-label={textOf(model, TEXT.sections)}>
@@ -93,6 +98,12 @@ export function DetailView({ model, record, navigate, display: given, initialTab
           <section className="engine-m-basic" data-basic>
             <div className="engine-m-heading"><h3>{textOf(model, TEXT.basic)}</h3><button type="button" onClick={() => setView('info')}>{textOf(model, TEXT.open)} ›</button></div>
             <dl>{basic.map(b => <div key={b.field.key} data-basic-field={b.field.key}><dt>{b.label}</dt><dd>{displayValue(model, b.field, record.values[b.field.key], display)}</dd></div>)}</dl>
+          </section>
+        )}
+        {preview && (
+          <section className="engine-m-basic engine-m-recent" data-preview>
+            <div className="engine-m-heading"><h3>{preview.title}</h3><button type="button" onClick={() => setView('related')}>{textOf(model, TEXT.open)} ›</button></div>
+            {preview.body}
           </section>
         )}
       </div>

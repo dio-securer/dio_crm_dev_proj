@@ -38,7 +38,7 @@ async function main() {
       same(r.values.status, 'NEW', 'status');
       return { id: r.id };
     });
-    await step('available in NEW: exclude, to_first_visit', async () => same(await keys(rep, lead.id), ['exclude', 'to_first_visit'], 'available'));
+    await step('available in NEW: exclude, plan_activity, to_first_visit', async () => same(await keys(rep, lead.id), ['exclude', 'plan_activity', 'to_first_visit'], 'available'));
     await step('a direct status change is refused (400)', () => expectCode(() => api.update(rep, 'lead', lead.id, { status: 'KEYMAN_MEETING' }), 400, 'STATE_CHANGE_NEEDS_ACTION'));
     await step('an action whose condition does not hold is refused (409)', () => expectCode(() => api.action(rep, 'lead', lead.id, 'to_keyman_meeting', {}), 409, 'ACTION_CONDITION'));
     await step('convert from NEW is refused by the workflow (400)', () => expectCode(() => api.action(rep, 'lead', lead.id, 'convert', {}), 400, 'TRANSITION_NOT_ALLOWED'));
@@ -48,7 +48,7 @@ async function main() {
       same([r.approval?.status, key(r.approval?.approver ?? ''), r.values.status, await state(lead.id)], ['PENDING', key(people.head), 'FIRST_VISIT', 'FIRST_VISIT'], 'request');
       same((await decideApproval(api, rep, r.approval.requestId, 'cancel', {})).request.status, 'CANCELLED', 'withdrawn');
     });
-    await step('available to the branch head in FIRST_VISIT includes revert_to_new', async () => same(await keys(head, lead.id), ['exclude', 'revert_to_new', 'to_keyman_meeting'], 'available'));
+    await step('available to the branch head in FIRST_VISIT includes revert_to_new', async () => same(await keys(head, lead.id), ['exclude', 'plan_activity', 'revert_to_new', 'to_keyman_meeting'], 'available'));
     await step('the branch head asks to revert; the head above approves: NEW with a reason', async () => {
       const r = await api.action(head, 'lead', lead.id, 'revert_to_new', { reason: 'F4 check revert' });
       same([r.approval?.status, key(r.approval?.approver ?? ''), r.values.status], ['PENDING', key(people.upper), 'FIRST_VISIT'], 'request');
@@ -60,13 +60,13 @@ async function main() {
       same(await state(lead.id), 'KEYMAN_MEETING', 'status');
     });
     // Since F5 the salesperson may ask for reverts too (owner decision 2); they go to approval.
-    await step('available in KEYMAN_MEETING: convert, exclude, and the reverts to ask for', async () => same(await keys(rep, lead.id), ['convert', 'exclude', 'revert_to_first_visit', 'revert_to_new'], 'available'));
+    await step('available in KEYMAN_MEETING: convert, exclude, plan_activity, and the reverts to ask for', async () => same(await keys(rep, lead.id), ['convert', 'exclude', 'plan_activity', 'revert_to_first_visit', 'revert_to_new'], 'available'));
     await step('convert: KEYMAN_MEETING -> CONVERTED', async () => {
       const r = await api.action(rep, 'lead', lead.id, 'convert', {});
       for (const s of ['account', 'contact', 'opportunity']) if (r.created[s]) created.push([s, r.created[s]]);
       same(r.values.status, 'CONVERTED', 'status');
     });
-    await step('nothing is available on a converted lead', async () => same(await keys(head, lead.id), [], 'available'));
+    await step('only planning an activity is available on a converted lead (F11-3)', async () => same(await keys(head, lead.id), ['plan_activity'], 'available'));
     const other = await step('a second lead for the exclusion', async () => {
       const r = await api.create(rep, 'lead', { hospital_name: `F4 check exclude ${started}` });
       created.push(['lead', r.id]);

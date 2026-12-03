@@ -100,15 +100,15 @@ describe('actions available in the current state (F4-4)', () => {
   it('lists only what the actor may run from the record\'s state, and follows the state', async () => {
     const { api } = await engineFixture(leadApprovalOff(readMetadata({ security: true })));
     const lead = await api.create(sales, 'lead', { ...LEAD, keyman_surname: 'Kim' });
-    expect(await keys(api, sales, lead.id)).toEqual(['exclude', 'to_first_visit']);
-    expect(await keys(api, manager, lead.id)).toEqual(['exclude', 'to_first_visit']);
+    expect(await keys(api, sales, lead.id)).toEqual(['exclude', 'plan_activity', 'to_first_visit']);
+    expect(await keys(api, manager, lead.id)).toEqual(['exclude', 'plan_activity', 'to_first_visit']);
     await api.action(sales, 'lead', lead.id, 'to_first_visit', {});
-    expect(await keys(api, sales, lead.id)).toEqual(['exclude', 'to_keyman_meeting']);
-    expect(await keys(api, manager, lead.id)).toEqual(['exclude', 'revert_to_new', 'to_keyman_meeting']);
+    expect(await keys(api, sales, lead.id)).toEqual(['exclude', 'plan_activity', 'to_keyman_meeting']);
+    expect(await keys(api, manager, lead.id)).toEqual(['exclude', 'plan_activity', 'revert_to_new', 'to_keyman_meeting']);
     await api.action(sales, 'lead', lead.id, 'to_keyman_meeting', {});
-    expect(await keys(api, sales, lead.id)).toEqual(['convert', 'exclude']);
+    expect(await keys(api, sales, lead.id)).toEqual(['convert', 'exclude', 'plan_activity']);
     await api.action(sales, 'lead', lead.id, 'convert', {});
-    expect(await keys(api, manager, lead.id)).toEqual([]);
+    expect(await keys(api, manager, lead.id)).toEqual(['plan_activity']);
   });
 
   it('a record the actor cannot see, or a missing one, is 404', async () => {

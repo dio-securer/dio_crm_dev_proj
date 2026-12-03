@@ -45,7 +45,9 @@ export function restrictUiModel(ui: UiModel, grants: PermissionGrants | undefine
       fields: s.fields.filter(f => readable(f.key)).map(f => (access(f.key).edit ? f : { ...f, readOnly: true })),
     })),
     listViews: ui.listViews.filter(v => viewReadable(model, objectKey, v.key, access)).map(v => ({ ...v, columns: v.columns.filter(readable) })),
-    related: ui.related.filter(r => canObject(grants, r.object, 'read') && fieldAccessOf(grants, r.object)!(r.field).read),
+    // F11-3: a related list's view the actor cannot read (it sorts or filters on a hidden field) is left out; the list stays.
+    related: ui.related.filter(r => canObject(grants, r.object, 'read') && fieldAccessOf(grants, r.object)!(r.field).read)
+      .map(({ view, ...r }) => (view && viewReadable(model, r.object, view, fieldAccessOf(grants, r.object)) ? { ...r, view } : r)),
     actions: ui.actions.filter(a => canAction(grants, a.permission)),
     // F7: a rule whose condition reads an unreadable field is not sent (its effect would reveal the value); effects on
     // unreadable fields are dropped. The server enforces every rule whatever the screen got.

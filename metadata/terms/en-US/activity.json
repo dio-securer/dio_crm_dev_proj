@@ -57,5 +57,6 @@
   "activity.type.MEETING": "Meeting",
   "activity.type.NOTE": "Note",
   "activity.type.VISIT": "Visit",
-  "activity.view.recent": "Recent activities"
+  "activity.view.recent": "Recent activities",
+  "activity.view.related": "Related activities (by planned time)"
 }

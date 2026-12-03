@@ -18,7 +18,7 @@ export interface RelatedListProps {
 
 export function RelatedList({ related, model, rows, navigate, display }: RelatedListProps) {
   // The reference column would repeat the parent on every row, so it is left out.
-  const columns = columnsOf(model, viewOf(model, undefined), related.field);
+  const columns = columnsOf(model, viewOf(model, related.view), related.field);
   return (
     <section className="engine-section engine-related" data-engine="related" data-object={related.object} data-field={related.field}>
       <h2>{related.label} <span className="engine-count">{rows.length}</span></h2>

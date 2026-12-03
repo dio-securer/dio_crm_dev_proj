@@ -57,5 +57,6 @@
   "activity.type.MEETING": "미팅",
   "activity.type.NOTE": "메모",
   "activity.type.VISIT": "방문",
-  "activity.view.recent": "최근 활동"
+  "activity.view.recent": "최근 활동",
+  "activity.view.related": "관련 활동(계획 일시 순)"
 }

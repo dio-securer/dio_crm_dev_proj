@@ -52,7 +52,8 @@
   .engine-ui .engine-m-quick { display: grid; gap: 7px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 8px 0 10px; }
   .engine-ui .engine-m-quick > * { align-items: center; background: var(--dio-blue-100); border: 1px solid var(--border); border-radius: 12px; color: var(--info); cursor: pointer; display: flex; font: inherit; font-size: 13px; font-weight: 700; gap: 6px; justify-content: center; min-height: 46px; padding: 0 12px; text-decoration: none; }
   .engine-ui .engine-m-quick > a:first-child { background: var(--info); border-color: var(--info); color: var(--surface); }
-  .engine-ui .engine-m-quick > :nth-child(3) { display: none; }
+  /* A third shortcut that would sit alone on its row (the related list button) is left out; F11-3 shortcuts make a 2 x 2 grid. */
+  .engine-ui .engine-m-quick > :nth-child(3):last-child { display: none; }
   .engine-ui .engine-m-tabs { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; display: flex; justify-content: space-between; margin: 0 0 12px; padding: 0 8px; }
   .engine-ui .engine-m-tabs button { background: none; border: 0; border-bottom: 3px solid transparent; color: var(--text-muted); cursor: pointer; font: inherit; font-size: 15px; font-weight: 700; min-height: 44px; padding: 8px 4px; }
   .engine-ui .engine-m-tabs button:hover, .engine-ui .engine-m-tabs button:focus { background: none; color: var(--text-muted); }
@@ -70,4 +71,5 @@
   .engine-ui .engine-m-basic dl div:last-child { border-bottom: 0; }
   .engine-ui .engine-m-basic dt { color: var(--text-muted); }
   .engine-ui .engine-m-basic dd { color: var(--text); font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+  .engine-ui .engine-m-recent .engine-cards { display: grid; gap: 8px; }
 }
