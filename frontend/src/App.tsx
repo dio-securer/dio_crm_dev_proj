@@ -20,7 +20,9 @@ import type { ScreenKey } from './app/screen-profile';
 import { ApprovalInboxScreen, EngineScreen, NotificationListScreen } from './app/engine-screen';
 import { ENGINE_APPROVALS_PATH, ENGINE_NOTIFICATIONS_PATH } from './app/engine-route';
 import { EditorIndexScreen, ScreenEditorScreen } from './admin/screen/ScreenEditorScreen';
-import { useEditorAccess } from './admin/screen/use-editor-access';
+import { useEditorAccess, useEditorIndex } from './admin/screen/use-editor-access';
+import { editorTree } from './admin/mode/editor-tree';
+import { navLeaves } from './ui/NavTree';
 import { WorkflowEditorScreen } from './admin/workflow/WorkflowEditorScreen';
 import { RuleEditorScreen, RuleIndexScreen } from './admin/rules/RuleEditorScreen';
 import { FieldEditorScreen, FieldIndexScreen } from './admin/fields/FieldEditorScreen';
@@ -45,8 +47,9 @@ export default function App() {
   const { globalization, featureEnabled } = useGlobalization();
   const hq = useHqMock();
   const navigation=useConfiguredNavigation(!hq.enabled&&!isGlobalExecutiveDemoMode());
-  const {i18n}=useTranslation(),text=leadUiText(i18n.language);
+  const {t,i18n}=useTranslation(),text=leadUiText(i18n.language);
   const editors=useEditorAccess(!hq.enabled&&!isGlobalExecutiveDemoMode(),i18n.language);
+  const editorIndex=useEditorIndex(!hq.enabled&&!isGlobalExecutiveDemoMode(),i18n.language);
   const adminMode=useAdminMode(editors);
   // F12-2: the work menu from the published settings, when they have one; otherwise the links built below.
   const engineMenu=useEngineMenu(!hq.enabled&&!isGlobalExecutiveDemoMode(),i18n.language);
@@ -83,7 +86,10 @@ export default function App() {
   if(!hq.enabled)links.push({to:ENGINE_APPROVALS_PATH,labelKey:'nav.engineApprovals',icon:'contract',mobilePrimary:false,end:false},{to:ENGINE_NOTIFICATIONS_PATH,labelKey:'nav.engineNotifications',icon:'report',mobilePrimary:false,end:false});
   // F6-4, F7-4: the settings editors, only for those the editor index answers (config.edit); the server checks every route again.
   // F10-7: they sit in the admin view, which shows only them; the work view shows the work links.
-  const menu_=menuLinks(engineMenu?shellLinksFromMenu(engineMenu,links):links,EDITOR_LINKS,editors,adminMode.on);
+  const workLinks=engineMenu?shellLinksFromMenu(engineMenu,links):links;
+  // F12-5: in the admin view "Screens" opens to the engine objects and their input and detail screens; the menu's older screens are listed as not moved yet.
+  const notMoved=navLeaves(workLinks).filter(l=>!l.to.startsWith('/engine')).map(l=>({id:l.id??l.to,label:l.label??t(l.labelKey)}));
+  const menu_=menuLinks(workLinks,editorTree(EDITOR_LINKS,editorIndex,notMoved,t),editors,adminMode.on);
   if(navigation.pending)return <main role="status">{text('loading')}</main>;
   if(navigation.error)return <main role="alert">{text('error')} <button onClick={navigation.refresh}>{text('retry')}</button></main>;
   if (hq.enabled && menu.isPending) return <main role="status">메뉴를 불러오는 중…</main>;

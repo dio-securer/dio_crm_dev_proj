@@ -7,7 +7,7 @@ import { useGlobalization } from '../market/globalization-context';
 import { InstallPrompt } from './InstallPrompt';
 import { EngineUnreadBadge } from '../app/engine-screen';
 import { editPathOf, workPathOf } from '../admin/mode/admin-mode';
-import { NavTree, navLeaves } from './NavTree';
+import { NavTree, navLeaves, navTrail } from './NavTree';
 
 export type ShellNavItem = {
   to: string;
@@ -20,6 +20,8 @@ export type ShellNavItem = {
   id?: string;
   children?: ShellNavItem[];
   mobileSlot?: number;
+  /** F12-5: shown but not opened (a screen not moved to the engine yet). */
+  disabled?: boolean;
 };
 
 /** F10-7: the admin view switch, given only to those who may open the settings editors. */
@@ -89,6 +91,7 @@ export function AppShell({ links, children, admin }: Props) {
   const [mobileMenu, setMobileMenu] = useState(false);
 
   const leaves = useMemo(() => navLeaves(links), [links]);
+  const trail = useMemo(() => navTrail(links, location.pathname), [links, location.pathname]);
   const current = useMemo(() => {
     const exact = leaves.find(x => x.to === location.pathname);
     if (exact) return exact;
@@ -111,7 +114,7 @@ export function AppShell({ links, children, admin }: Props) {
   const moreActive = mobileMenu || (!!current && !inBar(current) && navLeaves(mobileMore).some(x => x.to === current.to));
   const accountRoute = location.pathname.startsWith('/accounts');
 
-  const navLink = (item: ShellNavItem, mobile = false) => (
+  const navLink = (item: ShellNavItem, mobile = false) => item.disabled ? <span key={item.to} className="shell-nav-link disabled" aria-disabled="true"><NavIcon name={item.icon} /><span>{item.label ?? t(item.labelKey, { defaultValue: item.labelKey })}</span></span> : (
     <NavLink key={item.to} to={item.to} end={item.end} className={({isActive}) => `shell-nav-link${isActive ? ' active' : ''}${mobile ? ' mobile' : ''}`} onClick={() => setMobileMenu(false)}>
       <NavIcon name={item.icon} />
       <span>{item.label ?? t(item.labelKey, { defaultValue: item.labelKey })}</span>
@@ -143,7 +146,7 @@ export function AppShell({ links, children, admin }: Props) {
         <header className="topbar">
           <div className="topbar-title">
             <span className="eyebrow">{t('app.workspace')}</span>
-            <h1>{current ? current.label ?? t(current.labelKey) : t('app.name')}</h1>
+            <h1>{trail.length > 1 ? trail.map(i => i.label ?? t(i.labelKey, { defaultValue: i.labelKey })).join(' › ') : current ? current.label ?? t(current.labelKey) : t('app.name')}</h1>
           </div>
           <div className="topbar-actions">
             {admin && <AdminActions admin={admin} pathname={location.pathname} />}

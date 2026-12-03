@@ -27,10 +27,11 @@ export function menuLinks<T extends { to: string }>(work: T[], editors: T[], may
 
 const OBJECT = /^[a-z][a-z0-9_]{0,39}$/;
 
-/** "Edit this screen": the screen editor of the engine object a work screen shows (its detail screen), or undefined. */
+/** "Edit this screen": the screen editor of the engine object a work screen shows: its input screen on /new (F12-5), else its
+ * detail screen; or undefined. */
 export function editPathOf(pathname: string): string | undefined {
-  const m = /^\/engine\/([^/]+)(?:\/|$)/.exec(pathname);
-  return m && OBJECT.test(m[1]) ? `${EDITOR_PREFIX}screens/${m[1]}/detail` : undefined;
+  const m = /^\/engine\/([^/]+)(\/new(?:\/|$))?/.exec(pathname);
+  return m && OBJECT.test(m[1]) ? `${EDITOR_PREFIX}screens/${m[1]}/${m[2] ? 'create' : 'detail'}` : undefined;
 }
 
 /** "Back to the work screen": the list of the object an editor is open on, or undefined. */

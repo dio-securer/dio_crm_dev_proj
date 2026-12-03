@@ -18,6 +18,16 @@ export function navHolds(item: ShellNavItem, pathname: string): boolean {
   return own || (item.children ?? []).some(c => navHolds(c, pathname));
 }
 
+/** F12-5: the items from the top down to the deepest one holding the page (the title's trail); [] when none holds it. */
+export function navTrail(items: readonly ShellNavItem[], pathname: string): ShellNavItem[] {
+  for (const item of items) {
+    if (!navHolds(item, pathname)) continue;
+    const below = navTrail(item.children ?? [], pathname);
+    return [item, ...below];
+  }
+  return [];
+}
+
 function storedFolded(): string[] {
   try { const v = JSON.parse(window.localStorage.getItem(NAV_FOLDED_KEY) ?? '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; } catch { return []; }
 }

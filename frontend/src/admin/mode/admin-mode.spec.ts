@@ -13,6 +13,9 @@ describe('admin view (F10-7)', () => {
   it('edit this screen: the detail screen editor of the engine object shown; nothing elsewhere', () => {
     expect(editPathOf('/engine/lead')).toBe('/engine-admin/screens/lead/detail');
     expect(editPathOf('/engine/lead/12')).toBe('/engine-admin/screens/lead/detail');
+    // F12-5: the input screen of a new record opens the input screen editor.
+    expect(editPathOf('/engine/lead/new')).toBe('/engine-admin/screens/lead/create');
+    expect(editPathOf('/engine/lead/newer')).toBe('/engine-admin/screens/lead/detail');
     expect(editPathOf('/accounts')).toBeUndefined();
     expect(editPathOf('/engine/Bad-Key/1')).toBeUndefined();
   });
