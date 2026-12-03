@@ -64,7 +64,9 @@ const responsiveMarkers = [
 for (const marker of responsiveMarkers) requireMarker('Responsive CSS', content.css, marker);
 
 const shellMarkers = [
-  'links.filter(x => x.mobilePrimary).slice(0, 5)',
+  // F12-2: the bottom bar holds the primary items of the menu tree's leaves, in their slot order, at most five.
+  'leaves.filter(x => x.mobilePrimary)',
+  '.sort((a, b) => (a.mobileSlot ?? 0) - (b.mobileSlot ?? 0)).slice(0, 5)',
   'mobile-bottom-nav',
   'mobile-drawer-backdrop',
   'mobile-drawer-nav',
