@@ -26,6 +26,7 @@ import { RuleEditorScreen, RuleIndexScreen } from './admin/rules/RuleEditorScree
 import { FieldEditorScreen, FieldIndexScreen } from './admin/fields/FieldEditorScreen';
 import { CodeEditorScreen, CodeIndexScreen } from './admin/codes/CodeEditorScreen';
 import { VersionScreen } from './admin/versions/VersionScreen';
+import { MenuEditorScreen } from './admin/menu/MenuEditorScreen';
 import { EDITOR_LINKS, menuLinks, useAdminMode } from './admin/mode/admin-mode';
 import { shellLinksFromMenu, useEngineMenu } from './app/engine-menu';
 
@@ -106,6 +107,7 @@ export default function App() {
         <Route path="/engine-admin/codes" element={<CodeIndexScreen />} />
         <Route path="/engine-admin/codes/:group" element={<CodeEditorScreen />} />
         <Route path="/engine-admin/versions" element={<VersionScreen />} />
+        <Route path="/engine-admin/menu" element={<MenuEditorScreen />} />
         {navigation.managed&&MANAGED_EXTRA_ROUTES.filter(r=>navigation.allowed(r.screen)).map(r=><Route key={r.path} path={r.path} element={r.element}/>)}
         {hq.enabled ? hqRoutes.map(route => <Route key={route.path} path={route.path}
           element={permitted.has(route.screenKey) ? (route.path === '/collection-plans' ? <HqCollectionPlansPage /> : renderScreen(route.screenKey)) : <main role="alert">SCREEN_ACCESS_DENIED</main>} />) : activeRoutes.map(route => {
