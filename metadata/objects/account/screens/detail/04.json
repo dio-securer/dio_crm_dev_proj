@@ -1,0 +1,59 @@
+{
+  "fields": {
+    "entity": "account",
+    "extensionDefinitions": [],
+    "fields": [
+      {
+        "key": "sales_item_dda",
+        "labelKey": "account.field.sales_item_dda",
+        "order": 66,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "sales_item_uv",
+        "labelKey": "account.field.sales_item_uv",
+        "order": 67,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "sales_item_text",
+        "labelKey": "account.field.sales_item_text",
+        "order": 68,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "parent_account",
+        "labelKey": "account.field.parent_account",
+        "order": 69,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "description",
+        "labelKey": "account.field.description",
+        "order": 70,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      }
+    ]
+  },
+  "screen": {
+    "entity": "account",
+    "screenKey": "detail",
+    "sections": [],
+    "tabs": []
+  }
+}

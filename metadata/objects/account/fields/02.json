@@ -2,6 +2,7 @@
   "fields": [
     {
       "aliases": [],
+      "format": "email",
       "key": "tax_email",
       "labelKey": "account.field.tax_email",
       "maxLength": 255,
@@ -20,6 +21,7 @@
     },
     {
       "aliases": [],
+      "format": "zip",
       "key": "postal_code",
       "labelKey": "account.field.postal_code",
       "maxLength": 100,

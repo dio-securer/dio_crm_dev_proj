@@ -36,6 +36,20 @@ export const RANGE_TYPES: readonly string[] = ['integer', 'decimal'];
 const key = z.string().min(1).max(100);
 export const deprecationSchema = z.object({ since: z.string().min(1).max(40), replacedBy: key.optional() }).strict();
 
+/**
+ * REQ-6: a calculated number field. The value is worked out from other number fields of the same record on every save
+ * and stored; nobody writes it. An empty argument makes the result empty; dividing by zero too.
+ */
+export const FORMULA_OPS = ['add', 'sub', 'mul', 'div'] as const;
+export type Formula = { field: string } | { value: number } | { op: typeof FORMULA_OPS[number]; args: Formula[] } | { op: 'round'; arg: Formula; scale: number };
+export const formulaSchema: z.ZodType<Formula> = z.lazy(() => z.union([
+  z.object({ field: lowerSnake }).strict(),
+  z.object({ value: z.number().finite() }).strict(),
+  z.object({ op: z.enum(FORMULA_OPS), args: z.array(formulaSchema).min(2).max(10) }).strict(),
+  z.object({ op: z.literal('round'), arg: formulaSchema, scale: z.number().int().min(0).max(18) }).strict(),
+]));
+export const FORMULA_TYPES: readonly string[] = ['integer', 'decimal'];
+
 export const fieldDefSchema = z.object({
   key: lowerSnake.refine(v => !v.startsWith('x_'), 'X_PREFIX_RESERVED'),
   type: z.enum(FIELD_TYPES),
@@ -52,6 +66,7 @@ export const fieldDefSchema = z.object({
   format: z.enum(FIELD_FORMATS).optional(),
   min: z.number().finite().optional(),
   max: z.number().finite().optional(),
+  formula: formulaSchema.optional(),
   deprecated: deprecationSchema.optional(),
   aliases: z.array(lowerSnake).default([]),
 }).strict();

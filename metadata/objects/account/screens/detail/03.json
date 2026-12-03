@@ -1,0 +1,212 @@
+{
+  "fields": {
+    "entity": "account",
+    "extensionDefinitions": [],
+    "fields": [
+      {
+        "key": "monthly_implant_count",
+        "labelKey": "account.field.monthly_implant_count",
+        "order": 44,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "clinic",
+        "visible": true
+      },
+      {
+        "key": "pay_doctor_count",
+        "labelKey": "account.field.pay_doctor_count",
+        "order": 45,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "clinic",
+        "visible": true
+      },
+      {
+        "key": "other_system_ratio",
+        "labelKey": "account.field.other_system_ratio",
+        "order": 46,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "clinic",
+        "visible": true
+      },
+      {
+        "key": "staff_count",
+        "labelKey": "account.field.staff_count",
+        "order": 47,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "clinic",
+        "visible": true
+      },
+      {
+        "key": "main_system",
+        "labelKey": "account.field.main_system",
+        "order": 48,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "clinic",
+        "visible": true
+      },
+      {
+        "key": "chair_count",
+        "labelKey": "account.field.chair_count",
+        "order": 49,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "clinic",
+        "visible": true
+      },
+      {
+        "key": "sub_system",
+        "labelKey": "account.field.sub_system",
+        "order": 50,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "clinic",
+        "visible": true
+      },
+      {
+        "key": "have_ct",
+        "labelKey": "account.field.have_ct",
+        "order": 51,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "equipment",
+        "visible": true
+      },
+      {
+        "key": "have_scanner",
+        "labelKey": "account.field.have_scanner",
+        "order": 52,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "equipment",
+        "visible": true
+      },
+      {
+        "key": "have_3d_printer",
+        "labelKey": "account.field.have_3d_printer",
+        "order": 53,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "equipment",
+        "visible": true
+      },
+      {
+        "key": "have_milling_machine",
+        "labelKey": "account.field.have_milling_machine",
+        "order": 54,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "equipment",
+        "visible": true
+      },
+      {
+        "key": "have_activator",
+        "labelKey": "account.field.have_activator",
+        "order": 55,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "equipment",
+        "visible": true
+      },
+      {
+        "key": "have_lab",
+        "labelKey": "account.field.have_lab",
+        "order": 56,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "equipment",
+        "visible": true
+      },
+      {
+        "key": "sales_item_full_arch",
+        "labelKey": "account.field.sales_item_full_arch",
+        "order": 57,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "sales_item_uf3",
+        "labelKey": "account.field.sales_item_uf3",
+        "order": 58,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "sales_item_eco",
+        "labelKey": "account.field.sales_item_eco",
+        "order": 59,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "sales_item_cementless",
+        "labelKey": "account.field.sales_item_cementless",
+        "order": 60,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "sales_item_trios",
+        "labelKey": "account.field.sales_item_trios",
+        "order": 61,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "sales_item_sos_pk",
+        "labelKey": "account.field.sales_item_sos_pk",
+        "order": 62,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "sales_item_navi",
+        "labelKey": "account.field.sales_item_navi",
+        "order": 63,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "sales_item_all_in_pk",
+        "labelKey": "account.field.sales_item_all_in_pk",
+        "order": 64,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      },
+      {
+        "key": "sales_item_imp",
+        "labelKey": "account.field.sales_item_imp",
+        "order": 65,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "dio_usage",
+        "visible": true
+      }
+    ]
+  },
+  "screen": {
+    "entity": "account",
+    "screenKey": "detail",
+    "sections": [],
+    "tabs": []
+  }
+}
