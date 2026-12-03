@@ -1,6 +1,7 @@
 // The generic list (F2-5): one list view of the object as a table. Columns, labels and code labels come from the model.
 import type { CountsPage, EngineUiModel, ListPage, Navigate, RecordData, UiField, UserHit } from './types';
 import { OwnerChange } from './OwnerChange';
+import { Icon } from './icons';
 import { RecordCards } from './RecordCards';
 import { columnsOf, viewOf } from './layout';
 import { DisplayOptions, TEXT, displayValue, textOf } from './text';
@@ -69,6 +70,11 @@ export function ListView({ model, viewKey, page, navigate, display: given, searc
         <div><p className="engine-kicker">{model.object.label}</p><h1>{model.object.pluralLabel}</h1></div>
         <div className="engine-actions">
           {model.listViews.length > 1 && (
+            <div className="engine-m-views" role="group" aria-label={textOf(model, TEXT.view)}>
+              {model.listViews.map(v => <button key={v.key} type="button" aria-pressed={v.key === view?.key} onClick={() => navigate({ mode: 'list', view: v.key })}>{v.label}</button>)}
+            </div>
+          )}
+          {model.listViews.length > 1 && (
             <label className="engine-inline">
               <span>{textOf(model, TEXT.view)}</span>
               <select value={view?.key ?? ''} onChange={e => navigate({ mode: 'list', view: e.target.value })}>
@@ -77,6 +83,7 @@ export function ListView({ model, viewKey, page, navigate, display: given, searc
             </label>
           )}
           <form className="engine-inline" role="search" onSubmit={e => { e.preventDefault(); searchFrom(e.currentTarget, view?.key, navigate); }}>
+            <span className="engine-m-search" aria-hidden="true"><Icon name="search" size={18} /></span>
             <input type="search" name="search" aria-label={textOf(model, TEXT.search)} placeholder={textOf(model, TEXT.search)} defaultValue={search ?? ''} maxLength={100} />
             <button type="submit" className="engine-button">{textOf(model, TEXT.searchGo)}</button>
           </form>
