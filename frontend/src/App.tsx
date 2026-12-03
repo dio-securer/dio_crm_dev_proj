@@ -24,6 +24,7 @@ import { useEditorAccess } from './admin/screen/use-editor-access';
 import { WorkflowEditorScreen } from './admin/workflow/WorkflowEditorScreen';
 import { RuleEditorScreen, RuleIndexScreen } from './admin/rules/RuleEditorScreen';
 import { FieldEditorScreen, FieldIndexScreen } from './admin/fields/FieldEditorScreen';
+import { CodeEditorScreen, CodeIndexScreen } from './admin/codes/CodeEditorScreen';
 import { EDITOR_LINKS, menuLinks, useAdminMode } from './admin/mode/admin-mode';
 
 type HqMenu = { screenKey?: string; path?: string; label: string; labelKey: string };
@@ -98,6 +99,8 @@ export default function App() {
         <Route path="/engine-admin/rules/:object" element={<RuleEditorScreen />} />
         <Route path="/engine-admin/fields" element={<FieldIndexScreen />} />
         <Route path="/engine-admin/fields/:object" element={<FieldEditorScreen />} />
+        <Route path="/engine-admin/codes" element={<CodeIndexScreen />} />
+        <Route path="/engine-admin/codes/:group" element={<CodeEditorScreen />} />
         {navigation.managed&&MANAGED_EXTRA_ROUTES.filter(r=>navigation.allowed(r.screen)).map(r=><Route key={r.path} path={r.path} element={r.element}/>)}
         {hq.enabled ? hqRoutes.map(route => <Route key={route.path} path={route.path}
           element={permitted.has(route.screenKey) ? (route.path === '/collection-plans' ? <HqCollectionPlansPage /> : renderScreen(route.screenKey)) : <main role="alert">SCREEN_ACCESS_DENIED</main>} />) : activeRoutes.map(route => {

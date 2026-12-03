@@ -41,7 +41,9 @@ export type FieldRefusalReason =
   /** F10-3: only text to enum, with either an existing code group or new choices; stored values that are not codes. */
   | 'TYPE_CHANGE' | 'TYPE_CHANGE_DATA'
   /** A note, not a refusal: the choices belong to a code group other fields use too. */
-  | 'SHARED_CODES';
+  | 'SHARED_CODES'
+  /** F11-4: a code group the code editor only shows (workflow states, regions, groups below another group). */
+  | 'CODES_READ_ONLY';
 export interface FieldRefusal { path: string; reason: FieldRefusalReason; detail?: string }
 
 export const isPlain = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);

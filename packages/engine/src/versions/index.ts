@@ -22,3 +22,7 @@ export { applyFieldChanges, codePath } from './field-edit';
 export { fieldUses } from './field-uses';
 export { EDITABLE_TYPES, FIELD_KEY, OPTION_CODE } from './field-edit-input';
 export type { FieldChange, FieldRefusal, FieldRefusalReason, NewField, OptionInput, Placement } from './field-edit-input';
+export { CodeAdmin } from './code-admin';
+export type { CodeEditorGroup, CodeEditorIndex, CodeEditorModel, CodeEditorValue, CodeStageInput } from './code-admin';
+export { applyCodeChanges, codeGroupLock, codeGroupUses } from './code-edit';
+export type { CodeLock } from './code-edit';
