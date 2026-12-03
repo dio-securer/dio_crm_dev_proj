@@ -24,6 +24,8 @@ export function memoryVersionStore(): MemoryVersionStore {
         draft.versions.set(id, next);
       },
       addEvent: async e => { draft.events.push(structuredClone(e)); },
+      list: async (limit, before) => [...draft.versions.values()].filter(v => before === undefined || v.id < before).sort((a, b) => b.id - a.id).slice(0, limit)
+        .map(({ files: _files, ...rest }) => structuredClone(rest)),
     };
     const result = await work(tx);
     state = draft;

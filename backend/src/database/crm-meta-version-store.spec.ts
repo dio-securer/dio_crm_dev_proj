@@ -11,6 +11,8 @@ import { DatabaseService } from './database.service';
 const engine = require('@dio-crm/engine');
 
 type Row = Record<string, any>;
+/** A typed date parameter as the driver would store it (a Date), or the value itself. */
+const unwrap = (v: any) => (v && typeof v === 'object' && 'sqlParam' in v ? v.value : v);
 /** A fake database that keeps crm_meta_* rows in memory and answers exactly the adapter's statements. */
 function fakeDb() {
   let state = { versions: new Map<number, Row>(), pointer: null as number | null, events: [] as Row[], next: 1, tables: new Set<string>(['crm_meta_version', 'crm_meta_pointer', 'crm_meta_event']), pointerRow: true };
@@ -36,6 +38,10 @@ function fakeDb() {
     }
     if (text.startsWith('SELECT published_version_id')) return { recordset: s.pointerRow ? [{ published_version_id: s.pointer }] : [] };
     if (text.startsWith('UPDATE dbo.crm_meta_pointer')) { s.pointer = p.id; return { recordset: [] }; }
+    // F11-5: the version list, newest first, without files.
+    if (text.startsWith('SELECT id, status, created_by')) {
+      return { recordset: [...s.versions.values()].filter(r => p.before === null || r.id < p.before).sort((a, b) => b.id - a.id).slice(p.offset, p.offset + p.limit).map(({ files_json: _f, ...r }) => ({ ...r, created_at: unwrap(r.created_at), published_at: unwrap(r.published_at) })) };
+    }
     if (text.startsWith('SELECT id, status')) { const r = s.versions.get(p.id); return { recordset: r ? [{ ...r }] : [] }; }
     if (text.startsWith('INSERT INTO dbo.crm_meta_version')) {
       const id = s.next++;
@@ -147,6 +153,19 @@ describe('SqlMetaVersionStore', () => {
     await svc.publish(await svc.stage(files, 'owner'), 'owner');
     await expect(svc.publish(edit, 'editor')).rejects.toMatchObject({ code: 'STALE_BASE' });
     expect((await metaVersionTx(async () => ({ recordset: [{ ...f.state.versions.get(edit) }] })).get(edit))?.baseId).toBe(v1);
+  });
+  it('lists versions newest first without their files, in pages (F11-5)', async () => {
+    const f = fakeDb();
+    const svc = new engine.MetadataVersions(new SqlMetaVersionStore(f.db), () => '2026-12-03T00:00:00.000Z');
+    const files = readMetadata();
+    const v1 = await svc.stage(files, 'owner', 'one');
+    await svc.publish(v1, 'owner');
+    const v2 = await svc.stage(files, 'editor', 'two', v1);
+    expect(await svc.list(1)).toEqual([{ id: v2, status: 'staging', createdBy: 'editor', createdAt: '2026-12-03T00:00:00.000Z', note: 'two', baseId: v1 }]);
+    expect((await svc.list(10, v2)).map((v: Row) => `${v.id}:${v.status}:${v.publishedAt}`)).toEqual([`${v1}:published:2026-12-03T00:00:00.000Z`]);
+    const sent = f.log.find(l => l.text.startsWith('SELECT id, status, created_by'))!;
+    expect(sent.text).not.toContain('files_json');
+    expect(sent.params).toEqual({ before: null, offset: 0, limit: 1 });
   });
   it('stores the acknowledged widenings of a publish with its event, and NULL for every other event', async () => {
     const f = fakeDb();

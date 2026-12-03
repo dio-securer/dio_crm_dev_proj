@@ -20,6 +20,7 @@ export interface MetaVersionTx {
   insert(version: Omit<MetaVersionRecord, 'id'>): Promise<number>;
   update(id: number, change: Change): Promise<void>;
   addEvent(event: MetaEvent): Promise<void>;
+  list(limit: number, before?: number): Promise<Omit<MetaVersionRecord, 'files'>[]>;
 }
 
 /** Only these columns can be changed by update(); the SET list is built from this table, never from input names. */
@@ -69,6 +70,12 @@ OUTPUT INSERTED.id VALUES (@status, @files, @createdBy, @createdAt, @publishedAt
       const params: Record<string, unknown> = { id };
       for (const k of keys) params[k] = k === 'publishedAt' ? date(change.publishedAt) : change[k] ?? null;
       await query(`UPDATE dbo.crm_meta_version SET ${keys.map(k => `${UPDATABLE[k]} = @${k}`).join(', ')} WHERE id = @id`, params);
+    },
+    /** F11-5: newest first, without the files. */
+    async list(limit, before) {
+      const r = await query(`SELECT id, status, created_by, created_at, published_at, previous_id, note, base_id FROM dbo.crm_meta_version
+WHERE (@before IS NULL OR id < @before) ORDER BY id DESC OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`, { before: before ?? null, offset: 0, limit });
+      return r.recordset.map(row => { const { files: _files, ...rest } = toRecord({ ...row, files_json: '[]' }); return rest; });
     },
     async addEvent(e) {
       await query('INSERT INTO dbo.crm_meta_event (version_id, action, actor, at, from_version_id, acknowledged_json) VALUES (@versionId, @action, @actor, @at, @fromVersionId, @acknowledged)',

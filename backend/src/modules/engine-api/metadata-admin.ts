@@ -46,7 +46,7 @@ function filesOf(body: unknown): { files: { path: string; content: string }[]; n
 }
 
 /** No body, an empty body, or exactly `{ acknowledged: [...] }`. The engine checks each entry's shape and that it matches. */
-function acknowledgedOf(body: unknown): { acknowledged?: Widening[] } {
+export function acknowledgedOf(body: unknown): { acknowledged?: Widening[] } {
   if (body === undefined || body === null) return {};
   if (typeof body !== 'object' || Array.isArray(body)) throw new VersionError('BAD_ACKNOWLEDGEMENT');
   const keys = Object.keys(body);

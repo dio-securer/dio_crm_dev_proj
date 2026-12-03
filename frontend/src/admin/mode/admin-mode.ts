@@ -8,13 +8,14 @@ import './admin-mode.css';
 export const ADMIN_MODE_KEY = 'crm.adminMode';
 export const EDITOR_PREFIX = '/engine-admin/';
 
-/** The editor links of the menu (F6-4, F7-4, F8-2, F11-4): only for those the editor index answers. */
+/** The editor links of the menu (F6-4, F7-4, F8-2, F11-4, F11-5): only for those the editor index answers. */
 export const EDITOR_LINKS = [
   { to: '/engine-admin/screens', labelKey: 'nav.engineScreens', icon: 'ops', mobilePrimary: false, end: false },
   { to: '/engine-admin/workflow', labelKey: 'nav.engineWorkflows', icon: 'ops', mobilePrimary: false, end: true },
   { to: '/engine-admin/rules', labelKey: 'nav.engineRules', icon: 'ops', mobilePrimary: false, end: false },
   { to: '/engine-admin/fields', labelKey: 'nav.engineFields', icon: 'ops', mobilePrimary: false, end: false },
   { to: '/engine-admin/codes', labelKey: 'nav.engineCodes', icon: 'ops', mobilePrimary: false, end: false },
+  { to: '/engine-admin/versions', labelKey: 'nav.engineVersions', icon: 'ops', mobilePrimary: false, end: true },
 ];
 
 /** The menu: the work links, or in admin mode the editors only. Someone who may not edit never sees the editors. */
