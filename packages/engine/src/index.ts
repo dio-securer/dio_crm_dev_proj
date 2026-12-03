@@ -12,3 +12,4 @@ export * from './security';
 export { restrictUiModel, uiForActor, viewReadable, filterFields } from './ui-access';
 export * from './approvals';
 export * from './migration';
+export * from './menu';

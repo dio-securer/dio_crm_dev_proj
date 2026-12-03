@@ -94,9 +94,9 @@ function bundle() {
   labels.clear();
   const objects = [account(), lead(), opportunity()];
   const menu = { nodes: [
-    { id: 'sales', parentId: null, routeKey: 'sales', labelKey: L('menu.sales'), order: 0, featureKey: 'lead', permission: 'account.read' },
-    { id: 'leads', parentId: 'sales', routeKey: 'leads', labelKey: L('menu.leads'), order: 1, featureKey: 'lead', permission: 'account.read' },
-    { id: 'opps', parentId: 'sales', routeKey: 'opportunities', labelKey: L('menu.opps'), order: 2, featureKey: 'opportunity', permission: 'account.read' },
+    { id: 'sales', parentId: null, labelKey: L('menu.sales'), order: 0, featureKey: 'lead', permission: 'account.read' },
+    { id: 'leads', parentId: 'sales', route: '/leads', labelKey: L('menu.leads'), order: 1, featureKey: 'lead', permission: 'account.read' },
+    { id: 'opps', parentId: 'sales', route: '/opportunities', labelKey: L('menu.opps'), order: 2, featureKey: 'opportunity', permission: 'account.read' },
   ] };
   const codes = { groups: [
     { key: 'account_tier', values: [{ code: 'A', labelKey: L('code.tier.a'), active: true, order: 0 }, { code: 'B', labelKey: L('code.tier.b'), active: true, order: 1 }] },

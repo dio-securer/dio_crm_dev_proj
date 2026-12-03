@@ -96,6 +96,8 @@ export const engineApi = {
   markRead: (id: string) => `/api/engine/notifications/${encodeURIComponent(id)}/read`,
   markAllRead: () => '/api/engine/notifications/read-all',
   inboxTexts: (locale: string) => `/api/engine/inbox/ui?${new URLSearchParams({ locale })}`,
+  /** F12-2: my menu in one locale. */
+  menu: (locale: string) => `/api/engine/menu?${new URLSearchParams({ locale })}`,
 };
 
 /** F5-5: the approval box and notification screens (a fixed path each, ahead of /engine/:object). */

@@ -36,7 +36,7 @@
 | `objects/<개체>/workflow.json` | admin `WORKFLOW` |
 | `objects/<개체>/access.json` | 행 권한 규칙 `ObjectAccess` (없으면 아무 행도 보이지 않음) |
 | `objects/<개체>/approval.json` | 결재 `ObjectApproval` (admin `APPROVAL` 을 넓힘, F5. 없으면 결재 없음) |
-| `menu.json` | admin `MENU` |
+| `menu.json` | 엔진 메뉴 (F12, contracts `menu-schemas.ts`): 묶음·엔진 개체·주소, 아래 막대 칸, 쓰는 법인 |
 | `features.json` | admin `FEATURE` |
 | `notifications.json` | admin `NOTIFICATION` (앱 안 알림, F5. 없으면 알림 없음) |
 | `codes/<그룹 키>.json` | admin `CODE` 의 그룹 하나. 파일 이름은 그룹 `key` 와 같아야 합니다. |

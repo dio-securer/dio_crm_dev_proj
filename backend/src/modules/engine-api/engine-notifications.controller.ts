@@ -4,6 +4,7 @@ import { Controller, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/com
 import { AuthenticatedRequest, AuthGuard } from '../../security/security';
 import { callerOf } from './actor';
 import { EngineApiService, toHttp } from './engine-api.service';
+import { myMenu } from './engine-menu';
 import { inboxTexts, markAllNotificationsRead, markNotificationRead, myNotifications, unreadCount } from './engine-notifications';
 
 async function answer<T>(work: () => Promise<T>): Promise<T> {
@@ -33,6 +34,12 @@ export class EngineNotificationsController {
   @Post('notifications/:id/read')
   read(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
     return answer(() => markNotificationRead(this.api.records, callerOf(req.authUser), id));
+  }
+
+  /** F12-2: my menu in one locale (asked again when the locale changes, so the names change at once). */
+  @Get('menu')
+  menu(@Req() req: AuthenticatedRequest, @Query('locale') locale: unknown) {
+    return answer(() => myMenu(this.api.records, callerOf(req.authUser), locale));
   }
 
   @Get('inbox/ui')

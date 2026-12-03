@@ -21,7 +21,7 @@
 | (새것) 행 권한 `ObjectAccess` | `metadata/objects/<개체>/access.json` | R01, R02, R07, R09, R11 |
 | `APPROVAL` 을 넓힌 `ObjectApproval` (F5) | `metadata/objects/<개체>/approval.json` | R01, R02, R07, R08, R10, B01–B05 |
 | (새것) 권한 세트·프로필·조직도 (F2-7) | `metadata/security/permission-sets.json`, `profiles.json`, `org/<키>.json` | S01–S11 |
-| `MENU` | `metadata/menu.json` | R04, R07, R08 |
+| `MENU` 을 넓힌 엔진 메뉴 (F12, `menu-schemas.ts`) | `metadata/menu.json` | R01, R04, R07, R08, R13 |
 | `CODE` | `metadata/codes/<그룹>.json` | R04, R08 |
 | `TERM` | `metadata/terms/<언어>/<앞부분>.json`, `metadata/terms/semantic.json` | R04, R08 |
 | `FEATURE` | `metadata/features.json` | R07, R08 |
@@ -194,6 +194,10 @@ F10-5: 한 파일에 들어가지 않는 화면은 `objects/<개체>/screens/<�
 | `R11_ACCESS_FIELD_TYPE` | error | `validateBundle` | 행 권한 규칙의 필드 "{field}"({type}) 에는 사용자·조직 ID 를 담을 수 없습니다. 글자(text)나 참조(reference) 필드를 쓰세요. |
 | `R11_ACCESS_NONE_MIXED` | error | `validateBundle` | 행 권한 규칙 "none" 은 다른 규칙과 함께 둘 수 없습니다. 규칙은 하나라도 맞으면 보이므로 "none" 은 아무 뜻이 없습니다. |
 | `R12_TITLE_FIELD_TYPE` | error | `validateBundle` | 제목 필드 "{field}" 는 글자 필드여야 합니다(지금: {type}). |
+| `R13_MENU_CYCLE` | error | `validateBundle` | 메뉴 "{id}" 의 상위 메뉴가 돌고 돌아 자기 자신에게 돌아옵니다. |
+| `R13_MENU_DEPTH` | error | `validateBundle` | 메뉴 "{id}" 가 너무 깊습니다. 메뉴는 {max}단계까지 둘 수 있습니다. |
+| `R13_MENU_MOBILE_SLOT` | error | `validateBundle` | 아래 막대 {slot}번 칸을 메뉴 "{other}" 와 "{id}" 가 함께 씁니다. 칸마다 메뉴 하나만 둘 수 있습니다. |
+| `R13_MENU_TARGET` | error | `validateBundle` | 메뉴 "{id}" 에 개체(object)와 주소(route)를 함께 둘 수 없습니다. 하나만 고르세요. |
 | `S01_DUPLICATE_PERMISSION_SET` | error | `validateBundle` | 권한 세트 "{key}" 이(가) 두 번 정의되었습니다. |
 | `S02_UNKNOWN_PERMISSION_SET` | error | `validateBundle` | 프로필 "{profile}" 이(가) 쓰는 권한 세트 "{key}" 이(가) 없습니다. |
 | `S03_UNKNOWN_OBJECT` | error | `validateBundle` | 권한 세트 "{key}" 이(가) 없는 개체 "{entity}" 에 권한을 줍니다. |

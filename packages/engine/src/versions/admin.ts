@@ -26,5 +26,8 @@ export class AdminVersions {
   async publish(id: number, actor: VersionActor, options: PublishOptions = {}): Promise<VersionRecord> {
     return this.versions.publish(id, need(actor, ADMIN_PERMISSIONS.publish), options);
   }
-  async rollback(actor: VersionActor): Promise<VersionRecord> { return this.versions.rollback(need(actor, ADMIN_PERMISSIONS.publish)); }
+  /** `options.acknowledged` (F12-7): the widenings of access the version gone back to brings, as for publish. */
+  async rollback(actor: VersionActor, options: PublishOptions = {}): Promise<VersionRecord> {
+    return this.versions.rollback(need(actor, ADMIN_PERMISSIONS.publish), options);
+  }
 }

@@ -7,7 +7,7 @@ import { checkObject } from './check-object';
 import { checkSecurity } from './check-security';
 import { Context, FieldUse, createContext } from './context';
 import { Issue, issue, sortIssues } from './issues';
-import { ENTITY_DOMAINS, MetadataBundle, Overlay, SCREEN_DOMAINS, metadataBundleSchema } from './schemas';
+import { ENTITY_DOMAINS, MetadataBundle, Overlay, SCREEN_DOMAINS, engineMenuSchema, metadataBundleSchema } from './schemas';
 import { DETAILS } from './messages';
 
 const zodDetail = (e: { path: (string | number)[]; message: string }) => `${e.path.join('.') || DETAILS.whole}: ${e.message}`;
@@ -59,7 +59,8 @@ function applyOverlay(bundle: MetadataBundle, o: Overlay, path: string, out: Iss
   if (!t) return;
   try {
     const { payload } = resolveOverrides(t.get(), o.overrides);
-    t.set(validateResolved(o.domain, payload));
+    // F12-1: the menu file is the engine menu, so a menu overlay is checked against that schema, not the admin MENU payload.
+    t.set(o.domain === 'MENU' ? engineMenuSchema.parse(payload) : validateResolved(o.domain, payload));
   } catch (error) {
     out.push(issue('M02_OVERLAY_INVALID', `${path}/overrides`, { detail: (error as { code?: string }).code ?? String((error as Error).message) }));
   }

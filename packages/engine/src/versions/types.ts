@@ -25,7 +25,7 @@ export type VersionSummary = Omit<VersionRecord, 'files'>;
 
 export interface VersionEvent {
   versionId: number; action: VersionAction; actor: string; at: string; fromVersionId?: number;
-  /** Publish only: the widenings of access the publisher acknowledged (the audit trail of who accepted what). */
+  /** Publish and rollback (F12-7): the widenings of access the publisher acknowledged (the audit trail of who accepted what). */
   acknowledged?: Widening[];
 }
 
@@ -43,7 +43,7 @@ export interface VersionTx {
 }
 export interface VersionStore { transaction<T>(work: (tx: VersionTx) => Promise<T>): Promise<T> }
 
-export type VersionErrorCode = 'NOT_FOUND' | 'BAD_STATE' | 'INVALID_METADATA' | 'INCOMPATIBLE' | 'NO_PREVIOUS' | 'NO_PUBLISHED' | 'FORBIDDEN' | 'BAD_ACKNOWLEDGEMENT' | 'STALE_BASE' | 'SCREEN_EDIT_NOT_ALLOWED' | 'RULE_EDIT_NOT_ALLOWED' | 'FIELD_EDIT_NOT_ALLOWED';
+export type VersionErrorCode = 'NOT_FOUND' | 'BAD_STATE' | 'INVALID_METADATA' | 'INCOMPATIBLE' | 'NO_PREVIOUS' | 'NO_PUBLISHED' | 'FORBIDDEN' | 'BAD_ACKNOWLEDGEMENT' | 'STALE_BASE' | 'SCREEN_EDIT_NOT_ALLOWED' | 'RULE_EDIT_NOT_ALLOWED' | 'FIELD_EDIT_NOT_ALLOWED' | 'BAD_REQUEST';
 export class VersionError extends Error {
   /** `widenings`: with INCOMPATIBLE, the widenings nobody acknowledged; with BAD_ACKNOWLEDGEMENT, the entries that match nothing. */
   constructor(readonly code: VersionErrorCode, readonly issues: (Issue | RuleIssue)[] = [], readonly widenings: Widening[] = []) { super(code); this.name = 'VersionError'; }

@@ -6,7 +6,7 @@ import type { AdminVersions, FieldAdmin, RuleAdmin, ScreenAdmin, VersionActor, W
 import type { Widening } from '@dio-crm/contracts/metadata';
 import type { JwtPayload } from '../../security/security';
 
-const STATUS: Record<string, number> = { FORBIDDEN: 403, NOT_FOUND: 404, BAD_STATE: 409, NO_PREVIOUS: 409, NO_PUBLISHED: 409, INVALID_METADATA: 422, INCOMPATIBLE: 422, BAD_ACKNOWLEDGEMENT: 400, STALE_BASE: 409, SCREEN_EDIT_NOT_ALLOWED: 422, RULE_EDIT_NOT_ALLOWED: 422, FIELD_EDIT_NOT_ALLOWED: 422 };
+const STATUS: Record<string, number> = { FORBIDDEN: 403, NOT_FOUND: 404, BAD_STATE: 409, NO_PREVIOUS: 409, NO_PUBLISHED: 409, INVALID_METADATA: 422, INCOMPATIBLE: 422, BAD_ACKNOWLEDGEMENT: 400, STALE_BASE: 409, SCREEN_EDIT_NOT_ALLOWED: 422, RULE_EDIT_NOT_ALLOWED: 422, FIELD_EDIT_NOT_ALLOWED: 422, BAD_REQUEST: 400 };
 export function versionHttp(error: unknown): unknown {
   if (!(error instanceof VersionError)) return error;
   const status = STATUS[error.code] ?? 400;
@@ -74,8 +74,11 @@ export class MetadataAdmin {
       if (!actor.permissions.includes(ADMIN_PERMISSIONS.publish)) throw new VersionError('FORBIDDEN');
       const v = await this.versions.publish(idOf(id), actor, acknowledgedOf(body)); return { id: v.id, status: v.status }; });
   }
-  rollback(user: JwtPayload | undefined) {
-    return this.run(async () => { const v = await this.versions.rollback(versionActorOf(user)); return { id: v.id, status: v.status }; });
+  /** F12-7: `body.acknowledged` as for publish: a rollback that widens access is refused without it. */
+  rollback(user: JwtPayload | undefined, body?: unknown) {
+    return this.run(async () => { const actor = versionActorOf(user);
+      if (!actor.permissions.includes(ADMIN_PERMISSIONS.publish)) throw new VersionError('FORBIDDEN');
+      const v = await this.versions.rollback(actor, acknowledgedOf(body)); return { id: v.id, status: v.status }; });
   }
   /** F4-4: the object's workflow map and what the editor may choose from (admins only). */
   workflow(user: JwtPayload | undefined, object: string, locale?: unknown) {

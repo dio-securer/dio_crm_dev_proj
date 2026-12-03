@@ -1,0 +1,23 @@
+{
+  "menu.account": "Accounts",
+  "menu.account360": "Account 360",
+  "menu.activity": "Activities",
+  "menu.activity_report": "Activity reports",
+  "menu.analytics": "Dashboard",
+  "menu.approvals": "Approvals",
+  "menu.contact": "Contacts",
+  "menu.contract": "Contracts",
+  "menu.deals": "Deals",
+  "menu.direct_work": "Direct work",
+  "menu.fulfillment": "Fulfillment",
+  "menu.inbox": "Approvals and alerts",
+  "menu.insight": "Insights",
+  "menu.lead": "Leads",
+  "menu.ledger": "Ledger",
+  "menu.notifications": "Notifications",
+  "menu.opportunity": "Opportunities",
+  "menu.ops": "Operations",
+  "menu.order": "Orders",
+  "menu.pipeline": "Pipeline",
+  "menu.sales": "Sales"
+}
