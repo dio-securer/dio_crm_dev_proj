@@ -30,3 +30,6 @@ export { VersionHistory, HISTORY_PAGE } from './history';
 export type { VersionPage } from './history';
 export { diffFiles, lineDiff } from './file-diff';
 export type { DiffLine, FileDiff, LineOp } from './file-diff';
+export { MenuAdmin } from './menu-admin';
+export type { MenuEditorIndex, MenuEditorNode, MenuStageInput } from './menu-admin';
+export { applyMenuChanges, MENU_FILE } from './menu-edit';

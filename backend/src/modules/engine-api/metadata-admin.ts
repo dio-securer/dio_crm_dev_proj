@@ -6,7 +6,7 @@ import type { AdminVersions, FieldAdmin, RuleAdmin, ScreenAdmin, VersionActor, W
 import type { Widening } from '@dio-crm/contracts/metadata';
 import type { JwtPayload } from '../../security/security';
 
-const STATUS: Record<string, number> = { FORBIDDEN: 403, NOT_FOUND: 404, BAD_STATE: 409, NO_PREVIOUS: 409, NO_PUBLISHED: 409, INVALID_METADATA: 422, INCOMPATIBLE: 422, BAD_ACKNOWLEDGEMENT: 400, STALE_BASE: 409, SCREEN_EDIT_NOT_ALLOWED: 422, RULE_EDIT_NOT_ALLOWED: 422, FIELD_EDIT_NOT_ALLOWED: 422 };
+const STATUS: Record<string, number> = { FORBIDDEN: 403, NOT_FOUND: 404, BAD_STATE: 409, NO_PREVIOUS: 409, NO_PUBLISHED: 409, INVALID_METADATA: 422, INCOMPATIBLE: 422, BAD_ACKNOWLEDGEMENT: 400, STALE_BASE: 409, SCREEN_EDIT_NOT_ALLOWED: 422, RULE_EDIT_NOT_ALLOWED: 422, FIELD_EDIT_NOT_ALLOWED: 422, BAD_REQUEST: 400 };
 export function versionHttp(error: unknown): unknown {
   if (!(error instanceof VersionError)) return error;
   const status = STATUS[error.code] ?? 400;
