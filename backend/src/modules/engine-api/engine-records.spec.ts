@@ -106,7 +106,11 @@ describe('engine API: closed by default, published version only', () => {
     expect((await api.list(u2, 'lead', {})).items).toEqual([]);
     await publish(leadWorkflowOff(readMetadata()).filter(f => f.path !== ACCESS));
     expect((await api.list(u1, 'lead', {})).items).toEqual([]);
-    await versions.rollback('test');
+    // F12-7: going back reopens lead access, a widening: refused until exactly that widening is acknowledged.
+    const refused = await versions.rollback('test').then(() => undefined, e => e);
+    expect(refused?.code).toBe('INCOMPATIBLE');
+    expect((await api.list(u1, 'lead', {})).items).toEqual([]);
+    await versions.rollback('test', { acknowledged: refused.widenings });
     expect((await api.list(u1, 'lead', {})).items.map(r => r.id)).toEqual(['1']);
   });
 
