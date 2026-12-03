@@ -36,6 +36,7 @@ import { EngineNotificationsController } from './modules/engine-api/engine-notif
 import { MetadataAdminController, MetadataAdminService, MetadataFieldController, MetadataRuleController, MetadataScreenController, MetadataWorkflowController } from './modules/engine-api/metadata-admin.controller';
 import { MetadataCodeController } from './modules/engine-api/metadata-codes.controller';
 import { MetadataMenuController } from './modules/engine-api/metadata-menu.controller';
+import { MetadataTermController } from './modules/engine-api/metadata-terms.controller';
 import { MetadataHistoryController } from './modules/engine-api/metadata-history.controller';
 import { OrgChartAdminController, OrgChartAdminService } from './modules/engine-api/org-chart-admin.controller';
 
@@ -76,6 +77,7 @@ import { OrgChartAdminController, OrgChartAdminService } from './modules/engine-
     MetadataFieldController,
     MetadataCodeController,
     MetadataMenuController,
+    MetadataTermController,
     MetadataHistoryController,
     OrgChartAdminController
   ],

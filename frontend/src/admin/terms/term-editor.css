@@ -1,0 +1,4 @@
+/* The dictionary editor (F12-6): the query row above the table, and keys missing a language. */
+.term-editor-query { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.term-editor-query input:not([type]) { min-width: 14rem; }
+[data-term-missing='true'] code { color: var(--danger); }

@@ -1,6 +1,6 @@
 // Routes of the admin work on metadata versions (F2-7). Signed-in users only; admin permission is checked by the engine.
 import { Body, Controller, Get, HttpCode, Injectable, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
-import { AdminVersions, CodeAdmin, FieldAdmin, MenuAdmin, MetadataVersions, RuleAdmin, ScreenAdmin, VersionHistory, WorkflowAdmin } from '@dio-crm/engine';
+import { AdminVersions, CodeAdmin, FieldAdmin, MenuAdmin, MetadataVersions, TermAdmin, RuleAdmin, ScreenAdmin, VersionHistory, WorkflowAdmin } from '@dio-crm/engine';
 import type { StoredValues } from '@dio-crm/engine';
 import { AuthenticatedRequest, AuthGuard } from '../../security/security';
 import { DatabaseService } from '../../database/database.service';
@@ -14,6 +14,7 @@ export class MetadataAdminService {
   /** F11-4: the code editor, on the same versions. */
   readonly codes: CodeAdmin;
   readonly menu: MenuAdmin;
+  readonly terms: TermAdmin;
   readonly versions: MetadataVersions;
   /** F11-5: the version list, the comparison and going back to a chosen version. */
   readonly history: VersionHistory;
@@ -22,6 +23,7 @@ export class MetadataAdminService {
     this.versions = versions;
     this.codes = new CodeAdmin(versions);
     this.menu = new MenuAdmin(versions);
+    this.terms = new TermAdmin(versions);
     this.history = new VersionHistory(versions);
     // F10-3: the stored values of a field in the actor's company, every row (not only the rows the admin may read).
     const stored: StoredValues = async (actor, objectKey, field) => {

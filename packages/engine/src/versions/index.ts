@@ -33,3 +33,5 @@ export type { DiffLine, FileDiff, LineOp } from './file-diff';
 export { MenuAdmin } from './menu-admin';
 export type { MenuEditorIndex, MenuEditorNode, MenuStageInput } from './menu-admin';
 export { applyMenuChanges, MENU_FILE } from './menu-edit';
+export { TermAdmin, applyTermChanges, TERM_PAGE_MAX } from './term-admin';
+export type { TermEntry, TermIndex, TermPage, TermStageInput } from './term-admin';

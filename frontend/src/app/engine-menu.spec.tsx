@@ -3,7 +3,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import { shellLinksFromMenu, type EngineMenu } from './engine-menu';
+import { engineMenuQuery, shellLinksFromMenu, type EngineMenu } from './engine-menu';
 import { NavTree, navHolds, navLeaves } from '../ui/NavTree';
 import type { ShellNavItem } from '../ui/AppShell';
 
@@ -46,5 +46,11 @@ describe('the work menu from the settings', () => {
     expect(drawer).not.toContain('<button');
     expect(drawer).toMatch(/role="group" aria-label="L-deals"><div class="nav-group-heading">L-deals<\/div>/);
   });
-});
 
+  it('another language is another query: the menu is asked again in that language (F12-6)', () => {
+    const ko = engineMenuQuery('ko'), en = engineMenuQuery('en-US');
+    expect(ko.key).not.toEqual(en.key);
+    expect(ko.url).toContain('locale=ko-KR');
+    expect(en.url).toContain('locale=en-US');
+  });
+});

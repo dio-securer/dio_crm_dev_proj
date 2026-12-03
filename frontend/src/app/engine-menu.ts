@@ -10,9 +10,16 @@ import type { ShellNavItem } from '../ui/AppShell';
 export interface EngineMenuItem { id: string; label: string; icon?: string; to?: string; object?: string; mobile?: number; children: EngineMenuItem[] }
 export interface EngineMenu { tree: EngineMenuItem[]; mobile: EngineMenuItem[]; more: EngineMenuItem[] }
 
-export function useEngineMenu(enabled: boolean, language: string): EngineMenu | undefined {
+/** The menu query of a language (F12-6): the language is part of the key, so choosing another language asks the server again
+ * and the menu names change without reloading the page. */
+export function engineMenuQuery(language: string): { key: readonly [string, string]; url: string } {
   const locale = normalizeLocale(language) ?? DEFAULT_LOCALE;
-  const menu = useQuery<{ menu: EngineMenu | null }>({ queryKey: ['engine-menu', locale], queryFn: () => apiGet(engineApi.menu(locale)), retry: false, enabled, staleTime: 60_000 });
+  return { key: ['engine-menu', locale], url: engineApi.menu(locale) };
+}
+
+export function useEngineMenu(enabled: boolean, language: string): EngineMenu | undefined {
+  const q = engineMenuQuery(language);
+  const menu = useQuery<{ menu: EngineMenu | null }>({ queryKey: q.key, queryFn: () => apiGet(q.url), retry: false, enabled, staleTime: 60_000 });
   return enabled ? menu.data?.menu ?? undefined : undefined;
 }
 
