@@ -1,0 +1,299 @@
+{
+  "fields": {
+    "entity": "account",
+    "extensionDefinitions": [],
+    "fields": [
+      {
+        "key": "name",
+        "labelKey": "account.field.name",
+        "order": 0,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "business_no",
+        "labelKey": "account.field.business_no",
+        "order": 1,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "phone",
+        "labelKey": "account.field.phone",
+        "order": 2,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "address",
+        "labelKey": "account.field.address",
+        "order": 3,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "sido",
+        "labelKey": "account.field.sido",
+        "order": 4,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "sigungu",
+        "labelKey": "account.field.sigungu",
+        "order": 5,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "owner_name",
+        "labelKey": "account.field.owner_name",
+        "order": 6,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "acc_rating",
+        "labelKey": "account.field.acc_rating",
+        "order": 7,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "trade",
+        "visible": true
+      },
+      {
+        "key": "erp_business_status",
+        "labelKey": "account.field.erp_business_status",
+        "order": 8,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "trade",
+        "visible": true
+      },
+      {
+        "key": "erp_account_status",
+        "labelKey": "account.field.erp_account_status",
+        "order": 9,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "trade",
+        "visible": true
+      },
+      {
+        "key": "system_description",
+        "labelKey": "account.field.system_description",
+        "order": 10,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "trade",
+        "visible": true
+      },
+      {
+        "key": "is_duplication_check",
+        "labelKey": "account.field.is_duplication_check",
+        "order": 11,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "trade",
+        "visible": true
+      },
+      {
+        "key": "dental_clinic_type",
+        "labelKey": "account.field.dental_clinic_type",
+        "order": 12,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "exclude_from_map",
+        "labelKey": "account.field.exclude_from_map",
+        "order": 13,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "website",
+        "labelKey": "account.field.website",
+        "order": 14,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "exclude_from_hira_sync",
+        "labelKey": "account.field.exclude_from_hira_sync",
+        "order": 15,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "leave_possibility",
+        "labelKey": "account.field.leave_possibility",
+        "order": 16,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "leave",
+        "visible": true
+      },
+      {
+        "key": "leaved_check_status",
+        "labelKey": "account.field.leaved_check_status",
+        "order": 17,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "leave",
+        "visible": true
+      },
+      {
+        "key": "first_leaved_condition_date",
+        "labelKey": "account.field.first_leaved_condition_date",
+        "order": 18,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "leave",
+        "visible": true
+      },
+      {
+        "key": "leaved_detail",
+        "labelKey": "account.field.leaved_detail",
+        "order": 19,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "leave",
+        "visible": true
+      },
+      {
+        "key": "hospital_name",
+        "labelKey": "account.field.hospital_name",
+        "order": 20,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "manage",
+        "visible": true
+      },
+      {
+        "key": "start_date",
+        "labelKey": "account.field.start_date",
+        "order": 21,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "manage",
+        "visible": true
+      }
+    ]
+  },
+  "screen": {
+    "entity": "account",
+    "screenKey": "detail",
+    "sections": [
+      {
+        "columns": 2,
+        "id": "info",
+        "order": 0,
+        "tabId": "basic",
+        "titleKey": "account.section.info"
+      },
+      {
+        "columns": 2,
+        "id": "trade",
+        "order": 1,
+        "tabId": "basic",
+        "titleKey": "account.section.trade"
+      },
+      {
+        "columns": 2,
+        "id": "leave",
+        "order": 2,
+        "tabId": "basic",
+        "titleKey": "account.section.leave"
+      },
+      {
+        "columns": 2,
+        "id": "manage",
+        "order": 3,
+        "tabId": "basic",
+        "titleKey": "account.section.manage"
+      },
+      {
+        "columns": 2,
+        "id": "address",
+        "order": 4,
+        "tabId": "basic",
+        "titleKey": "account.section.address"
+      },
+      {
+        "columns": 2,
+        "id": "erp",
+        "order": 5,
+        "tabId": "erp",
+        "titleKey": "account.section.erp"
+      },
+      {
+        "columns": 2,
+        "id": "hira",
+        "order": 6,
+        "tabId": "erp",
+        "titleKey": "account.section.hira"
+      },
+      {
+        "columns": 2,
+        "id": "clinic",
+        "order": 7,
+        "tabId": "status",
+        "titleKey": "account.section.clinic"
+      },
+      {
+        "columns": 2,
+        "id": "equipment",
+        "order": 8,
+        "tabId": "status",
+        "titleKey": "account.section.equipment"
+      },
+      {
+        "columns": 2,
+        "id": "dio_usage",
+        "order": 9,
+        "tabId": "status",
+        "titleKey": "account.section.dio_usage"
+      }
+    ],
+    "tabs": [
+      {
+        "id": "basic",
+        "labelKey": "account.tab.basic",
+        "order": 0
+      },
+      {
+        "id": "erp",
+        "labelKey": "account.tab.erp",
+        "order": 1
+      },
+      {
+        "id": "status",
+        "labelKey": "account.tab.status",
+        "order": 2
+      }
+    ]
+  }
+}

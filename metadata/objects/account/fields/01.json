@@ -120,6 +120,7 @@
     },
     {
       "aliases": [],
+      "format": "url",
       "key": "website",
       "labelKey": "account.field.website",
       "maxLength": 255,

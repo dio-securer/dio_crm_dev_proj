@@ -1,0 +1,212 @@
+{
+  "fields": {
+    "entity": "account",
+    "extensionDefinitions": [],
+    "fields": [
+      {
+        "key": "postal_code",
+        "labelKey": "account.field.postal_code",
+        "order": 22,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "address",
+        "visible": true
+      },
+      {
+        "key": "erp_integration",
+        "labelKey": "account.field.erp_integration",
+        "order": 23,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "erp",
+        "visible": true
+      },
+      {
+        "key": "hira_account_type",
+        "labelKey": "account.field.hira_account_type",
+        "order": 24,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "hira",
+        "visible": true
+      },
+      {
+        "key": "dental_clinic_type_code",
+        "labelKey": "account.field.dental_clinic_type_code",
+        "order": 25,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "hira",
+        "visible": true
+      },
+      {
+        "key": "sido_code",
+        "labelKey": "account.field.sido_code",
+        "order": 26,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "hira",
+        "visible": true
+      },
+      {
+        "key": "sigungu_code",
+        "labelKey": "account.field.sigungu_code",
+        "order": 27,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "hira",
+        "visible": true
+      },
+      {
+        "key": "eup_myeon_dong",
+        "labelKey": "account.field.eup_myeon_dong",
+        "order": 28,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "hira",
+        "visible": true
+      },
+      {
+        "key": "beopjeongdong_code",
+        "labelKey": "account.field.beopjeongdong_code",
+        "order": 29,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "hira",
+        "visible": true
+      },
+      {
+        "key": "encrypted_institution_code",
+        "labelKey": "account.field.encrypted_institution_code",
+        "order": 30,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "hira",
+        "visible": true
+      },
+      {
+        "key": "monthly_revenue",
+        "labelKey": "account.field.monthly_revenue",
+        "order": 31,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "clinic",
+        "visible": true
+      },
+      {
+        "key": "monthly_implant_count",
+        "labelKey": "account.field.monthly_implant_count",
+        "order": 32,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "clinic",
+        "visible": true
+      },
+      {
+        "key": "pay_doctor_count",
+        "labelKey": "account.field.pay_doctor_count",
+        "order": 33,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "clinic",
+        "visible": true
+      },
+      {
+        "key": "other_system_ratio",
+        "labelKey": "account.field.other_system_ratio",
+        "order": 34,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "clinic",
+        "visible": true
+      },
+      {
+        "key": "staff_count",
+        "labelKey": "account.field.staff_count",
+        "order": 35,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "clinic",
+        "visible": true
+      },
+      {
+        "key": "main_system",
+        "labelKey": "account.field.main_system",
+        "order": 36,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "clinic",
+        "visible": true
+      },
+      {
+        "key": "chair_count",
+        "labelKey": "account.field.chair_count",
+        "order": 37,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "clinic",
+        "visible": true
+      },
+      {
+        "key": "sub_system",
+        "labelKey": "account.field.sub_system",
+        "order": 38,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "clinic",
+        "visible": true
+      },
+      {
+        "key": "have_ct",
+        "labelKey": "account.field.have_ct",
+        "order": 39,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "equipment",
+        "visible": true
+      },
+      {
+        "key": "have_scanner",
+        "labelKey": "account.field.have_scanner",
+        "order": 40,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "equipment",
+        "visible": true
+      },
+      {
+        "key": "have_3d_printer",
+        "labelKey": "account.field.have_3d_printer",
+        "order": 41,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "equipment",
+        "visible": true
+      },
+      {
+        "key": "have_milling_machine",
+        "labelKey": "account.field.have_milling_machine",
+        "order": 42,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "equipment",
+        "visible": true
+      },
+      {
+        "key": "have_activator",
+        "labelKey": "account.field.have_activator",
+        "order": 43,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "equipment",
+        "visible": true
+      }
+    ]
+  },
+  "screen": {
+    "entity": "account",
+    "screenKey": "create",
+    "sections": [],
+    "tabs": []
+  }
+}

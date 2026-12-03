@@ -72,7 +72,18 @@
   "account.field.website": "웹사이트",
   "account.label": "거래처",
   "account.plural": "거래처",
+  "account.section.address": "주소 정보",
+  "account.section.clinic": "현황 정보",
+  "account.section.dio_usage": "디오 사용 현황",
+  "account.section.equipment": "보유 장비",
+  "account.section.erp": "ERP 연동 정보",
+  "account.section.hira": "심평원 연동 정보",
   "account.section.info": "기본 정보",
+  "account.section.leave": "이탈 정보",
+  "account.section.manage": "거래처 관리 정보",
+  "account.section.trade": "거래 상태",
   "account.tab.basic": "기본",
+  "account.tab.erp": "연동",
+  "account.tab.status": "현황",
   "account.view.all": "전체 거래처"
 }
