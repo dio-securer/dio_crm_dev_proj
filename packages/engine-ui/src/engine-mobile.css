@@ -1,23 +1,35 @@
 /* F10-9: the narrow-screen shape of the engine screens, after the legacy lead mobile screens (docs/framework/design/F10-lead.md
    §8-2). Loaded first by engine-ui.css, so every rule starts with .engine-ui to win over the wide-screen rules. Tokens only. */
 .engine-ui .engine-cards, .engine-ui .engine-m-top, .engine-ui .engine-m-icon, .engine-ui .engine-m-owner, .engine-ui .engine-m-badge,
-.engine-ui .engine-m-facts, .engine-ui .engine-m-quick, .engine-ui .engine-m-tabs, .engine-ui .engine-m-basic { display: none; }
+.engine-ui .engine-m-facts, .engine-ui .engine-m-quick, .engine-ui .engine-m-tabs, .engine-ui .engine-m-basic, .engine-ui .engine-m-search,
+.engine-ui .engine-m-views { display: none; }
 .engine-ui .engine-counts { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0 0 12px; padding: 0; }
 .engine-ui .engine-counts li { background: var(--surface-muted); border-radius: 999px; color: var(--text-muted); font-size: .8rem; padding: 3px 10px; }
 .engine-ui .engine-badge { background: var(--info-bg); border-radius: 12px; color: var(--info); font-size: 11px; font-weight: 700; padding: 4px 8px; white-space: nowrap; }
 .engine-ui .engine-icon { flex: none; }
 
 @media (max-width: 599px) {
-  /* List: a navy header card with the search, and cards instead of the table. */
+  /* List: the legacy mobile list head (HQ account and lead lists, 599px and below): a navy card with the title and the new-record
+     button beside it, the search with its icon across, and the list views as a row of buttons (the chosen one white). */
   .engine-ui [data-engine="list"] { background: none; border: 0; box-shadow: none; padding: 0; }
-  .engine-ui [data-engine="list"] > .engine-header { background: var(--dio-navy-900); border-radius: 18px; color: var(--surface); display: grid; gap: 12px; padding: 17px 18px 18px; }
-  .engine-ui [data-engine="list"] > .engine-header .engine-kicker { color: var(--dio-blue-100); font-size: 11px; font-weight: 800; letter-spacing: .04em; }
-  .engine-ui [data-engine="list"] > .engine-header h1 { font-size: 21px; }
-  .engine-ui [data-engine="list"] > .engine-header .engine-actions { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
-  .engine-ui [data-engine="list"] > .engine-header .engine-inline { color: var(--dio-blue-100); display: grid; gap: 4px; }
-  .engine-ui [data-engine="list"] > .engine-header form.engine-inline { grid-template-columns: minmax(0, 1fr) auto; }
-  .engine-ui [data-engine="list"] > .engine-header input, .engine-ui [data-engine="list"] > .engine-header select { border: 0; border-radius: 12px; min-height: 46px; }
-  .engine-ui [data-engine="list"] > .engine-header .engine-primary { background: var(--dio-navy-800); border-color: var(--dio-navy-800); border-radius: 12px; color: var(--surface); min-height: 46px; width: 100%; }
+  .engine-ui [data-engine="list"] > .engine-header { align-items: center; background: var(--dio-navy-900); border-radius: 18px; color: var(--surface); display: grid;
+    gap: 16px 12px; grid-template-columns: minmax(0, 1fr) auto; padding: 22px 16px 16px; }
+  .engine-ui [data-engine="list"] > .engine-header > div:first-child { grid-column: 1; min-width: 0; padding-left: 2px; }
+  .engine-ui [data-engine="list"] > .engine-header .engine-kicker { display: none; }
+  .engine-ui [data-engine="list"] > .engine-header h1 { color: var(--surface); font-size: 24px; font-weight: 800; line-height: 1.2; margin: 0; }
+  .engine-ui [data-engine="list"] > .engine-header .engine-actions { display: contents; }
+  .engine-ui [data-engine="list"] > .engine-header .engine-primary { background: var(--dio-blue-500); border-color: var(--dio-blue-500); border-radius: 12px; color: var(--surface);
+    font-weight: 750; grid-column: 2; grid-row: 1; min-height: 46px; padding: 0 18px; width: auto; }
+  .engine-ui [data-engine="list"] > .engine-header form.engine-inline { display: block; grid-column: 1 / -1; grid-row: 2; position: relative; }
+  .engine-ui [data-engine="list"] > .engine-header label.engine-inline { display: none; }
+  .engine-ui .engine-m-search { color: var(--dio-navy-600); display: block; left: 14px; line-height: 0; pointer-events: none; position: absolute; top: 50%; transform: translateY(-50%); }
+  .engine-ui [data-engine="list"] > .engine-header input { border: 0; border-radius: 6px; box-sizing: border-box; font-size: 15px; min-height: 48px; padding-left: 42px; width: 100%; }
+  /* The search runs on Enter (the keyboard's search key); the button stays for screen readers. */
+  .engine-ui [data-engine="list"] > .engine-header form.engine-inline > button { clip: rect(0 0 0 0); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
+  .engine-ui .engine-m-views { display: grid; gap: 8px; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; grid-column: 1 / -1; grid-row: 3; }
+  .engine-ui .engine-m-views button { background: var(--dio-navy-600); border: 1px solid var(--dio-navy-700); border-radius: 12px; color: var(--surface); font-size: 14px; font-weight: 700;
+    line-height: 1.25; min-height: 52px; min-width: 0; overflow-wrap: anywhere; padding: 6px 8px; }
+  .engine-ui .engine-m-views button[aria-pressed="true"] { background: var(--surface); border-color: var(--surface); color: var(--dio-navy-900); }
   .engine-ui [data-engine="list"] > .engine-table-wrap { display: none; }
   .engine-ui .engine-cards { display: grid; gap: 12px; }
   .engine-ui .engine-card { align-items: start; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--dio-blue-600); border-radius: 15px; box-shadow: var(--shadow-sm);

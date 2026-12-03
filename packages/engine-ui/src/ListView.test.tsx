@@ -39,6 +39,13 @@ describe('generic list: the real lead settings', () => {
     expect(markup).toContain('<option value="excluded" selected="">Excluded leads</option>');
     expect(headers(markup)).toEqual(['Hospital name', 'Status', 'Owner', 'Contact exclusion reason', 'Updated at']);
   });
+
+  it('on narrow screens the views are a row of buttons (the chosen one pressed) and the search has its icon', () => {
+    const markup = html(<ListView model={lead} viewKey="excluded" page={page()} navigate={noop} />);
+    expect(markup).toContain('<div class="engine-m-views" role="group" aria-label="View">');
+    expect(all(markup, /<button type="button" aria-pressed="(true|false)">[^<]*<\/button>/g)).toEqual(['false', 'true']);
+    expect(markup).toContain('<span class="engine-m-search" aria-hidden="true"><svg');
+  });
 });
 
 describe('generic list: behaviour', () => {
