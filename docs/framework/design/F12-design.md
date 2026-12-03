@@ -11,10 +11,14 @@ dio 가 "메뉴, 다국어는 DB 에 저장되어야 하는 정보"라고 했다
   - 서버는 DB 의 게시본만 읽는다(`backend/src/database/crm-meta-published.ts`).
 - **저장소의 `metadata/menu.json`, `metadata/terms/*` 는 처음 값을 넣는 씨앗이다.**
   - 운영 중에는 읽지 않는다.
-- **조회용 표는 dio 의 결정을 기다린다.**
-  - 게시본은 버전마다 JSON 한 덩어리다.
-  - 메뉴와 사전을 SQL 로 한 줄씩 보는 조회용 표(`crm_menu`, `crm_term`)를 게시할 때마다 채울지는 dio 의 결정을 기다린다(2026-12-03 카드).
-  - 정하면 이 절에 적는다.
+- **조회용 표를 둔다(dio 결정 2026-12-03 12:03Z "버전 표 + 조회용 표").**
+  - 게시본은 버전마다 JSON 한 덩어리다. 원본은 그대로 이것이다.
+  - 메뉴와 사전을 SQL 로 한 줄씩 보는 조회용 표 `crm_meta_menu`, `crm_meta_term` 을 둔다(`backend/src/database/crm-meta-lookup.ts`).
+    - 카드에서는 `crm_menu`, `crm_term` 이라고 적었지만, 다른 표와 이름이 겹칠 일이 없도록 우리 표 이름 앞부분 `crm_meta_` 를 붙였다.
+  - 게시 지점을 옮기는 트랜잭션(게시와 되돌리기 모두) 안에서 비우고 다시 채운다. 그래서 언제나 지금 게시본과 같고, 올려 두기만 한 버전은 들어가지 않는다.
+  - `crm_meta_menu`: 메뉴 한 줄(`menu_id`, `parent_id`, `label_key`, 순서, 아이콘, 개체, 주소, 아래 막대 칸, 법인 목록(쉼표), 기능, 권한, 사용 여부, `version_id`).
+  - `crm_meta_term`: 사전 한 줄(`term_key`, `locale`, `term_text`, `version_id`). 메뉴 이름은 `label_key` 로 이 표와 잇는다.
+  - 서버는 이 표를 읽지 않는다. 화면과 API 는 여전히 게시본을 읽는다.
 
 ## 1. 메뉴 설정 형식 (F12-1)
 

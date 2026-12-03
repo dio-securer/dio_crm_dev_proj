@@ -1,6 +1,7 @@
 import { CRM_META_SCHEMA } from './crm-meta-schema';
 import { dateTimeParam } from './sql-params';
 import { syncPublishedNames } from './crm-obj-name-sync';
+import { syncPublishedLookups } from './crm-meta-lookup';
 // MS SQL adapter of the engine's metadata VersionStore port (packages/engine/src/versions/types.ts).
 // The shapes below mirror that port; crm-meta-version-store.spec.ts runs the engine service on this adapter.
 type Row = Record<string, unknown>;
@@ -51,7 +52,10 @@ export function metaVersionTx(query: MetaQuery): MetaVersionTx {
       await query('UPDATE dbo.crm_meta_pointer SET published_version_id = @id WHERE id = 1', { id: id ?? null });
       // The names of record tables and columns follow the pointer in the same transaction: what the new version no
       // longer has is retired, so a later object or field of that name cannot reach the old rows (crm-obj-name-sync.ts).
-      await syncPublishedNames(query, id === undefined ? undefined : (await tx.get(id))?.files ?? []);
+      const files = id === undefined ? undefined : (await tx.get(id))?.files ?? [];
+      await syncPublishedNames(query, files);
+      // F12: the lookup tables of the menu and the dictionary follow the pointer too (crm-meta-lookup.ts).
+      await syncPublishedLookups(query, id, files);
     },
     async get(id) {
       const r = await query('SELECT id, status, files_json, created_by, created_at, published_at, previous_id, note, base_id FROM dbo.crm_meta_version WHERE id = @id', { id });

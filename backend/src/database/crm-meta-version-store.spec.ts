@@ -19,11 +19,14 @@ function fakeDb() {
   const log: { text: string; params: Record<string, unknown> }[] = [];
   const clone = () => ({ versions: new Map([...state.versions].map(([k, v]) => [k, { ...v }])), pointer: state.pointer, events: [...state.events], next: state.next, tables: new Set(state.tables), pointerRow: state.pointerRow });
   const created: string[] = [], names: string[] = [];
+  const lookups: { text: string; params: Record<string, unknown> }[] = [];
   const run = (s: typeof state): MetaQuery => async (text, params = {}) => {
     log.push({ text, params });
     const p = params as Row;
     // The name table of record tables is synchronised with every pointer move (crm-obj-name-sync.ts); here it is empty.
     if (text.startsWith('DECLARE @lock INT;') || text.includes('crm_meta_obj_name')) { names.push(text.split('\n')[0].slice(0, 40)); return { recordset: [] }; }
+    // F12: the menu and dictionary lookup tables are refilled with every pointer move (crm-meta-lookup.ts).
+    if (/dbo\.crm_meta_(menu|term)\b/.test(text)) { lookups.push({ text, params }); return { recordset: [] }; }
     const guard = /^IF OBJECT_ID\(N'dbo\.(\w+)', N'U'\) IS NULL\nCREATE TABLE dbo\.(\w+) /.exec(text);
     if (guard) {
       if (guard[1] !== guard[2]) throw new Error('guard and table differ');
@@ -58,7 +61,7 @@ function fakeDb() {
   };
   const db: MetaTransactional = { async transaction(work) { const draft = clone(); const out = await work(run(draft)); state = draft; return out; } };
   const empty = () => { state.tables.clear(); state.pointerRow = false; };
-  return { db, log, created, names, empty, get state() { return state; } };
+  return { db, log, created, names, lookups, empty, get state() { return state; } };
 }
 
 function readMetadata() {
@@ -140,6 +143,13 @@ describe('SqlMetaVersionStore', () => {
     // Every pointer move (two publishes, one rollback) synchronised the names of record tables in the same transaction.
     expect(f.names.filter(t => t.startsWith('SELECT [scope]'))).toHaveLength(3);
     expect(f.names.filter(t => t.startsWith('DECLARE @lock'))).toHaveLength(3);
+    // F12: each pointer move emptied and refilled the menu and dictionary lookup tables with the version now published.
+    const fills = f.lookups.filter(l => l.text.startsWith('INSERT INTO dbo.crm_meta_term'));
+    expect(fills.map(l => l.params.versionId)).toEqual([v1, v2.id, v1]);
+    const texts = (i: number) => JSON.parse(String(fills[i].params.rows)).filter((r: any) => r.term_key === 'lead.label' && r.locale === 'en-US').map((r: any) => r.term_text);
+    expect(texts(1)).toEqual(['Prospect']);
+    expect(texts(2)).not.toEqual(['Prospect']);
+    expect(f.lookups.filter(l => l.text.startsWith('DELETE FROM dbo.crm_meta_menu'))).toHaveLength(3);
   });
   it('keeps the base version of an editor stage (base_id) and refuses its publish after another publish (F6-1)', async () => {
     const f = fakeDb();
