@@ -1,0 +1,190 @@
+{
+  "nodes": [
+    {
+      "active": true,
+      "id": "sales",
+      "labelKey": "menu.sales",
+      "order": 10,
+      "parentId": null
+    },
+    {
+      "active": true,
+      "icon": "lead",
+      "id": "lead",
+      "labelKey": "menu.lead",
+      "mobile": 1,
+      "object": "lead",
+      "order": 10,
+      "parentId": "sales"
+    },
+    {
+      "active": true,
+      "icon": "account",
+      "id": "account",
+      "labelKey": "menu.account",
+      "mobile": 2,
+      "object": "account",
+      "order": 20,
+      "parentId": "sales"
+    },
+    {
+      "active": true,
+      "icon": "account",
+      "id": "contact",
+      "labelKey": "menu.contact",
+      "object": "contact",
+      "order": 30,
+      "parentId": "sales"
+    },
+    {
+      "active": true,
+      "icon": "activity",
+      "id": "activity",
+      "labelKey": "menu.activity",
+      "mobile": 3,
+      "object": "activity",
+      "order": 40,
+      "parentId": "sales"
+    },
+    {
+      "active": true,
+      "icon": "opportunity",
+      "id": "opportunity",
+      "labelKey": "menu.opportunity",
+      "mobile": 4,
+      "object": "opportunity",
+      "order": 50,
+      "parentId": "sales"
+    },
+    {
+      "active": true,
+      "icon": "pipeline",
+      "id": "pipeline",
+      "labelKey": "menu.pipeline",
+      "order": 60,
+      "parentId": "sales",
+      "route": "/pipeline"
+    },
+    {
+      "active": true,
+      "icon": "report",
+      "id": "activity_report",
+      "labelKey": "menu.activity_report",
+      "order": 70,
+      "parentId": "sales",
+      "route": "/activity-reports"
+    },
+    {
+      "active": true,
+      "icon": "direct",
+      "id": "direct_work",
+      "labelKey": "menu.direct_work",
+      "order": 80,
+      "parentId": "sales",
+      "route": "/direct-work"
+    },
+    {
+      "active": true,
+      "id": "deals",
+      "labelKey": "menu.deals",
+      "order": 20,
+      "parentId": null
+    },
+    {
+      "active": true,
+      "icon": "contract",
+      "id": "contract",
+      "labelKey": "menu.contract",
+      "order": 10,
+      "parentId": "deals",
+      "route": "/contracts"
+    },
+    {
+      "active": true,
+      "icon": "order",
+      "id": "order",
+      "labelKey": "menu.order",
+      "mobile": 5,
+      "order": 20,
+      "parentId": "deals",
+      "route": "/orders"
+    },
+    {
+      "active": true,
+      "icon": "fulfillment",
+      "id": "fulfillment",
+      "labelKey": "menu.fulfillment",
+      "order": 30,
+      "parentId": "deals",
+      "route": "/fulfillment"
+    },
+    {
+      "active": true,
+      "icon": "ledger",
+      "id": "ledger",
+      "labelKey": "menu.ledger",
+      "order": 40,
+      "parentId": "deals",
+      "route": "/ledger-statements"
+    },
+    {
+      "active": true,
+      "id": "insight",
+      "labelKey": "menu.insight",
+      "order": 30,
+      "parentId": null
+    },
+    {
+      "active": true,
+      "icon": "account360",
+      "id": "account360",
+      "labelKey": "menu.account360",
+      "order": 10,
+      "parentId": "insight",
+      "route": "/account360"
+    },
+    {
+      "active": true,
+      "icon": "analytics",
+      "id": "analytics",
+      "labelKey": "menu.analytics",
+      "order": 20,
+      "parentId": "insight",
+      "route": "/analytics"
+    },
+    {
+      "active": true,
+      "icon": "ops",
+      "id": "ops",
+      "labelKey": "menu.ops",
+      "order": 30,
+      "parentId": "insight",
+      "route": "/ops"
+    },
+    {
+      "active": true,
+      "id": "inbox",
+      "labelKey": "menu.inbox",
+      "order": 40,
+      "parentId": null
+    },
+    {
+      "active": true,
+      "icon": "contract",
+      "id": "approvals",
+      "labelKey": "menu.approvals",
+      "order": 10,
+      "parentId": "inbox",
+      "route": "/engine/approvals"
+    },
+    {
+      "active": true,
+      "icon": "report",
+      "id": "notifications",
+      "labelKey": "menu.notifications",
+      "order": 20,
+      "parentId": "inbox",
+      "route": "/engine/notifications"
+    }
+  ]
+}

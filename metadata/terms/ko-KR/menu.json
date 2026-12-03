@@ -1,0 +1,23 @@
+{
+  "menu.account": "거래처",
+  "menu.account360": "거래처 360",
+  "menu.activity": "활동",
+  "menu.activity_report": "활동보고·승인",
+  "menu.analytics": "대시보드",
+  "menu.approvals": "결재함",
+  "menu.contact": "고객담당자",
+  "menu.contract": "계약·수금",
+  "menu.deals": "거래",
+  "menu.direct_work": "직출·직퇴",
+  "menu.fulfillment": "납품·매출·반품",
+  "menu.inbox": "결재·알림",
+  "menu.insight": "분석",
+  "menu.lead": "리드",
+  "menu.ledger": "원장·거래명세서",
+  "menu.notifications": "알림",
+  "menu.opportunity": "영업기회",
+  "menu.ops": "운영상태",
+  "menu.order": "주문",
+  "menu.pipeline": "파이프라인",
+  "menu.sales": "영업"
+}

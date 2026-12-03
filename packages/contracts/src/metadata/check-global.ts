@@ -1,7 +1,8 @@
 // Cross-reference checks across the whole bundle: object keys and aliases, menu, codes, features, terms, deprecations.
-import { Context, at, checkFeatureAndPermission, checkLabel, checkUnique } from './context';
+import { Context, at, checkLabel, checkUnique } from './context';
 import { KIND_LABELS } from './messages';
 import { checkCodeParents } from './check-links';
+import { checkMenu } from './check-menu';
 
 function checkObjects(ctx: Context) {
   const names: { name: string; path: string }[] = [];
@@ -14,18 +15,6 @@ function checkObjects(ctx: Context) {
     const p = `objects${at(ob.object.key, i)}/object/deprecated/replacedBy`, target = ctx.objects.get(next);
     if (!target) ctx.add('R09_REPLACED_BY_MISSING', p, { key: ob.object.key, replacedBy: next });
     else if (target.object.deprecated) ctx.add('R09_REPLACED_BY_DEPRECATED', p, { key: ob.object.key, replacedBy: next });
-  });
-}
-
-function checkMenu(ctx: Context) {
-  const nodes = ctx.bundle.menu?.nodes ?? [];
-  checkUnique(ctx, nodes.map((n, i) => ({ name: n.id, path: `menu/nodes${at(n.id, i)}` })), KIND_LABELS.menu);
-  const ids = new Set(nodes.map(n => n.id));
-  nodes.forEach((n, i) => {
-    const p = `menu/nodes${at(n.id, i)}`;
-    checkLabel(ctx, n.labelKey, `${p}/labelKey`);
-    if (n.parentId !== null && !ids.has(n.parentId)) ctx.add('R07_UNKNOWN_MENU_PARENT', `${p}/parentId`, { parent: n.parentId });
-    checkFeatureAndPermission(ctx, n, p);
   });
 }
 

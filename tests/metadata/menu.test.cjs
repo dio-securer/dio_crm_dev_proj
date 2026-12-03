@@ -1,0 +1,44 @@
+// F12-1: the engine menu (metadata/menu.json): object or address, mobile slots, cycles, depth, companies.
+const { test } = require('node:test');
+const { m, variant, expectIssue, expectClean, assert } = require('./helpers.cjs');
+
+const node = (id, extra) => ({ id, parentId: null, labelKey: 'menu.leads', order: 0, ...extra });
+
+test('a node with an engine object, a mobile slot and companies is clean', () => {
+  expectClean(variant(b => { b.menu.nodes.push(node('lead_obj', { object: 'lead', mobile: 1, companyIds: [-1, 7], icon: 'lead' })); }));
+});
+
+test('R01 an object that is not an engine object', () => {
+  expectIssue(variant(b => { b.menu.nodes.push(node('x', { object: 'nothing' })); }), 'R01_UNKNOWN_ENTITY', 'menu/nodes[x]/object');
+});
+
+test('R13_MENU_TARGET an object and an address together', () => {
+  expectIssue(variant(b => { b.menu.nodes.push(node('x', { object: 'lead', route: '/leads' })); }), 'R13_MENU_TARGET', 'menu/nodes[x]');
+});
+
+test('R13_MENU_MOBILE_SLOT two nodes in one slot; slots stay within 1..5 by the schema', () => {
+  expectIssue(variant(b => { b.menu.nodes.push(node('a', { route: '/a', mobile: 2 }), node('b', { route: '/b', mobile: 2 })); }), 'R13_MENU_MOBILE_SLOT', 'menu/nodes[b]/mobile');
+  const six = variant(b => { b.menu.nodes.push(node('a', { route: '/a', mobile: 6 })); });
+  assert.ok(m.validateBundle(six).some(i => i.code === 'M01_SCHEMA_INVALID'));
+});
+
+test('R13_MENU_CYCLE and R13_MENU_DEPTH', () => {
+  expectIssue(variant(b => { b.menu.nodes.push(node('a', { parentId: 'b' }), node('b', { parentId: 'a' })); }), 'R13_MENU_CYCLE', 'menu/nodes[a]/parentId');
+  expectIssue(variant(b => { b.menu.nodes.push(node('d1', { parentId: 'leads' }), node('d2', { parentId: 'd1' })); }), 'R13_MENU_DEPTH', 'menu/nodes[d2]/parentId');
+});
+
+test('feature and permission are optional; an engine action key of a permission set is a known permission', () => {
+  expectClean(variant(b => { b.menu.nodes.push(node('g', {})); }));
+  expectIssue(variant(b => { b.menu.nodes.push(node('g', { permission: 'no.such' })); }), 'R07_UNKNOWN_PERMISSION', 'menu/nodes[g]/permission');
+});
+
+test('an icon outside the shell icons is refused by the schema', () => {
+  assert.ok(m.validateBundle(variant(b => { b.menu.nodes.push(node('g', { icon: 'rocket' })); })).some(i => i.code === 'M01_SCHEMA_INVALID'));
+});
+
+test('menuForCompany: absent or empty companies mean every company', () => {
+  assert.equal(m.menuForCompany({}, 5), true);
+  assert.equal(m.menuForCompany({ companyIds: [] }, 5), true);
+  assert.equal(m.menuForCompany({ companyIds: [-1] }, 5), false);
+  assert.equal(m.menuForCompany({ companyIds: [-1, 5] }, 5), true);
+});
