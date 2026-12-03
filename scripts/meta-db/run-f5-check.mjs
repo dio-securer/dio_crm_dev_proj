@@ -58,7 +58,7 @@ async function main() {
       return { requestId: r.approval.requestId };
     });
     await step('the lead is locked: edit 409, another action 409, a second request 409', async () => {
-      await expectCode(() => api.update(rep, 'lead', lead.id, { phone: '010' }), 409, 'APPROVAL_PENDING');
+      await expectCode(() => api.update(rep, 'lead', lead.id, { phone: '010-0000-0005' }), 409, 'APPROVAL_PENDING'); // F10: a well-formed phone
       await expectCode(() => api.action(rep, 'lead', lead.id, 'to_first_visit', {}), 409, 'APPROVAL_PENDING');
       await expectCode(() => api.action(rep, 'lead', lead.id, 'exclude', { reason: 'OTHER', detail: 'again' }), 409, 'APPROVAL_PENDING');
       const a = await api.available(rep, 'lead', lead.id);
@@ -86,7 +86,7 @@ async function main() {
       const d = await decideApproval(api, head, first.requestId, 'reject', { reason: 'F5 check reject' });
       same([d.request.status, key(d.request.closedBy)], ['REJECTED', key(people.head)], 'request');
       same((await api.get(rep, 'lead', lead.id)).values.status, 'NEW', 'status');
-      same((await api.update(rep, 'lead', lead.id, { phone: '010' })).values.phone, '010', 'edit after the rejection');
+      same((await api.update(rep, 'lead', lead.id, { phone: '010-0000-0005' })).values.phone, '010-0000-0005', 'edit after the rejection');
       same(await events(rep, [lead.id]), ['APPROVAL_REJECTED'], 'salesperson notifications');
     });
     await step('asked again and withdrawn by the salesperson: the branch head is notified, a late approval is 409', async () => {
