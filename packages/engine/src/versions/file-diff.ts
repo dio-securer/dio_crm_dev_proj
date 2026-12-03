@@ -11,7 +11,7 @@ const MAX_CELLS = 4_000_000;
 
 /** The lines of `a` and `b` as kept, removed and added (a longest common subsequence), unchanged runs folded to `skip`. */
 export function lineDiff(a: string, b: string): DiffLine[] {
-  const x = a.split('\n'), y = b.split('\n');
+  const x = linesOf(a), y = linesOf(b);
   let start = 0;
   while (start < x.length && start < y.length && x[start] === y[start]) start++;
   let endX = x.length, endY = y.length;
@@ -50,16 +50,20 @@ function fold(lines: { op: LineOp; text: string }[]): DiffLine[] {
   return out;
 }
 
-/** The files that differ between version `from` and version `to`, sorted by path. */
+/** Lines of a file; CRLF and LF count the same (a Windows checkout publishes CRLF, the editors write LF). */
+const linesOf = (text: string): string[] => text.split(/\r?\n/);
+const sameText = (x: string, y: string): boolean => x.replace(/\r\n/g, '\n') === y.replace(/\r\n/g, '\n');
+
+/** The files that differ between version `from` and version `to`, sorted by path; a change of line endings only is none. */
 export function diffFiles(from: readonly MetadataFile[], to: readonly MetadataFile[]): FileDiff[] {
   const a = new Map(from.map(f => [f.path, f.content])), b = new Map(to.map(f => [f.path, f.content]));
   const paths = [...new Set([...a.keys(), ...b.keys()])].sort();
   const out: FileDiff[] = [];
   for (const path of paths) {
     const x = a.get(path), y = b.get(path);
-    if (x === y) continue;
-    if (x === undefined) out.push({ path, change: 'added', lines: fold(y!.split('\n').map(text => ({ op: '+' as const, text }))) });
-    else if (y === undefined) out.push({ path, change: 'removed', lines: fold(x.split('\n').map(text => ({ op: '-' as const, text }))) });
+    if (x === y || (x !== undefined && y !== undefined && sameText(x, y))) continue;
+    if (x === undefined) out.push({ path, change: 'added', lines: fold(linesOf(y!).map(text => ({ op: '+' as const, text }))) });
+    else if (y === undefined) out.push({ path, change: 'removed', lines: fold(linesOf(x).map(text => ({ op: '-' as const, text }))) });
     else out.push({ path, change: 'changed', lines: lineDiff(x, y) });
   }
   return out;

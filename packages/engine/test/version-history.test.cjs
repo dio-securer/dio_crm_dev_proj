@@ -28,6 +28,13 @@ test('line diff: kept, removed and added lines; long unchanged runs folded', () 
   assert.deepEqual(diffFiles([{ path: 'x', content: '1' }, { path: 'y', content: 'same' }], [{ path: 'y', content: 'same' }, { path: 'z', content: '2' }]).map(f => `${f.path}:${f.change}`), ['x:removed', 'z:added']);
 });
 
+test('line diff: CRLF and LF lines are the same; a file that changed only its line endings is not listed', () => {
+  const lf = '{\n  "a": 1,\n  "b": false\n}', crlf = lf.replace(/\n/g, '\r\n');
+  const d = lineDiff(crlf, lf.replace('false', 'true')).filter(l => l.op === '+' || l.op === '-');
+  assert.deepEqual(d, [{ op: '-', text: '  "b": false' }, { op: '+', text: '  "b": true' }]);
+  assert.deepEqual(diffFiles([{ path: 'x', content: crlf }], [{ path: 'x', content: lf }]), []);
+});
+
 test('list: newest first, in pages, with the published one; admins only', async () => {
   const { versions, history, v1, v2 } = await setup();
   const v3 = await versions.stage(readMetadata(), 'ad', 'draft');
