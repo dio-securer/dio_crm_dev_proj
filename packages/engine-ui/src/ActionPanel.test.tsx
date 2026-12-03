@@ -51,3 +51,23 @@ describe('engine action panel: a choice input (F10-6)', () => {
     expect(open).toContain('<option value="NOT_FIT">Not a fit</option><option value="OTHER">Other</option>');
   });
 });
+
+describe('engine action panel: date, date-time and true/false inputs (F11-1)', () => {
+  const plan = { ...lead, actions: [{ key: 'convert', label: 'Convert', confirm: 'Sure?', permission: 'lead.convert', inputs: [
+    { key: 'close_date', label: 'Close date', type: 'date' as const, required: false },
+    { key: 'at', label: 'At', type: 'datetime' as const, required: true },
+    { key: 'flag', label: 'Flag', type: 'boolean' as const, required: false }] }] };
+  it('draws a date, a local date-time and a check box', () => {
+    const open = html(<ActionPanel model={plan} run={async () => undefined} onDone={() => undefined} initialOpen="convert" />);
+    expect(open).toContain('<input type="date" name="close_date"/>');
+    expect(open).toContain('<input type="datetime-local" required="" name="at"/>');
+    expect(open).toContain('<input type="checkbox" name="flag"/>');
+  });
+  it('sends the check box as true or false and the date-time as an instant', () => {
+    const form = (v: Record<string, unknown>) => ({ elements: { namedItem: (n: string) => v[n] ?? null } });
+    const local = '2026-12-03T09:30';
+    expect(actionInputsFrom(form({ close_date: { value: '2026-12-31' }, at: { value: local }, flag: { checked: true } }), plan.actions[0]))
+      .toEqual({ close_date: '2026-12-31', at: new Date(local).toISOString(), flag: true });
+    expect(actionInputsFrom(form({ flag: { checked: false } }), plan.actions[0])).toEqual({ flag: false });
+  });
+});

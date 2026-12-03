@@ -52,10 +52,11 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 
 `actions.json` 의 동작은 admin ACTION 항목 그대로이고, 엔진 동작이면 `inputs`(사용자가 넣는 칸)와 `steps`(단계)를 더 적는다. 설계는 [F3-conversion](design/F3-conversion.md) 에 있다.
 F10-6: 입력 형은 `reference`·`text`·`enum` 이다. `enum` 입력은 코드 묶음 `codeGroup` 을 꼭 적고, 다른 형에는 적지 않는다. 어기거나 없는 묶음이면 R05_UNKNOWN_CODE_GROUP 이다. 실행할 때 그 묶음의 활성 코드만 받는다(BAD_ENUM).
+F11-1: 입력 형에 `date`(YYYY-MM-DD)·`datetime`(ISO 시각)·`boolean` 이 더해졌다. 참조 입력의 `within: {input, field}` 는 고른 기록의 `field` 가 다른 참조 입력 `input` 의 값과 같아야 한다는 뜻이다(예: 고른 거래처 아래 연락처만). 실행할 때 어긋나면 NOT_IN_PARENT 다.
 
-- 단계는 `create`(개체 `object` 에 기록 하나를 만듦, `onlyIfEmpty` 입력이 비어 있을 때만)와 `update-self`(원래 기록을 고침) 두 가지다. 최대 10개, 한 트랜잭션.
+- 단계는 `create`(개체 `object` 에 기록 하나를 만듦, `onlyIfEmpty` 입력이 비어 있을 때만, `skipIf` 참 거짓 입력이 참이면 건너뜀)와 `update-self`(원래 기록을 고침) 두 가지다. 최대 10개, 한 트랜잭션.
 - 값(`values`)은 필드마다 출처 하나: `{from:"self",field}`(원래 기록의 필드), `{from:"record"}`(원래 기록의 id), `{from:"step",step}`(앞 단계가 만든 기록의 id), `{from:"input",input,otherwise?}`(입력, 비면 `otherwise`), `{from:"value",value}`(고정값).
-- 검사: 없는 입력(A01), 없거나 뒤에 있는 단계(A02), 참조 필드에 다른 개체의 id·글자 필드에 id(A03), 시스템 필드 채우기(A04). 없는 개체·필드는 R01·R02 다.
+- 검사: 없는 입력(A01), 없거나 뒤에 있는 단계(A02), 참조 필드에 다른 개체의 id·글자 필드에 id(A03), 시스템 필드 채우기(A04), 참 거짓이 아닌 `skipIf` 입력(A05), 맞지 않는 참조 입력 `within`(A06). 없는 개체·필드는 R01·R02 다.
 - 동작의 `permission` 은 admin 권한 목록에서 고른다. 전환은 `lead.convert` 다.
 - 역할에 동작을 주는 것은 권한 세트의 `actions`(`{ "lead.convert": true }`)다. 목록에 없는 권한은 R07, 새로 주는 것은 `diffBundles` 의 D08(`lead.convert:run`)이다. 제한(restrictions)이 이긴다.
 
@@ -133,6 +134,8 @@ F10-5: 한 파일에 들어가지 않는 화면은 `objects/<개체>/screens/<�
 | `A02_ACTION_UNKNOWN_STEP` | error | `validateBundle` | 동작 단계 "{step}" 이(가) 없거나 이 단계보다 뒤에 있습니다. 앞 단계에서 만든 기록만 가리킬 수 있습니다. |
 | `A03_ACTION_VALUE_TYPE` | error | `validateBundle` | 동작이 필드 "{field}" 에 넣는 값의 종류가 맞지 않습니다(필요: {expected}, 주는 것: {given}). |
 | `A04_ACTION_SYSTEM_FIELD` | error | `validateBundle` | 동작은 시스템 필드 "{field}" 을(를) 채울 수 없습니다. |
+| `A05_ACTION_SKIP_INPUT` | error | `validateBundle` | 단계의 skipIf "{input}" 은(는) 참 거짓(boolean) 입력이어야 합니다. |
+| `A06_ACTION_WITHIN` | error | `validateBundle` | 참조 입력 "{input}" 의 within 이 맞지 않습니다: {reason}. |
 | `B01_APPROVAL_NOT_TRANSITION` | error | `validateBundle` | 결재가 붙은 동작 "{action}" 이(가) 켜진 업무 흐름의 어느 전이에도 붙어 있지 않습니다. 결재는 전이 동작에만 붙입니다. |
 | `B02_APPROVAL_UNKNOWN_ROUTE` | error | `validateBundle` | 결재 정책 "{policy}" 의 결재선 "{route}" 이(가) routes 에 없습니다. |
 | `B03_APPROVAL_UNSUPPORTED` | error | `validateBundle` | 결재 설정의 "{field}" 값 "{value}" 은(는) 아직 쓸 수 없습니다. 단계는 SEQUENTIAL, 결재자는 ORG_HEAD 하나(requester 또는 next), 기한 0, 대결재자 없음만 됩니다. |

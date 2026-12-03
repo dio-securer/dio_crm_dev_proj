@@ -29,7 +29,7 @@ export interface EngineClient {
   /** Optional (F3-5): a host without it shows no history. */
   history?(object: string, id: string): Promise<HistoryPage>;
   /** Optional (F3-6): a host without it shows no action buttons. */
-  action?(object: string, id: string, action: string, inputs: Record<string, string>): Promise<ActionAnswer>;
+  action?(object: string, id: string, action: string, inputs: Record<string, string | boolean>): Promise<ActionAnswer>;
   /** Optional (F4-4): the action keys the actor may run on the record now; a host without it shows every offered action. */
   available?(object: string, id: string): Promise<AvailableActions>;
   /** Optional (F5-3): the record's approval requests, newest first; a host without it shows no approval panel. */

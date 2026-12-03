@@ -41,6 +41,20 @@ export function fromInput(src: ActionValueSource, inputs: ActionInputs): boolean
 }
 
 const ID = /^[1-9][0-9]{0,17}$/;
+const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+/** A real calendar day written YYYY-MM-DD. */
+function isDay(text: string): boolean {
+  const m = DAY.exec(text);
+  if (!m) return false;
+  const at = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return at.getUTCFullYear() === +m[1] && at.getUTCMonth() === +m[2] - 1 && at.getUTCDate() === +m[3];
+}
+/** An ISO date-time with a time zone (Z or ±hh:mm), as the canonical UTC text; undefined otherwise. */
+function isoTime(text: string): string | undefined {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/.test(text)) return undefined;
+  const at = new Date(text);
+  return Number.isNaN(at.getTime()) ? undefined : at.toISOString();
+}
 const isPlain = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
 
 /** The user's inputs: known keys only, reference inputs as record ids, text within its length. Every error is reported. */
@@ -54,8 +68,16 @@ export function checkActionInputs(action: EngineAction, body: unknown, codes?: (
     const raw = typeof given[d.key] === 'string' ? (given[d.key] as string).trim() : given[d.key];
     // Blank after trimming counts as empty, so a required reason of only spaces is refused (as the old lead rules do).
     if (raw === undefined || raw === null || raw === '') { if (d.required) errors.push({ code: 'REQUIRED', input: d.key }); inputs[d.key] = null; continue; }
+    if (d.type === 'boolean') {
+      // F11-1: true / false, also as the text a form sends.
+      const flag = raw === true || raw === 'true' ? true : raw === false || raw === 'false' ? false : undefined;
+      if (flag === undefined) errors.push({ code: 'TYPE', input: d.key }); else inputs[d.key] = flag;
+      continue;
+    }
     if (typeof raw !== 'string' && typeof raw !== 'number') { errors.push({ code: 'TYPE', input: d.key }); continue; }
     const text = String(raw).trim();
+    if (d.type === 'date') { if (isDay(text)) inputs[d.key] = text; else errors.push({ code: 'TYPE', input: d.key }); continue; }
+    if (d.type === 'datetime') { const at = isoTime(text); if (at) inputs[d.key] = at; else errors.push({ code: 'TYPE', input: d.key }); continue; }
     if (d.type === 'reference' && !ID.test(text)) { errors.push({ code: 'TYPE', input: d.key }); continue; }
     if (d.type === 'text' && text.length > (d.maxLength ?? 4000)) { errors.push({ code: 'TOO_LONG', input: d.key }); continue; }
     if (d.type === 'enum' && !(codes && d.codeGroup && codes(d.codeGroup).includes(text))) { errors.push({ code: 'BAD_ENUM', input: d.key }); continue; }

@@ -13,6 +13,8 @@ export const ISSUE_CODES: Record<IssueCode, { severity: Severity; check: string 
   A02_ACTION_UNKNOWN_STEP: { severity: 'error', check: 'validateBundle' },
   A03_ACTION_VALUE_TYPE: { severity: 'error', check: 'validateBundle' },
   A04_ACTION_SYSTEM_FIELD: { severity: 'error', check: 'validateBundle' },
+  A05_ACTION_SKIP_INPUT: { severity: 'error', check: 'validateBundle' },
+  A06_ACTION_WITHIN: { severity: 'error', check: 'validateBundle' },
   B01_APPROVAL_NOT_TRANSITION: { severity: 'error', check: 'validateBundle' },
   B02_APPROVAL_UNKNOWN_ROUTE: { severity: 'error', check: 'validateBundle' },
   B03_APPROVAL_UNSUPPORTED: { severity: 'error', check: 'validateBundle' },

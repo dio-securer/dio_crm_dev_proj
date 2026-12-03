@@ -10,7 +10,7 @@ import { ruleMessages } from './rules';
 
 export interface ActionPanelProps {
   model: EngineUiModel;
-  run: (action: string, inputs: Record<string, string>) => Promise<unknown>;
+  run: (action: string, inputs: Record<string, string | boolean>) => Promise<unknown>;
   onDone: () => void;
   /** F4-4: the actions the server says may run now (state, workflow); undefined shows every offered action. */
   available?: readonly string[];
@@ -23,14 +23,25 @@ export interface ActionPanelProps {
 }
 
 /** The form's inputs as strings, empty ones left out (the server treats a missing input as empty). */
-export function actionInputsFrom(form: { elements: { namedItem(name: string): unknown } }, action: UiAction): Record<string, string> {
-  const out: Record<string, string> = {};
+export function actionInputsFrom(form: { elements: { namedItem(name: string): unknown } }, action: UiAction): Record<string, string | boolean> {
+  const out: Record<string, string | boolean> = {};
   for (const i of action.inputs) {
-    const el = form.elements.namedItem(i.key) as { value?: unknown } | null;
+    const el = form.elements.namedItem(i.key) as { value?: unknown; checked?: unknown } | null;
+    // F11-1: a boolean input is a check box (always sent); a date-time is sent as an ISO instant.
+    if (i.type === 'boolean') { out[i.key] = el?.checked === true; continue; }
     const v = typeof el?.value === 'string' ? el.value.trim() : '';
-    if (v) out[i.key] = v;
+    if (!v) continue;
+    const at = i.type === 'datetime' ? new Date(v) : undefined;
+    out[i.key] = at && !Number.isNaN(at.getTime()) ? at.toISOString() : v;
   }
   return out;
+}
+
+const INPUT_TYPE: Record<string, string> = { date: 'date', datetime: 'datetime-local' };
+function ActionInputField({ input: i }: { input: UiAction['inputs'][number] }) {
+  if (i.type === 'enum') return <select name={i.key} required={i.required} defaultValue=""><option value="" />{(i.options ?? []).map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select>;
+  if (i.type === 'boolean') return <input name={i.key} type="checkbox" />;
+  return <input name={i.key} type={INPUT_TYPE[i.type] ?? 'text'} inputMode={i.type === 'reference' ? 'numeric' : undefined} maxLength={i.maxLength} required={i.required} />;
 }
 
 export function ActionPanel({ model, run, onDone, available, approvalActions = [], ruleOff = [], initialOpen }: ActionPanelProps) {
@@ -66,9 +77,7 @@ export function ActionPanel({ model, run, onDone, available, approvalActions = [
           {current.inputs.map(i => (
             <label key={i.key} className="engine-cell">
               <span>{i.label}{i.required ? ` (${textOf(model, TEXT.required)})` : ''}</span>
-              {i.type === 'enum'
-                ? <select name={i.key} required={i.required} defaultValue=""><option value="" />{(i.options ?? []).map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select>
-                : <input name={i.key} type="text" inputMode={i.type === 'reference' ? 'numeric' : undefined} maxLength={i.maxLength} required={i.required} />}
+              <ActionInputField input={i} />
             </label>
           ))}
           {failure && <p className="engine-error" role="alert">{errorText(model, failure.code)}</p>}

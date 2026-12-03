@@ -28,7 +28,8 @@ export interface UiScreen {
 export interface UiListView { key: string; label: string; columns: string[]; sort: { field: string; direction: 'ASC' | 'DESC' }[]; pageSize: number }
 /** Records of `object` whose reference field `field` points at a record of this object. */
 /** An engine action the screen offers as a button (F3-6); the server checks permission and condition again when it runs. */
-export interface UiActionInput { key: string; label: string; type: 'text' | 'reference' | 'enum'; referenceObject?: string; required: boolean; maxLength?: number; options?: UiOption[] }
+/** `within` (F11-1): a reference input lists only records whose `field` is the value of the other input `input`. */
+export interface UiActionInput { key: string; label: string; type: 'text' | 'reference' | 'enum' | 'date' | 'datetime' | 'boolean'; referenceObject?: string; within?: { input: string; field: string }; required: boolean; maxLength?: number; options?: UiOption[] }
 export interface UiAction { key: string; label: string; confirm: string; permission: string; inputs: UiActionInput[] }
 export interface UiRelated { object: string; field: string; label: string; fieldLabel: string }
 export interface UiModel {
@@ -111,7 +112,7 @@ export function buildUiModel(model: RuntimeModel, objectKey: string, locale: str
     related: related(model, objectKey, text),
     actions: (ob.actions?.actions ?? []).filter(a => a.enabled && a.steps?.length && actionFeatureOn(model, a)).map(a => ({
       key: a.key, label: text(a.labelKey), confirm: text(a.confirmKey), permission: a.permission,
-      inputs: (a.inputs ?? []).map(i => ({ key: i.key, label: text(i.labelKey), type: i.type, required: i.required, ...(i.referenceObject ? { referenceObject: i.referenceObject } : {}), ...(i.maxLength ? { maxLength: i.maxLength } : {}),
+      inputs: (a.inputs ?? []).map(i => ({ key: i.key, label: text(i.labelKey), type: i.type, required: i.required, ...(i.referenceObject ? { referenceObject: i.referenceObject } : {}), ...(i.within ? { within: { ...i.within } } : {}), ...(i.maxLength ? { maxLength: i.maxLength } : {}),
         ...(i.codeGroup ? { options: model.codeValues(i.codeGroup).filter(c => c.active).map(c => ({ code: c.code, label: text(c.labelKey) })) } : {}) })),
     })),
     texts,

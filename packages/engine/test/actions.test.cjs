@@ -26,6 +26,14 @@ test('enum inputs (F10-6): only an active code of the group; without the codes e
   assert.deepEqual(checkActionInputs(pick, {}, codes).errors, [{ code: 'REQUIRED', input: 'reason' }]);
 });
 
+test('F11-1: date, date-time and true/false inputs; a wrong value is TYPE', () => {
+  const a = { inputs: [{ key: 'day', type: 'date' }, { key: 'at', type: 'datetime' }, { key: 'flag', type: 'boolean' }] };
+  assert.deepEqual(checkActionInputs(a, { day: '2026-12-31', at: '2026-12-03T09:30+09:00', flag: true }), { ok: true, inputs: { day: '2026-12-31', at: '2026-12-03T00:30:00.000Z', flag: true } });
+  assert.deepEqual(checkActionInputs(a, { flag: 'false' }), { ok: true, inputs: { day: null, at: null, flag: false } });
+  assert.deepEqual(checkActionInputs(a, { day: '2026-02-30', at: '2026-12-03T09:30', flag: 'yes' }).errors, [{ code: 'TYPE', input: 'day' }, { code: 'TYPE', input: 'at' }, { code: 'TYPE', input: 'flag' }]);
+  assert.deepEqual(checkActionInputs(a, { day: 20261231, flag: 1 }).errors, [{ code: 'TYPE', input: 'day' }, { code: 'TYPE', input: 'flag' }]);
+});
+
 test('condition: all/any/not/eq/ne/in/isEmpty; anything else fails closed', () => {
   const v = { status: 'NEW', owner: null };
   assert.equal(conditionHolds({ op: 'not', arg: { field: 'status', op: 'eq', value: 'CONVERTED' } }, v), true);

@@ -1,6 +1,6 @@
 // Checks of engine action steps (F3-6, docs/framework/design/F3-conversion.md): every object, field, input and earlier
 // step a step names must exist, and a value must fit the field it fills. A01..A04.
-import { ActionValueSource, EngineAction } from './schemas';
+import { ActionInput, ActionValueSource, EngineAction } from './schemas';
 import { Context, at, checkLabel, useField } from './context';
 
 /** The record id a source gives (self, a step, an input), as `object` or undefined when it is not a record id. */
@@ -37,11 +37,24 @@ function checkValues(ctx: Context, entity: string, target: string, action: Engin
   }
 }
 
+/** `within` (F11-1): both inputs are references, and the record's `field` points at what the other input picks. */
+function checkWithin(ctx: Context, action: EngineAction, input: ActionInput, path: string): void {
+  const within = input.within!, other = action.inputs?.find(x => x.key === within.input);
+  const field = input.referenceObject ? ctx.objects.get(input.referenceObject)?.object.fields.find(f => f.key === within.field) : undefined;
+  const reason = input.type !== 'reference' ? 'not a reference input'
+    : !other ? `no input ${within.input}`
+      : other.type !== 'reference' || other === input ? `${within.input} is not another reference input`
+        : field?.type !== 'reference' ? `${input.referenceObject}.${within.field} is not a reference field`
+          : field.referenceObject !== other.referenceObject ? `${input.referenceObject}.${within.field} does not point at ${other.referenceObject}` : '';
+  if (reason) ctx.add('A06_ACTION_WITHIN', path, { input: input.key, reason });
+}
+
 export function checkActionSteps(ctx: Context, entity: string, action: EngineAction, path: string): void {
   (action.inputs ?? []).forEach((input, i) => {
     const p = `${path}/inputs${at(input.key, i)}`;
     checkLabel(ctx, input.labelKey, `${p}/labelKey`);
     if (input.type === 'reference' && (!input.referenceObject || !ctx.objects.has(input.referenceObject))) ctx.add('R06_UNKNOWN_REFERENCE_OBJECT', `${p}/referenceObject`, { entity: input.referenceObject ?? '-' });
+    if (input.within) checkWithin(ctx, action, input, `${p}/within`);
     if ((input.type === 'enum') !== (input.codeGroup !== undefined) || (input.codeGroup !== undefined && !(ctx.bundle.codes?.groups ?? []).some(g => g.key === input.codeGroup)))
       ctx.add('R05_UNKNOWN_CODE_GROUP', `${p}/codeGroup`, { group: input.codeGroup ?? '-' });
   });
@@ -53,6 +66,11 @@ export function checkActionSteps(ctx: Context, entity: string, action: EngineAct
     if (step.kind === 'create') {
       if (!ctx.objects.has(step.object)) ctx.add('R01_UNKNOWN_ENTITY', `${p}/object`, { entity: step.object });
       if (step.onlyIfEmpty !== undefined && !action.inputs?.some(x => x.key === step.onlyIfEmpty)) ctx.add('A01_ACTION_UNKNOWN_INPUT', `${p}/onlyIfEmpty`, { input: step.onlyIfEmpty });
+      if (step.skipIf !== undefined) {
+        const skip = action.inputs?.find(x => x.key === step.skipIf);
+        if (!skip) ctx.add('A01_ACTION_UNKNOWN_INPUT', `${p}/skipIf`, { input: step.skipIf });
+        else if (skip.type !== 'boolean') ctx.add('A05_ACTION_SKIP_INPUT', `${p}/skipIf`, { input: step.skipIf });
+      }
     }
     checkValues(ctx, entity, target, action, done, step.values, p);
     if (step.kind === 'create') done.set(step.key, step.object);

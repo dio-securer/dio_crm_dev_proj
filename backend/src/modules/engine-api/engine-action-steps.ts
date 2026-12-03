@@ -53,10 +53,16 @@ export async function runActionSteps(p: PreparedAction, tx: RecordTx, before: St
     const r = await p.refOpen(object).catch(() => undefined);
     const found = r && /^[1-9][0-9]{0,17}$/.test(String(value)) ? await tx.getForUpdate(r.shape, r.scope, r.predicate, Number(value)) : undefined;
     if (!r || !found || !matchesPredicate(r.predicate, found.values)) throw new EngineApiError(400, 'INVALID_ACTION_INPUT', [{ code: 'NOT_FOUND' as any, field: input }]);
+    return found;
   };
   for (const input of action.inputs ?? []) {
     const v = inputs[input.key];
-    if (input.type === 'reference' && input.referenceObject && v !== null) await visible(input.referenceObject, v, input.key);
+    if (input.type !== 'reference' || !input.referenceObject || v === null) continue;
+    const found = await visible(input.referenceObject, v, input.key);
+    // F11-1: the record must lie under what the other input picked (e.g. a contact of the chosen account).
+    const within = input.within, parent = within ? inputs[within.input] : undefined;
+    if (within && (parent === null || parent === undefined || String(found.values[within.field] ?? '') !== String(parent)))
+      throw new EngineApiError(400, 'INVALID_ACTION_INPUT', [{ code: 'NOT_IN_PARENT' as any, field: input.key }]);
   }
   // Any reference field a step fills from an input (also a text input) must point at a record the actor can see.
   const typedRefs = async (object: string, sources: Record<string, any>, values: Record<string, RecordValue>) => {
@@ -72,7 +78,7 @@ export async function runActionSteps(p: PreparedAction, tx: RecordTx, before: St
     if (step.kind === 'create') {
       if (dryRun) continue;
       const t = p.targets.get(step.object)!;
-      const skip = step.onlyIfEmpty !== undefined && inputs[step.onlyIfEmpty] !== null;
+      const skip = (step.onlyIfEmpty !== undefined && inputs[step.onlyIfEmpty] !== null) || (step.skipIf !== undefined && inputs[step.skipIf] === true);
       if (skip) { steps.set(step.key, null); continue; }
       // A created record of an object whose workflow is on starts in its start state (F4-2), as a create would.
       const sources = flowStepSources(t.current.model, step.object, step.values);

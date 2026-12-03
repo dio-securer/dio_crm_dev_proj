@@ -5,6 +5,8 @@ export const ISSUE_MESSAGES = {
   A02_ACTION_UNKNOWN_STEP: '동작 단계 "{step}" 이(가) 없거나 이 단계보다 뒤에 있습니다. 앞 단계에서 만든 기록만 가리킬 수 있습니다.',
   A03_ACTION_VALUE_TYPE: '동작이 필드 "{field}" 에 넣는 값의 종류가 맞지 않습니다(필요: {expected}, 주는 것: {given}).',
   A04_ACTION_SYSTEM_FIELD: '동작은 시스템 필드 "{field}" 을(를) 채울 수 없습니다.',
+  A05_ACTION_SKIP_INPUT: '단계의 skipIf "{input}" 은(는) 참 거짓(boolean) 입력이어야 합니다.',
+  A06_ACTION_WITHIN: '참조 입력 "{input}" 의 within 이 맞지 않습니다: {reason}.',
   B01_APPROVAL_NOT_TRANSITION: '결재가 붙은 동작 "{action}" 이(가) 켜진 업무 흐름의 어느 전이에도 붙어 있지 않습니다. 결재는 전이 동작에만 붙입니다.',
   B02_APPROVAL_UNKNOWN_ROUTE: '결재 정책 "{policy}" 의 결재선 "{route}" 이(가) routes 에 없습니다.',
   B03_APPROVAL_UNSUPPORTED: '결재 설정의 "{field}" 값 "{value}" 은(는) 아직 쓸 수 없습니다. 단계는 SEQUENTIAL, 결재자는 ORG_HEAD 하나(requester 또는 next), 기한 0, 대결재자 없음만 됩니다.',

@@ -115,15 +115,20 @@ export type ActionValueSource =
 export const actionInputSchema = z.object({
   key: lowerSnake,
   labelKey: key,
-  type: z.enum(['text', 'reference', 'enum']),
+  /** F11-1: `date` (YYYY-MM-DD), `datetime` (ISO time) and `boolean` inputs, checked like fields of the same type. */
+  type: z.enum(['text', 'reference', 'enum', 'date', 'datetime', 'boolean']),
   referenceObject: lowerSnake.optional(),
+  /** F11-1: a reference input whose record must have `field` equal to the value of the other input `input` (e.g. an existing
+   * contact of the chosen existing account). The screen lists only such records. */
+  within: z.object({ input: lowerSnake, field: lowerSnake }).strict().optional(),
   /** F10-6: the code group of an `enum` input; the value must be one of its active codes. */
   codeGroup: key.optional(),
   required: z.boolean().default(false),
   maxLength: z.number().int().positive().max(4000).optional(),
 }).strict();
 export const actionStepSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('create'), key: lowerSnake, object: lowerSnake, onlyIfEmpty: lowerSnake.optional(), values: z.record(lowerSnake, actionValueSourceSchema) }).strict(),
+  // `skipIf` (F11-1): the step is skipped when this boolean input is true (e.g. "do not create an opportunity").
+  z.object({ kind: z.literal('create'), key: lowerSnake, object: lowerSnake, onlyIfEmpty: lowerSnake.optional(), skipIf: lowerSnake.optional(), values: z.record(lowerSnake, actionValueSourceSchema) }).strict(),
   z.object({ kind: z.literal('update-self'), key: lowerSnake, values: z.record(lowerSnake, actionValueSourceSchema) }).strict(),
 ]);
 export type ActionStep = z.infer<typeof actionStepSchema>;

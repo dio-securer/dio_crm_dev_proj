@@ -121,7 +121,9 @@ test('engine actions: label, confirmation and inputs only; narrowed to what the 
   const model = load();
   const ui = buildUiModel(model, 'lead', 'en-US');
   const convert = ui.actions.filter(a => a.permission === 'lead.convert');
-  assert.deepEqual(convert.map(a => [a.key, a.label, a.permission, a.inputs.map(i => i.key)]), [['convert', 'Convert', 'lead.convert', ['existing_account', 'opportunity_name']]]);
+  assert.deepEqual(convert.map(a => [a.key, a.label, a.permission, a.inputs.map(i => i.key)]), [['convert', 'Convert', 'lead.convert', ['existing_account', 'existing_contact', 'opportunity_name', 'opportunity_stage', 'close_date', 'skip_opportunity']]]);
+  // F11-1: the existing contact must lie under the chosen account.
+  assert.deepEqual(convert[0].inputs.find(i => i.key === 'existing_contact').within, { input: 'existing_account', field: 'account' });
   // The lead workflow actions (F4-3) sit next to it, each behind its own permission.
   assert.deepEqual(ui.actions.filter(a => a.permission !== 'lead.convert').map(a => a.permission).sort(), ['lead.status.change', 'lead.status.change', 'lead.status.change', 'lead.status.revert', 'lead.status.revert', 'lead.status.revert']);
   assert.deepEqual(uiForActor(ui, { userId: 'u', permissions: [] }, model).actions, []);
