@@ -7,6 +7,7 @@ import { useGlobalization } from '../market/globalization-context';
 import { InstallPrompt } from './InstallPrompt';
 import { EngineUnreadBadge } from '../app/engine-screen';
 import { editPathOf, workPathOf } from '../admin/mode/admin-mode';
+import { NavTree, navLeaves } from './NavTree';
 
 export type ShellNavItem = {
   to: string;
@@ -15,6 +16,10 @@ export type ShellNavItem = {
   icon: string;
   end?: boolean;
   mobilePrimary?: boolean;
+  /** F12: the menu node (a group has no address: `to` is ''), its items, and its place in the bottom bar. */
+  id?: string;
+  children?: ShellNavItem[];
+  mobileSlot?: number;
 };
 
 /** F10-7: the admin view switch, given only to those who may open the settings editors. */
@@ -83,25 +88,37 @@ export function AppShell({ links, children, admin }: Props) {
   const location = useLocation();
   const [mobileMenu, setMobileMenu] = useState(false);
 
+  const leaves = useMemo(() => navLeaves(links), [links]);
   const current = useMemo(() => {
-    const exact = links.find(x => x.to === location.pathname);
+    const exact = leaves.find(x => x.to === location.pathname);
     if (exact) return exact;
-    const prefix = links.filter(x => x.to !== '/' && location.pathname.startsWith(x.to)).sort((a,b) => b.to.length - a.to.length)[0];
+    const prefix = leaves.filter(x => x.to !== '/' && location.pathname.startsWith(x.to)).sort((a,b) => b.to.length - a.to.length)[0];
     // F10-7: in the admin view the menu holds only the editors, so a work page is titled as the admin view, not as the first editor.
     if (!prefix && admin?.on) return { to: location.pathname, labelKey: 'app.adminView', icon: 'ops' };
-    return prefix ?? links[0];
-  }, [links, location.pathname, admin?.on]);
+    return prefix ?? leaves[0];
+  }, [leaves, location.pathname, admin?.on]);
 
-  const mobilePrimary = links.filter(x => x.mobilePrimary).slice(0, 5);
-  const mobileMore = links.filter(x => !mobilePrimary.some(p => p.to === x.to));
+  // F12-2: a menu from the settings gives the bar in slot order (at most five, checked when published).
+  const mobilePrimary = leaves.filter(x => x.mobilePrimary).sort((a, b) => (a.mobileSlot ?? 0) - (b.mobileSlot ?? 0)).slice(0, 5);
+  const inBar = (x: ShellNavItem) => mobilePrimary.some(p => p.to === x.to);
+  const dropBar = (items: ShellNavItem[]): ShellNavItem[] => items.flatMap(i => {
+    const children = dropBar(i.children ?? []);
+    if (i.to && inBar(i)) return children;
+    if (!i.to && !children.length) return [];
+    return [{ ...i, ...(i.children ? { children } : {}) }];
+  });
+  const mobileMore = dropBar(links);
+  const moreActive = mobileMenu || (!!current && !inBar(current) && navLeaves(mobileMore).some(x => x.to === current.to));
   const accountRoute = location.pathname.startsWith('/accounts');
 
-  const navList = (items: ShellNavItem[], mobile = false) => items.map(item => (
+  const navLink = (item: ShellNavItem, mobile = false) => (
     <NavLink key={item.to} to={item.to} end={item.end} className={({isActive}) => `shell-nav-link${isActive ? ' active' : ''}${mobile ? ' mobile' : ''}`} onClick={() => setMobileMenu(false)}>
       <NavIcon name={item.icon} />
       <span>{item.label ?? t(item.labelKey, { defaultValue: item.labelKey })}</span>
     </NavLink>
-  ));
+  );
+  const navList = (items: ShellNavItem[], mobile = false) => items.map(item => navLink(item, mobile));
+  const groupLabel = (item: ShellNavItem) => item.label ?? t(item.labelKey, { defaultValue: item.labelKey });
 
   return (
     <div className={`app-shell${accountRoute ? ' account-route' : ''}${admin?.on ? ' admin-mode' : ''}`} data-admin-mode={admin?.on ? 'on' : undefined}>
@@ -111,7 +128,7 @@ export function AppShell({ links, children, admin }: Props) {
           <div><strong>{t('app.name')}</strong><small>{t('app.workspace')}</small></div>
         </div>
         <div className="sidebar-section-label">{t(admin?.on ? 'app.adminWorkspace' : 'app.salesWorkspace')}</div>
-        <nav className="sidebar-nav">{navList(links)}</nav>
+        <nav className="sidebar-nav"><NavTree items={links} link={i => navLink(i)} groupLabel={groupLabel} /></nav>
         <div className="sidebar-footer">
           <div className="market-card">
             <span>{t('app.market')}</span>
@@ -144,7 +161,7 @@ export function AppShell({ links, children, admin }: Props) {
 
       <nav className="mobile-bottom-nav" aria-label={t('app.mobileNavigation')}>
         {navList(mobilePrimary, true)}
-        <button type="button" className={`mobile-more-button${mobileMenu ? ' active' : ''}`} onClick={() => setMobileMenu(v => !v)} aria-expanded={mobileMenu}>
+        <button type="button" className={`mobile-more-button${moreActive ? ' active' : ''}`} onClick={() => setMobileMenu(v => !v)} aria-expanded={mobileMenu}>
           <svg className="nav-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
           <span>{t('nav.more')}</span>
         </button>
@@ -153,7 +170,7 @@ export function AppShell({ links, children, admin }: Props) {
       {mobileMenu && <div className="mobile-drawer-backdrop" onClick={() => setMobileMenu(false)}>
         <section className="mobile-drawer" onClick={e => e.stopPropagation()} aria-label={t('nav.more')}>
           <div className="mobile-drawer-header"><div><strong>{t('app.name')}</strong><small>{globalization.countryCode} · {globalization.currencyCode}</small></div><button type="button" className="icon-button" onClick={() => setMobileMenu(false)} aria-label={t('app.close')}>×</button></div>
-          <nav className="mobile-drawer-nav">{navList(mobileMore)}</nav>
+          <nav className="mobile-drawer-nav"><NavTree items={mobileMore} link={i => navLink(i)} groupLabel={groupLabel} flat /></nav>
           <div className="mobile-drawer-footer"><LocaleSelect /><InstallPrompt /></div>
         </section>
       </div>}

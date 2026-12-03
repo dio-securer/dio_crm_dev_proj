@@ -7,7 +7,7 @@ import {leadUiText} from './customization/labels';
 import React from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useGlobalization } from './market/globalization-context';
-import { AppShell } from './ui/AppShell';
+import { AppShell, type ShellNavItem } from './ui/AppShell';
 import { APP_ROUTES } from './app/route-config';
 import { renderScreen } from './app/screen-registry';
 import { getScreenProfile } from './app/screen-profile';
@@ -27,6 +27,7 @@ import { FieldEditorScreen, FieldIndexScreen } from './admin/fields/FieldEditorS
 import { CodeEditorScreen, CodeIndexScreen } from './admin/codes/CodeEditorScreen';
 import { VersionScreen } from './admin/versions/VersionScreen';
 import { EDITOR_LINKS, menuLinks, useAdminMode } from './admin/mode/admin-mode';
+import { shellLinksFromMenu, useEngineMenu } from './app/engine-menu';
 
 type HqMenu = { screenKey?: string; path?: string; label: string; labelKey: string };
 const hqAdminRoutes: Array<{ screenKey: ScreenKey; path: string; icon: string }> = [
@@ -46,6 +47,8 @@ export default function App() {
   const {i18n}=useTranslation(),text=leadUiText(i18n.language);
   const editors=useEditorAccess(!hq.enabled&&!isGlobalExecutiveDemoMode(),i18n.language);
   const adminMode=useAdminMode(editors);
+  // F12-2: the work menu from the published settings, when they have one; otherwise the links built below.
+  const engineMenu=useEngineMenu(!hq.enabled&&!isGlobalExecutiveDemoMode(),i18n.language);
   const menu = useQuery<HqMenu[]>({ queryKey: ['hq-menu', hq.session?.user.loginId], queryFn: () => apiGet('/api/hq/menu'), enabled: hq.enabled && !!hq.session });
 
   let screenProfileCode: string;
@@ -68,7 +71,7 @@ export default function App() {
   const collectionRouteIndex=hqRoutes.findIndex(route=>route.path==='/collection-plans');
   if(collectionRouteIndex>=0){const [collectionRoute]=hqRoutes.splice(collectionRouteIndex,1);hqRoutes.splice(hqRoutes.findIndex(route=>route.path==='/contracts')+1,0,collectionRoute);}
   const permitted = new Set(menu.data?.map(item => item.screenKey));
-  const links = hq.enabled ? hqRoutes.filter(route => permitted.has(route.screenKey)).map(route => {
+  const links: ShellNavItem[] = hq.enabled ? hqRoutes.filter(route => permitted.has(route.screenKey)).map(route => {
     const definition = menu.data?.find(item => item.screenKey === route.screenKey);
     return { to: route.path, labelKey: definition?.labelKey ?? route.screenKey, label: route.path === '/collection-plans' ? '수금계획' : definition?.label, icon: route.icon, mobilePrimary: route.mobilePrimary, end: route.end };
   }) : activeRoutes.map(({ path: _path, slot: _slot, feature: _feature, ...link }) => ({...link,...(navigation.label(screenProfile.screens[_slot]!)?{label:navigation.label(screenProfile.screens[_slot]!)}:{})}));
@@ -79,7 +82,7 @@ export default function App() {
   if(!hq.enabled)links.push({to:ENGINE_APPROVALS_PATH,labelKey:'nav.engineApprovals',icon:'contract',mobilePrimary:false,end:false},{to:ENGINE_NOTIFICATIONS_PATH,labelKey:'nav.engineNotifications',icon:'report',mobilePrimary:false,end:false});
   // F6-4, F7-4: the settings editors, only for those the editor index answers (config.edit); the server checks every route again.
   // F10-7: they sit in the admin view, which shows only them; the work view shows the work links.
-  const menu_=menuLinks(links,EDITOR_LINKS,editors,adminMode.on);
+  const menu_=menuLinks(engineMenu?shellLinksFromMenu(engineMenu,links):links,EDITOR_LINKS,editors,adminMode.on);
   if(navigation.pending)return <main role="status">{text('loading')}</main>;
   if(navigation.error)return <main role="alert">{text('error')} <button onClick={navigation.refresh}>{text('retry')}</button></main>;
   if (hq.enabled && menu.isPending) return <main role="status">메뉴를 불러오는 중…</main>;

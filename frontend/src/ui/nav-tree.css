@@ -1,0 +1,13 @@
+/* F12-5: the menu tree of the shell. Colours only through tokens (G05). */
+.nav-group{display:flex;flex-direction:column;gap:4px}
+.nav-group-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:32px;margin-top:6px;padding:4px 11px;border:0;border-radius:var(--radius-sm);background:transparent;color:inherit;opacity:.72;font-size:11px;font-weight:700;letter-spacing:.04em;cursor:pointer}
+.nav-group-toggle:hover{opacity:1}
+.nav-group-toggle:focus-visible{outline:3px solid var(--dio-blue-300);outline-offset:2px}
+.nav-group-toggle i{width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s ease}
+.nav-group-toggle i.open{transform:rotate(45deg)}
+.nav-group-items{display:flex;flex-direction:column;gap:4px}
+.nav-group-items[data-depth="2"]{padding-left:12px}
+.nav-group-items[data-depth="3"]{padding-left:24px}
+.nav-group.flat{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.nav-group.flat .nav-group-heading{grid-column:1/-1;margin-top:4px;color:var(--text-muted);font-size:11px;font-weight:800}
+.nav-group.flat .nav-group-items{display:contents}

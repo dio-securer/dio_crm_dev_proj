@@ -42,3 +42,10 @@ test('menuForCompany: absent or empty companies mean every company', () => {
   assert.equal(m.menuForCompany({ companyIds: [-1] }, 5), false);
   assert.equal(m.menuForCompany({ companyIds: [-1, 5] }, 5), true);
 });
+
+test('every icon a menu may name is one the app shell draws (frontend/src/ui/AppShell.tsx iconPaths)', () => {
+  const text = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../frontend/src/ui/AppShell.tsx'), 'utf8');
+  const block = text.slice(text.indexOf('const iconPaths'), text.indexOf('};', text.indexOf('const iconPaths')));
+  const drawn = new Set([...block.matchAll(/^\s+([a-z0-9]+):/gm)].map(x => x[1]));
+  assert.deepEqual(m.MENU_ICONS.filter(i => !drawn.has(i)), []);
+});
