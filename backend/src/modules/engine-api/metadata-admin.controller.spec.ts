@@ -106,5 +106,19 @@ describe('metadata versions are admin work', () => {
       expect((await call('POST', `${V}/${wide}/publish`, ad, { acknowledged }))).toMatchObject({ status: 200, body: { id: wide, status: 'published' } });
       expect((await call('POST', `${V}/rollback`, ad))).toMatchObject({ status: 200, body: { id: v1 } });
     });
+    it('F12-7: a rollback back to a wider version is refused until an admin acknowledges exactly that widening', async () => {
+      const ad = token('ad', ADMIN);
+      const wide = (await call('POST', V, ad, { files: full() })).body.id;
+      const acknowledged = (await call('POST', `${V}/${wide}/publish`, ad)).body.widenings;
+      expect((await call('POST', `${V}/${wide}/publish`, ad, { acknowledged })).status).toBe(200);
+      const back = (await call('POST', V, ad, { files: narrow() })).body.id;
+      expect((await call('POST', `${V}/${back}/publish`, ad)).status).toBe(200);
+      const refused = await call('POST', `${V}/rollback`, ad);
+      expect(refused).toMatchObject({ status: 422, body: { error: 'INCOMPATIBLE' } });
+      expect(refused.body.widenings).toEqual(acknowledged);
+      expect((await call('POST', `${V}/rollback`, token('ca', COMPANY_ADMIN), { acknowledged })).status).toBe(403);
+      expect((await call('POST', `${V}/rollback`, ad, { acknowledged: 'all' }))).toMatchObject({ status: 400, body: { error: 'BAD_ACKNOWLEDGEMENT' } });
+      expect((await call('POST', `${V}/rollback`, ad, { acknowledged }))).toMatchObject({ status: 200, body: { id: wide } });
+    });
   });
 });

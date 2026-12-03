@@ -25,7 +25,7 @@ export type VersionSummary = Omit<VersionRecord, 'files'>;
 
 export interface VersionEvent {
   versionId: number; action: VersionAction; actor: string; at: string; fromVersionId?: number;
-  /** Publish only: the widenings of access the publisher acknowledged (the audit trail of who accepted what). */
+  /** Publish and rollback (F12-7): the widenings of access the publisher acknowledged (the audit trail of who accepted what). */
   acknowledged?: Widening[];
 }
 

@@ -74,8 +74,11 @@ export class MetadataAdmin {
       if (!actor.permissions.includes(ADMIN_PERMISSIONS.publish)) throw new VersionError('FORBIDDEN');
       const v = await this.versions.publish(idOf(id), actor, acknowledgedOf(body)); return { id: v.id, status: v.status }; });
   }
-  rollback(user: JwtPayload | undefined) {
-    return this.run(async () => { const v = await this.versions.rollback(versionActorOf(user)); return { id: v.id, status: v.status }; });
+  /** F12-7: `body.acknowledged` as for publish: a rollback that widens access is refused without it. */
+  rollback(user: JwtPayload | undefined, body?: unknown) {
+    return this.run(async () => { const actor = versionActorOf(user);
+      if (!actor.permissions.includes(ADMIN_PERMISSIONS.publish)) throw new VersionError('FORBIDDEN');
+      const v = await this.versions.rollback(actor, acknowledgedOf(body)); return { id: v.id, status: v.status }; });
   }
   /** F4-4: the object's workflow map and what the editor may choose from (admins only). */
   workflow(user: JwtPayload | undefined, object: string, locale?: unknown) {

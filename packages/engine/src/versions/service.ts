@@ -81,19 +81,28 @@ export class MetadataVersions {
     });
   }
 
-  /** Back to the version that was published before the current one. That version passed its checks when it was published. */
-  rollback(actor: string): Promise<VersionRecord> {
+  /** Back to the version that was published before the current one. That version passed its checks when it was published,
+   * so going back may break compatibility (that is what a rollback is for); but a widening of access is checked again (F12-7):
+   * when the version gone back to grants more than the current one, the publisher acknowledges exactly those widenings. */
+  rollback(actor: string, options: PublishOptions = {}): Promise<VersionRecord> {
+    const acknowledged = options.acknowledged === undefined ? [] : parseWidenings(options.acknowledged);
+    if (!acknowledged) return Promise.reject(new VersionError('BAD_ACKNOWLEDGEMENT'));
     return this.store.transaction(async tx => {
       const currentId = await tx.lockPointer();
       if (currentId === undefined) throw new VersionError('NO_PUBLISHED');
       const current = await must(tx, currentId);
       if (current.previousId === undefined) throw new VersionError('NO_PREVIOUS');
       const target = await must(tx, current.previousId);
+      const head = bundleFromFiles(target.files).bundle;
+      if (!head) throw new VersionError('INVALID_METADATA');
+      const widenings = diffBundles(bundleFromFiles(current.files).bundle, head).filter(i => i.severity === 'error' && wideningOf(i, head));
+      const { errors, open } = unacknowledged(widenings, head, acknowledged);
+      if (errors.length) throw new VersionError('INCOMPATIBLE', errors, open);
       const at = this.clock();
       await tx.update(currentId, { status: nextStatus('rollback', current.status) });
       await tx.update(target.id, { status: nextStatus('restore', target.status) });
       await tx.setPointer(target.id);
-      await tx.addEvent({ versionId: currentId, action: 'rollback', actor, at });
+      await tx.addEvent({ versionId: currentId, action: 'rollback', actor, at, ...(acknowledged.length ? { acknowledged } : {}) });
       await tx.addEvent({ versionId: target.id, action: 'restore', actor, at, fromVersionId: currentId });
       return must(tx, target.id);
     });

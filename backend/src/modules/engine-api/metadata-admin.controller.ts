@@ -47,7 +47,7 @@ export class MetadataAdminController {
 
   @Post('rollback')
   @HttpCode(200)
-  rollback(@Req() req: AuthenticatedRequest) { return this.svc.admin.rollback(req.authUser); }
+  rollback(@Req() req: AuthenticatedRequest, @Body() body: unknown) { return this.svc.admin.rollback(req.authUser, body); }
 
   @Post(':id/publish')
   @HttpCode(200)
