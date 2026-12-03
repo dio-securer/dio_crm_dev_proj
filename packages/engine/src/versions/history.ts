@@ -37,7 +37,10 @@ export class VersionHistory {
   /** The files that differ from version `from` to version `to`, with the lines added and removed. */
   async compare(actor: VersionActor, from: number, to: number): Promise<{ from: number; to: number; files: FileDiff[] }> {
     need(actor, ADMIN_PERMISSIONS.edit);
-    const [a, b] = await Promise.all([this.versions.version(from), this.versions.version(to)]);
+    // One after the other: on the server a request may run inside one database transaction, which takes one query at a
+    // time (two at once failed and left the transaction open on the owner's PC, F11-7 browser check 2026-12-03).
+    const a = await this.versions.version(from);
+    const b = await this.versions.version(to);
     if (!a || !b) throw new VersionError('NOT_FOUND');
     return { from, to, files: diffFiles(a.files, b.files) };
   }

@@ -45,6 +45,18 @@ test('list: newest first, in pages, with the published one; admins only', async 
   await rejects(history.list({ userId: 'x', permissions: [] }), 'FORBIDDEN');
 });
 
+test('compare: reads one version at a time (a request transaction takes one query at a time)', async () => {
+  const store = memoryVersionStore();
+  let open = 0, most = 0;
+  const one = { ...store, async transaction(work) { open += 1; most = Math.max(most, open); try { await new Promise(r => setImmediate(r)); return await store.transaction(work); } finally { open -= 1; } } };
+  const versions = new MetadataVersions(one);
+  const v1 = await versions.stage(readMetadata(), 'seed', 'first');
+  const v2 = await versions.stage(edit(readMetadata(), TERMS, c => c.replace('"Won"', '"Won deal"')), 'ad', 'rename', v1);
+  most = 0;
+  assert.equal((await new VersionHistory(versions).compare(ADMIN, v1, v2)).files.length, 1);
+  assert.equal(most, 1);
+});
+
 test('compare: the changed files with their lines', async () => {
   const { history, v1, v2 } = await setup();
   const { files } = await history.compare(ADMIN, v1, v2);

@@ -5,6 +5,9 @@
 //   CRM_BACKEND_URL     the backend (default http://127.0.0.1:3000)
 //   CRM_SCREEN_PORT     this server's port (default 5180)
 //
+// The backend needs its own settings (backend/src/config/env.ts): the database from CRM_DB_* (not CRM_META_DB_*), and this
+// server's address in CORS_ORIGINS, e.g. http://127.0.0.1:5180 (the browser's Origin is passed on; without it a write is
+// refused as "CORS origin is not allowed").
 // Windows PowerShell:  pnpm build; node backend/dist/src/main.js  (another window); node scripts/meta-db/serve-screens.mjs
 // Then open http://127.0.0.1:5180/admin/customization?hq=off, sign in with the account of seed-screen-check-user.mjs, and
 // go to /engine/lead, /engine-admin/codes or /engine-admin/versions.
