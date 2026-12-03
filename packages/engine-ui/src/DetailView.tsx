@@ -3,7 +3,7 @@
 // bar (back, more), the header as a card (badge, owner, phone), call / edit shortcuts, and section tabs (summary with the
 // stage bar and the basic information, details, related). The style sheet shows those parts only below 600px.
 import { ReactNode, useState } from 'react';
-import type { EngineUiModel, Navigate, RecordData } from './types';
+import type { EngineUiModel, Navigate, RecordData, UiField } from './types';
 import { detailScreen, placeScreen } from './layout';
 import { Icon } from './icons';
 import { badgeOf, basicOf, ownerOf, phoneOf } from './mobile';
@@ -27,8 +27,10 @@ export interface DetailViewProps {
 export type MobileView = 'summary' | 'info' | 'related';
 const VIEWS: { key: MobileView; text: string }[] = [{ key: 'summary', text: TEXT.summary }, { key: 'info', text: TEXT.info }, { key: 'related', text: TEXT.related }];
 
-export function DetailView({ model, record, navigate, display, initialTab, editable = true, onDelete, deleteError, children, top }: DetailViewProps) {
+export function DetailView({ model, record, navigate, display: given, initialTab, editable = true, onDelete, deleteError, children, top }: DetailViewProps) {
   const [asking, setAsking] = useState(false);
+  // F11-2: reference values read as the names of the records they point at.
+  const display: DisplayOptions = { ...given, labels: record.labels };
   const screen = detailScreen(model);
   const tabs = screen ? placeScreen(model, screen) : [];
   const [chosen, setChosen] = useState(initialTab);
@@ -41,6 +43,12 @@ export function DetailView({ model, record, navigate, display, initialTab, edita
   const badge = badgeOf(model, []), owner = ownerOf(tabs), phone = phoneOf(tabs.flatMap(t => t.sections).flatMap(s => s.fields).map(f => f.field), record.values);
   const basic = basicOf(tabs, record.values, [titleField?.field.key ?? '', badge?.key ?? '']);
   const edit = () => navigate({ mode: 'edit', id: record.id });
+  // A reference to a record the user can read opens it (F11-2).
+  const refLink = (field: UiField, r: RecordData) => {
+    const v = r.values[field.key], name = v === null || v === undefined || !field.referenceObject ? undefined : r.labels?.[field.key]?.[String(v)];
+    if (typeof name !== 'string') return undefined;
+    return <button type="button" className="engine-link" data-ref-link={field.key} onClick={() => navigate({ mode: 'detail', id: String(v) }, field.referenceObject)}>{name || `#${v}`}</button>;
+  };
   return (
     <section className="engine-page engine-detail" data-engine="detail" data-object={model.object.key} data-record-id={record.id} data-mobile-view={view}>
       <div className="engine-m-top">
@@ -103,7 +111,7 @@ export function DetailView({ model, record, navigate, display, initialTab, edita
                   {section.fields.map(({ screen: placed, field }) => (
                     <div key={field.key} className="engine-cell" data-field={field.key}>
                       <dt>{placed.label}</dt>
-                      <dd>{displayValue(model, field, record.values[field.key], display)}</dd>
+                      <dd>{refLink(field, record) ?? displayValue(model, field, record.values[field.key], display)}</dd>
                     </div>
                   ))}
                 </dl>

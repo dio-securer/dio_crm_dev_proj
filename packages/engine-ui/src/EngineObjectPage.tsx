@@ -3,7 +3,7 @@
 import { ReactNode, useCallback, useState } from 'react';
 import type { UiRelated } from '@dio-crm/engine';
 import type { ApprovalRequestView, AvailableActions } from './approval-types';
-import type { EngineClient, EngineRoute, EngineUiModel, Failure, FieldValue, Navigate, RecordData } from './types';
+import type { EngineClient, EngineRoute, EngineUiModel, Failure, FieldValue, LookupQuery, Navigate, RecordData } from './types';
 import { DetailView } from './DetailView';
 import { ListView } from './ListView';
 import { RecordForm } from './RecordForm';
@@ -64,12 +64,18 @@ function RelatedLoader({ client, locale, parentId, related, navigate, display }:
     const child = await client.model(related.object, locale);
     return { child, page: await client.list(related.object, { ref: { field: related.field, value: parentId }, limit: RELATED_LIMIT }) };
   });
-  return <Pending loaded={loaded}>{() => loaded.state === 'ready' && <RelatedList related={related} model={loaded.data.child} rows={loaded.data.page.items} navigate={navigate} display={display} />}</Pending>;
+  return <Pending loaded={loaded}>{() => loaded.state === 'ready' && <RelatedList related={related} model={loaded.data.child} rows={loaded.data.page.items} navigate={navigate} display={{ ...display, labels: loaded.data.page.labels }} />}</Pending>;
 }
 
 function HistoryLoader({ client, model, id, stamp, display }: { client: EngineClient; model: EngineUiModel; id: string; stamp: string; display?: DisplayOptions }) {
   const loaded = useLoad(`${model.object.key}/${id}/history/${stamp}`, async () => (client.history ? client.history(model.object.key, id) : undefined));
   return <Pending loaded={loaded}>{() => loaded.state === 'ready' && loaded.data ? <HistoryList model={model} changes={loaded.data.changes} display={display} /> : null}</Pending>;
+}
+
+/** F11-2: the record picker's search, when the host can look records up by name. */
+function useFindRecords(client: EngineClient) {
+  const find = useCallback((object: string, query: LookupQuery) => client.lookup!(object, query).then(r => r.items), [client]);
+  return client.lookup ? find : undefined;
 }
 
 interface ActionState { available?: AvailableActions; approvals: ApprovalRequestView[] }
@@ -82,10 +88,11 @@ async function actionState(client: EngineClient, objectKey: string, id: string):
 
 /** The action buttons, narrowed to what may run now (F4-4), and under them the approval panel (F5-5). */
 function ActionArea({ client, model, id, state, onDone, display }: { client: EngineClient; model: EngineUiModel; id: string; state: ActionState; onDone: () => void; display?: DisplayOptions }) {
+  const findRecords = useFindRecords(client);
   return (
     <>
       <ActionPanel model={model} available={state.available?.actions} approvalActions={state.available?.approvalActions} ruleOff={state.available?.ruleOff}
-        run={(action, inputs) => client.action!(model.object.key, id, action, inputs)} onDone={onDone} />
+        run={(action, inputs) => client.action!(model.object.key, id, action, inputs)} onDone={onDone} findRecords={findRecords} />
       {client.decide && <ApprovalPanel model={model} pending={state.available?.pending} items={state.approvals} decide={client.decide} onDone={onDone} display={display} />}
     </>
   );
@@ -134,7 +141,8 @@ function FormScreen({ client, model, mode, record, navigate, onSaved }: { client
     if (result.ok) { onSaved?.(result.record); navigate({ mode: 'detail', id: result.record.id }); } else setErrors(result.errors);
   };
   const findUsers = useCallback((text: string) => client.users!(text).then(r => r.items), [client]);
-  return <RecordForm model={model} mode={mode} record={record} errors={errors} busy={busy} onSubmit={submit} findUsers={client.users ? findUsers : undefined}
+  const findRecords = useFindRecords(client);
+  return <RecordForm model={model} mode={mode} record={record} errors={errors} busy={busy} onSubmit={submit} findUsers={client.users ? findUsers : undefined} findRecords={findRecords}
     onCancel={() => navigate(record ? { mode: 'detail', id: record.id } : { mode: 'list' })} />;
 }
 

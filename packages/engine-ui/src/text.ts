@@ -1,6 +1,6 @@
 // Texts and value display. Every text comes from the screen model (metadata terms in the user's language); a key
 // without a translation is shown as the key, so a missing term is visible instead of silently blank.
-import type { EngineUiModel, Failure, FieldValue, UiField } from './types';
+import type { EngineUiModel, Failure, FieldValue, RecordLabels, UiField } from './types';
 
 export const TEXT = {
   create: 'engine.action.new', save: 'engine.action.save', cancel: 'engine.action.cancel', edit: 'engine.action.edit', delete: 'engine.action.delete', deleteConfirm: 'engine.action.deleteConfirm', deleteYes: 'engine.action.deleteYes', back: 'engine.action.back',
@@ -11,6 +11,7 @@ export const TEXT = {
   open: 'engine.list.open', cards: 'engine.list.cards', call: 'engine.call', callNow: 'engine.callNow', summary: 'engine.detail.summary', info: 'engine.detail.info',
   related: 'engine.detail.related', more: 'engine.detail.more', basic: 'engine.detail.basic', editInfo: 'engine.detail.edit', sections: 'engine.detail.sections', quick: 'engine.detail.quick',
   userSearch: 'engine.user.search', userNone: 'engine.user.none', userClear: 'engine.user.clear',
+  refSearch: 'engine.ref.search', refHidden: 'engine.ref.hidden', refParentFirst: 'engine.ref.parentFirst',
   errorPrefix: 'engine.error.', unknownError: 'engine.error.UNKNOWN',
 } as const;
 
@@ -23,7 +24,8 @@ export function errorText(model: Pick<EngineUiModel, 'texts'>, code: string): st
 export const fieldOf = (model: EngineUiModel, key: string): UiField | undefined => model.fields.find(f => f.key === key);
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-export interface DisplayOptions { timeZone?: string }
+/** `labels` (F11-2): the names of the records the shown record points at. */
+export interface DisplayOptions { timeZone?: string; labels?: RecordLabels }
 /** A stored value as the user reads it: code labels, yes / no, numbers, dates and date-times in the model's language. */
 export function displayValue(model: EngineUiModel, field: UiField | undefined, value: FieldValue | undefined, options: DisplayOptions = {}): string {
   if (value === null || value === undefined || value === '') return '';
@@ -31,6 +33,13 @@ export function displayValue(model: EngineUiModel, field: UiField | undefined, v
   switch (field.type) {
     case 'enum': return field.options?.find(o => o.code === value)?.label ?? String(value);
     case 'boolean': return textOf(model, value ? TEXT.yes : TEXT.no);
+    case 'reference': {
+      // F11-2: the record's name; a record the user cannot read is named so, never by its number.
+      const names = options.labels?.[field.key];
+      if (!names || !Object.prototype.hasOwnProperty.call(names, String(value))) return String(value);
+      const name = names[String(value)];
+      return name === null ? textOf(model, TEXT.refHidden) : name || `#${value}`;
+    }
     case 'integer': case 'decimal': return typeof value === 'number' ? new Intl.NumberFormat(model.locale, { maximumFractionDigits: 18 }).format(value) : String(value);
     case 'date': {
       // A calendar day has no time zone: it is read and written as UTC so the day never shifts.

@@ -61,6 +61,7 @@ export const ISSUE_CODES: Record<IssueCode, { severity: Severity; check: string 
   R10_REQUIRED_HIDDEN: { severity: 'error', check: 'validateBundle' },
   R11_ACCESS_FIELD_TYPE: { severity: 'error', check: 'validateBundle' },
   R11_ACCESS_NONE_MIXED: { severity: 'error', check: 'validateBundle' },
+  R12_TITLE_FIELD_TYPE: { severity: 'error', check: 'validateBundle' },
   S01_DUPLICATE_PERMISSION_SET: { severity: 'error', check: 'validateBundle' },
   S02_UNKNOWN_PERMISSION_SET: { severity: 'error', check: 'validateBundle' },
   S03_UNKNOWN_OBJECT: { severity: 'error', check: 'validateBundle' },

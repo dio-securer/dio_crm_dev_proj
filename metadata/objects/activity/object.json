@@ -2,5 +2,6 @@
   "aliases": [],
   "key": "activity",
   "labelKey": "activity.label",
-  "pluralLabelKey": "activity.plural"
+  "pluralLabelKey": "activity.plural",
+  "titleField": "subject"
 }

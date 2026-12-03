@@ -36,6 +36,12 @@ export function enginePath(object: string, route: EngineRoute): string {
 /** The engine API paths the screens call. Values go through encodeURIComponent / URLSearchParams, never string joins. */
 export const engineApi = {
   users: (text: string) => `/api/engine/users?${new URLSearchParams({ q: text })}`,
+  /** F11-2: the record picker's lookup by name, optionally under a parent reference. */
+  lookup(object: string, query: { text: string; ref?: { field: string; value: string } }) {
+    const q = new URLSearchParams({ q: query.text });
+    if (query.ref) q.set(`ref.${query.ref.field}`, query.ref.value);
+    return `/api/engine/objects/${encodeURIComponent(object)}/lookup?${q}`;
+  },
   owner: (object: string) => `/api/engine/objects/${encodeURIComponent(object)}/records/owner`,
   model: (object: string, locale: string) => `/api/engine/objects/${encodeURIComponent(object)}/ui?${new URLSearchParams({ locale })}`,
   record: (object: string, id: string) => `/api/engine/objects/${encodeURIComponent(object)}/records/${encodeURIComponent(id)}`,

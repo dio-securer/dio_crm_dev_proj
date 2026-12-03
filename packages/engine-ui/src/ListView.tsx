@@ -55,7 +55,9 @@ export function searchFrom(form: { elements: { namedItem(name: string): unknown 
   const text = typeof input?.value === 'string' ? input.value.trim().slice(0, 100) : '';
   navigate({ mode: 'list', ...(view ? { view } : {}), ...(text ? { search: text } : {}) });
 }
-export function ListView({ model, viewKey, page, navigate, display, search, counts, ownerChange }: ListViewProps) {
+export function ListView({ model, viewKey, page, navigate, display: given, search, counts, ownerChange }: ListViewProps) {
+  // F11-2: reference columns read as the names of the records the page points at.
+  const display: DisplayOptions = { ...given, labels: page.labels };
   const owners = model.access.ownerChange && ownerChange ? ownerChange : undefined;
   const view = viewOf(model, viewKey);
   const columns = columnsOf(model, view);

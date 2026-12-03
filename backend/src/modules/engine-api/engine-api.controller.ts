@@ -4,6 +4,7 @@ import { AuthenticatedRequest, AuthGuard } from '../../security/security';
 import { callerOf } from './actor';
 import { EngineApiService, toHttp } from './engine-api.service';
 import { changeOwners } from './engine-owner';
+import { lookupRecords } from './engine-lookup';
 
 async function answer<T>(work: () => Promise<T>): Promise<T> {
   try { return await work(); } catch (error) { throw toHttp(error); }
@@ -27,6 +28,12 @@ export class EngineApiController {
   @Get(':object/counts')
   counts(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Query() query: Record<string, unknown>) {
     return answer(() => this.api.records.counts(callerOf(req.authUser), object, query));
+  }
+
+  /** F11-2: up to 20 records by name (`q`), optionally under a reference (`ref.<field>=<id>`), for the pickers. */
+  @Get(':object/lookup')
+  lookup(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Query() query: Record<string, unknown>) {
+    return answer(() => lookupRecords(this.api.records, callerOf(req.authUser), object, query));
   }
 
   /** F10-5: the owner of many records at once (all or none). Before `:id` so that `owner` is not read as an id. */

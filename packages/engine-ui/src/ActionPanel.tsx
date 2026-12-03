@@ -3,7 +3,8 @@
 // F5-5: an action that goes to approval carries a mark, and its form says a request will be sent instead.
 import { useState } from 'react';
 import type { UiAction } from '@dio-crm/engine';
-import type { EngineUiModel, Failure } from './types';
+import type { EngineUiModel, Failure, LookupQuery, RecordHit } from './types';
+import { RecordPicker } from './RecordPicker';
 import { TEXT, errorText, failureOf, textOf } from './text';
 import { APPROVAL_TEXT, say } from './approval-text';
 import { ruleMessages } from './rules';
@@ -20,6 +21,8 @@ export interface ActionPanelProps {
   ruleOff?: readonly { action: string; rules: readonly string[] }[];
   /** The action whose form is open first (tests). */
   initialOpen?: string;
+  /** F11-2: searches records by name for reference inputs; without it they are number boxes. */
+  findRecords?: (object: string, query: LookupQuery) => Promise<RecordHit[]>;
 }
 
 /** The form's inputs as strings, empty ones left out (the server treats a missing input as empty). */
@@ -44,8 +47,9 @@ function ActionInputField({ input: i }: { input: UiAction['inputs'][number] }) {
   return <input name={i.key} type={INPUT_TYPE[i.type] ?? 'text'} inputMode={i.type === 'reference' ? 'numeric' : undefined} maxLength={i.maxLength} required={i.required} />;
 }
 
-export function ActionPanel({ model, run, onDone, available, approvalActions = [], ruleOff = [], initialOpen }: ActionPanelProps) {
+export function ActionPanel({ model, run, onDone, available, approvalActions = [], ruleOff = [], initialOpen, findRecords }: ActionPanelProps) {
   const [open, setOpen] = useState<string | undefined>(initialOpen);
+  const [picks, setPicks] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | undefined>();
   const actions = available ? model.actions.filter(a => available.includes(a.key)) : model.actions;
@@ -56,7 +60,7 @@ export function ActionPanel({ model, run, onDone, available, approvalActions = [
     <section className="engine-section engine-action-panel" data-engine="actions">
       <div className="engine-actions">
         {actions.map(a => (
-          <button key={a.key} type="button" className="engine-button" data-action={a.key} data-approval={approvalActions.includes(a.key) ? 'required' : undefined} onClick={() => { setOpen(a.key); setFailure(undefined); }}>
+          <button key={a.key} type="button" className="engine-button" data-action={a.key} data-approval={approvalActions.includes(a.key) ? 'required' : undefined} onClick={() => { setOpen(a.key); setFailure(undefined); setPicks({}); }}>
             {a.label}{approvalActions.includes(a.key) && <span className="engine-count" data-approval-mark>{say(model, APPROVAL_TEXT.badge)}</span>}
           </button>
         ))}
@@ -74,12 +78,15 @@ export function ActionPanel({ model, run, onDone, available, approvalActions = [
           finally { setBusy(false); }
         }}>
           <p>{approvalActions.includes(current.key) ? say(model, APPROVAL_TEXT.confirm) : current.confirm}</p>
-          {current.inputs.map(i => (
-            <label key={i.key} className="engine-cell">
-              <span>{i.label}{i.required ? ` (${textOf(model, TEXT.required)})` : ''}</span>
-              <ActionInputField input={i} />
-            </label>
-          ))}
+          {current.inputs.map(i => {
+            const caption = <span>{i.label}{i.required ? ` (${textOf(model, TEXT.required)})` : ''}</span>;
+            if (!(i.type === 'reference' && i.lookup && i.referenceObject && findRecords)) return <label key={i.key} className="engine-cell">{caption}<ActionInputField input={i} /></label>;
+            // F11-2: a picker by name; under `within`, only records of what the other input picked (nothing before it).
+            const up = i.within && current.inputs.some(x => x.key === i.within!.input && x.lookup) ? { field: i.within.field, value: picks[i.within.input] ?? '' } : undefined;
+            const pick = (v: string) => setPicks(p => ({ ...Object.fromEntries(Object.entries(p).filter(([k]) => !current.inputs.some(x => x.within?.input === i.key && x.key === k))), [i.key]: v }));
+            return <div key={i.key} className="engine-cell" data-action-input={i.key}>{caption}
+              <RecordPicker model={model} id={`engine-action-${i.key}`} name={i.key} object={i.referenceObject} value={picks[i.key] ?? ''} disabled={busy} required={i.required} parent={up} findRecords={findRecords} onChange={pick} /></div>;
+          })}
           {failure && <p className="engine-error" role="alert">{errorText(model, failure.code)}</p>}
           <div className="engine-actions">
             <button type="button" className="engine-button" onClick={() => setOpen(undefined)}>{textOf(model, TEXT.cancel)}</button>

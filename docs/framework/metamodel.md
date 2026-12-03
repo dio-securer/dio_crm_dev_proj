@@ -11,7 +11,7 @@
 
 | admin 도메인 | 메타데이터 파일 | 주로 걸리는 검사 코드 |
 | --- | --- | --- |
-| (새것) 개체 정의 `ObjectDef` | `metadata/objects/<개체>/object.json` | R04, R08, R09 |
+| (새것) 개체 정의 `ObjectDef` | `metadata/objects/<개체>/object.json` | R04, R08, R09, R12 |
 | (새것) 필드 정의 `FieldDef` | `metadata/objects/<개체>/fields.json` (크면 `fields/01.json`…) | R04, R05, R06, R08, R09, R10 |
 | `SCREEN` + `FIELD` | `metadata/objects/<개체>/screens/<화면>.json` (`{screen, fields}`) | R01, R02, R03, R04, R09, R10 |
 | `LIST_VIEW` | `metadata/objects/<개체>/list-views.json` | R01, R02, R04, R08, R10 |
@@ -30,6 +30,8 @@
 | 덮어쓰기(SET, REMOVE_ITEM) | `metadata/overlays/<범위>/<범위 키>/<도메인>[.<개체>[.<화면>]].json` | M02, M03, 그리고 적용 뒤의 R 코드 |
 
 파일 자리와 이름의 자세한 규칙은 [`metadata/README.md`](../../metadata/README.md) 에 있다.
+
+개체 정의의 `titleField`(F11-2)는 기록 이름으로 보이는 글자 필드다. 참조 고르기(`GET /api/engine/objects/<개체>/lookup`)가 이 필드로 찾고, 상세·목록의 참조 값이 이 이름으로 보인다. 없으면 고르기는 거절(`NO_TITLE_FIELD`)되고 참조는 번호로 보인다. 모르는 필드는 R02, 글자 필드가 아니면 R12 다.
 
 ## 행 권한 (F2-2)
 
@@ -188,6 +190,7 @@ F10-5: 한 파일에 들어가지 않는 화면은 `objects/<개체>/screens/<�
 | `R10_REQUIRED_HIDDEN` | error | `validateBundle` | 필수 필드 "{field}" 이(가) 하나뿐인 입력 화면 "{screen}" 에 보이지 않습니다. |
 | `R11_ACCESS_FIELD_TYPE` | error | `validateBundle` | 행 권한 규칙의 필드 "{field}"({type}) 에는 사용자·조직 ID 를 담을 수 없습니다. 글자(text)나 참조(reference) 필드를 쓰세요. |
 | `R11_ACCESS_NONE_MIXED` | error | `validateBundle` | 행 권한 규칙 "none" 은 다른 규칙과 함께 둘 수 없습니다. 규칙은 하나라도 맞으면 보이므로 "none" 은 아무 뜻이 없습니다. |
+| `R12_TITLE_FIELD_TYPE` | error | `validateBundle` | 제목 필드 "{field}" 는 글자 필드여야 합니다(지금: {type}). |
 | `S01_DUPLICATE_PERMISSION_SET` | error | `validateBundle` | 권한 세트 "{key}" 이(가) 두 번 정의되었습니다. |
 | `S02_UNKNOWN_PERMISSION_SET` | error | `validateBundle` | 프로필 "{profile}" 이(가) 쓰는 권한 세트 "{key}" 이(가) 없습니다. |
 | `S03_UNKNOWN_OBJECT` | error | `validateBundle` | 권한 세트 "{key}" 이(가) 없는 개체 "{entity}" 에 권한을 줍니다. |

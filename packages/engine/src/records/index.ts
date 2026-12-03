@@ -9,3 +9,4 @@ export { engineAction, actionFeatureOn, selfFieldsRead, fromInput, checkActionIn
 export type { ActionInputs, ActionError, SourceContext } from './actions';
 export { STATE_FIELD, activeWorkflow, flowCreateBody, flowUpdateValues, actionSetsState, actionAvailable, flowStepSources, flowCreatedState, transitionFor, transitionLanded } from './workflow';
 export type { Workflow, Transition, TransitionCheck } from './workflow';
+export { titleFieldOf, titleText } from './titles';

@@ -8,7 +8,9 @@ import { availableEngineActions, runEngineAction } from './engine-actions';
 import { readHistory } from './engine-history';
 import { createRecord, updateRecord } from './engine-writes';
 import { deleteRecord } from './engine-delete';
-import { accessPredicate, buildUiModel, canAction, canObject, fieldAccessOf, isUiLocale, matchesPredicate, readableValues, uiForActor, secureActor, viewReadable } from '@dio-crm/engine';
+import { referenceLabels, type RecordLabels } from './engine-lookup';
+import { listQuery } from './engine-list-query';
+import { accessPredicate, buildUiModel, canAction, canObject, fieldAccessOf, isUiLocale, matchesPredicate, readableValues, uiForActor, secureActor } from '@dio-crm/engine';
 import type { Actor, FieldAccessOf, ObjectAction, RecordError, RecordValue, RuntimeModel, AccessPredicate, UiModel } from '@dio-crm/engine';
 import { PublishedCheck } from '../../database/crm-meta-published';
 import { FilterError } from '../../database/crm-obj-filter';
@@ -116,42 +118,13 @@ export class EngineRecords {
     return { current, shape: await current.shape(objectKey) };
   }
 
-  /** The view named by `view` (its filter, sort and page size) and at most one `ref.<field>=<value>` condition. */
-  private listQuery(model: RuntimeModel, objectKey: string, query: Record<string, unknown>, access?: FieldAccessOf): { more: ListQuery; pageSize?: number } {
-    const more: ListQuery = {};
-    let pageSize: number | undefined;
-    if (query.view !== undefined) {
-      const view = typeof query.view === 'string' ? model.object(objectKey)?.listViews?.views.find(v => v.key === query.view) : undefined;
-      // A view that filters or sorts on a field the actor cannot read would reveal that field through its rows.
-      if (!view || !viewReadable(model, objectKey, view.key, access)) throw new EngineApiError(400, 'BAD_VIEW');
-      Object.assign(more, { filter: view.filter, sort: view.sort });
-      pageSize = view.pageSize;
-    }
-    const refs = Object.keys(query).filter(k => k.startsWith(REF_PREFIX));
-    if (refs.length > 1) throw new EngineApiError(400, 'BAD_FILTER');
-    for (const name of refs) {
-      const field = model.field(objectKey, name.slice(REF_PREFIX.length)), value = query[name];
-      // Only a reference field can be matched this way: it is how a related list asks for "the rows that point at this record".
-      if (!field || (access && !access(field.key).read) || field.type !== 'reference' || typeof value !== 'string' || value === '' || value.length > 100) throw new EngineApiError(400, 'BAD_FILTER');
-      more.equals = { field: field.key, value };
-    }
-    // F3-4: free text, matched in the text fields the actor can read (a hidden field is never searched: it would leak).
-    if (query.search !== undefined) {
-      const text = typeof query.search === 'string' ? query.search.trim() : '';
-      if (!text || text.length > 100) throw new EngineApiError(400, 'BAD_SEARCH');
-      const fields = (model.object(objectKey)?.object.fields ?? []).filter(f => f.type === 'text' && !f.deprecated && (!access || access(f.key).read)).map(f => f.key);
-      more.search = { fields, text };
-    }
-    return { more, pageSize };
-  }
-
   /** F3-4: rows per value of one enum field the actor can read, under the same access, view and search as the list. */
   async counts(caller: Caller, objectKey: string, query: Record<string, unknown>) {
     const { current, shape, scope, predicate, access } = await this.open(caller, objectKey);
     const field = typeof query.field === 'string' ? current.model.field(objectKey, query.field) : undefined;
     if (!field || field.type !== 'enum' || (access && !access(field.key).read)) throw new EngineApiError(400, 'BAD_COUNT_FIELD');
     const { field: _f, ...rest } = query;
-    const { more } = this.listQuery(current.model, objectKey, rest, access);
+    const { more } = listQuery(current.model, objectKey, rest, access);
     try {
       const counts = await this.store.count(shape, scope, predicate, field.key, more);
       return { object: shape.key, versionId: current.versionId, field: field.key, counts, total: counts.reduce((n, c) => n + c.count, 0) };
@@ -163,12 +136,14 @@ export class EngineRecords {
 
   async list(caller: Caller, objectKey: string, query: Record<string, unknown>) {
     const { current, shape, scope, predicate, access } = await this.open(caller, objectKey);
-    const { more, pageSize } = this.listQuery(current.model, objectKey, query, access);
+    const { more, pageSize } = listQuery(current.model, objectKey, query, access);
     const page = pageOf(query, pageSize);
     try {
       // The SQL condition narrows; the engine confirms each row (exact comparison, whatever the database collation or padding).
       const items = (await this.store.list(shape, scope, predicate, page, more)).filter(r => matchesPredicate(predicate, r.values)).map(r => shaped(r, access));
-      return { object: shape.key, versionId: current.versionId, items, ...page };
+      // F11-2: the names of the records the page points at, read once per referenced object.
+      const labels = await referenceLabels(this, caller, current.model, objectKey, items, access);
+      return { object: shape.key, versionId: current.versionId, items, ...page, ...(Object.keys(labels).length ? { labels } : {}) };
     } catch (error) {
       // A view whose filter cannot be turned into a query (a value of the wrong type) is a settings problem of that view.
       if (error instanceof FilterError) throw new EngineApiError(400, 'BAD_VIEW');
@@ -192,12 +167,14 @@ export class EngineRecords {
     return { ...ui, versionId: current.versionId, access: { read: may('read'), create: may('read') && may('create'), edit: may('read') && may('edit'), delete: may('read') && may('delete'), ownerChange } };
   }
 
-  async get(caller: Caller, objectKey: string, rawId: string): Promise<StoredRecord> {
+  /** `labels` (F11-2): the names of the records it points at, when it points at any. */
+  async get(caller: Caller, objectKey: string, rawId: string): Promise<StoredRecord & { labels?: RecordLabels }> {
     const id = idOf(rawId);
-    const { shape, scope, predicate, access } = await this.open(caller, objectKey);
+    const { current, shape, scope, predicate, access } = await this.open(caller, objectKey);
     const found = await this.store.get(shape, scope, predicate, id);
     if (!found || !matchesPredicate(predicate, found.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
-    return shaped(found, access);
+    const record = shaped(found, access), labels = await referenceLabels(this, caller, current.model, objectKey, [record], access);
+    return Object.keys(labels).length ? { ...record, labels } : record;
   }
 
   /** Field changes of a record the caller can read (F3-5), only of fields the caller may read; oldest first. */

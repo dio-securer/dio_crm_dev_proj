@@ -5,6 +5,7 @@ import { REQUIRED_LOCALES, isCreateScreen } from '@dio-crm/contracts/metadata';
 import type { FieldDef, FieldFormat, ObjectBundle } from '@dio-crm/contracts/metadata';
 import type { RuntimeModel } from './model';
 import { readOnlyFields } from './records/validate';
+import { titleFieldOf } from './records/titles';
 
 /** `parent` (F10-2): the code of the field above this option belongs under. */
 export interface UiOption { code: string; label: string; parent?: string }
@@ -17,6 +18,8 @@ export interface UiField {
   format?: FieldFormat; min?: number; max?: number;
   /** F10-2: the enum field above; only options whose `parent` is its value are offered. */
   dependsOn?: string;
+  /** F11-2: the referenced object names its records (titleField), so the screen offers a picker by name. */
+  lookup?: true;
 }
 export interface UiScreenField { key: string; sectionId: string; label: string; visible: boolean; required: boolean; readOnly: boolean; order: number }
 export interface UiScreen {
@@ -29,7 +32,7 @@ export interface UiListView { key: string; label: string; columns: string[]; sor
 /** Records of `object` whose reference field `field` points at a record of this object. */
 /** An engine action the screen offers as a button (F3-6); the server checks permission and condition again when it runs. */
 /** `within` (F11-1): a reference input lists only records whose `field` is the value of the other input `input`. */
-export interface UiActionInput { key: string; label: string; type: 'text' | 'reference' | 'enum' | 'date' | 'datetime' | 'boolean'; referenceObject?: string; within?: { input: string; field: string }; required: boolean; maxLength?: number; options?: UiOption[] }
+export interface UiActionInput { key: string; label: string; type: 'text' | 'reference' | 'enum' | 'date' | 'datetime' | 'boolean'; referenceObject?: string; within?: { input: string; field: string }; lookup?: true; required: boolean; maxLength?: number; options?: UiOption[] }
 export interface UiAction { key: string; label: string; confirm: string; permission: string; inputs: UiActionInput[] }
 export interface UiRelated { object: string; field: string; label: string; fieldLabel: string }
 export interface UiModel {
@@ -63,6 +66,7 @@ function uiField(model: RuntimeModel, f: FieldDef, text: (key: string) => string
   if (f.precision !== undefined) out.precision = f.precision;
   if (f.scale !== undefined) out.scale = f.scale;
   if (f.referenceObject !== undefined) out.referenceObject = f.referenceObject;
+  if (f.referenceObject !== undefined && titleFieldOf(model, f.referenceObject)) out.lookup = true;
   if (f.format !== undefined) out.format = f.format;
   if (f.min !== undefined) out.min = f.min;
   if (f.max !== undefined) out.max = f.max;
@@ -112,7 +116,7 @@ export function buildUiModel(model: RuntimeModel, objectKey: string, locale: str
     related: related(model, objectKey, text),
     actions: (ob.actions?.actions ?? []).filter(a => a.enabled && a.steps?.length && actionFeatureOn(model, a)).map(a => ({
       key: a.key, label: text(a.labelKey), confirm: text(a.confirmKey), permission: a.permission,
-      inputs: (a.inputs ?? []).map(i => ({ key: i.key, label: text(i.labelKey), type: i.type, required: i.required, ...(i.referenceObject ? { referenceObject: i.referenceObject } : {}), ...(i.within ? { within: { ...i.within } } : {}), ...(i.maxLength ? { maxLength: i.maxLength } : {}),
+      inputs: (a.inputs ?? []).map(i => ({ key: i.key, label: text(i.labelKey), type: i.type, required: i.required, ...(i.referenceObject ? { referenceObject: i.referenceObject, ...(titleFieldOf(model, i.referenceObject) ? { lookup: true as const } : {}) } : {}), ...(i.within ? { within: { ...i.within } } : {}), ...(i.maxLength ? { maxLength: i.maxLength } : {}),
         ...(i.codeGroup ? { options: model.codeValues(i.codeGroup).filter(c => c.active).map(c => ({ code: c.code, label: text(c.labelKey) })) } : {}) })),
     })),
     texts,

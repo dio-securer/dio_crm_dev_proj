@@ -53,6 +53,7 @@ export const ISSUE_MESSAGES = {
   R10_REQUIRED_HIDDEN: '필수 필드 "{field}" 이(가) 하나뿐인 입력 화면 "{screen}" 에 보이지 않습니다.',
   R11_ACCESS_FIELD_TYPE: '행 권한 규칙의 필드 "{field}"({type}) 에는 사용자·조직 ID 를 담을 수 없습니다. 글자(text)나 참조(reference) 필드를 쓰세요.',
   R11_ACCESS_NONE_MIXED: '행 권한 규칙 "none" 은 다른 규칙과 함께 둘 수 없습니다. 규칙은 하나라도 맞으면 보이므로 "none" 은 아무 뜻이 없습니다.',
+  R12_TITLE_FIELD_TYPE: '제목 필드 "{field}" 는 글자 필드여야 합니다(지금: {type}).',
   S01_DUPLICATE_PERMISSION_SET: '권한 세트 "{key}" 이(가) 두 번 정의되었습니다.',
   S02_UNKNOWN_PERMISSION_SET: '프로필 "{profile}" 이(가) 쓰는 권한 세트 "{key}" 이(가) 없습니다.',
   S03_UNKNOWN_OBJECT: '권한 세트 "{key}" 이(가) 없는 개체 "{entity}" 에 권한을 줍니다.',
