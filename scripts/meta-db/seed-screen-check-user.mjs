@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // F11-7 browser check on the owner's PC (dio decision 2026-12-03 06:35Z, "테스트 계정 만들기"): one sign-in account of the
 // synthetic company -1 for looking at the engine screens against the real backend. Only company -1; nothing of a real company
-// is read or changed. The account gets the existing role SALES_REP (lead conversion, record picker, planning an activity).
+// is read or changed. The account gets the role SALES_REP (lead conversion, record picker, planning an activity: the published
+// settings grant by role code). A database without that role row (only CRM_ADMIN on the owner's PC, 2026-12-03) gets it here,
+// marked by its name, with no database permissions; --remove deletes it again if it is marked and no other account holds it.
 //   --admin   also gives it the role SCREEN_CHECK_ADMIN, which holds config.edit and config.publish.scope (code and version
 //             screens). That role is made here, is given to no one else, and is removed by --remove. It widens what that one
 //             account may do, so it is run only with the owner's word.
@@ -21,6 +23,7 @@ export const LOGIN = 'screen.check.f11';
 export const ADMIN_ROLE = 'SCREEN_CHECK_ADMIN';
 export const ADMIN_GRANTS = ['config.edit', 'config.publish.scope'];
 const SALES_ROLE = 'SALES_REP';
+export const SALES_MARK = 'SALES_REP (screen check F11)';
 
 const USER_SQL = `MERGE dbo.crm_user AS t
 USING (SELECT @company AS company_id, @login AS login_id) AS s
@@ -31,8 +34,8 @@ SELECT user_id FROM dbo.crm_user WHERE company_id = @company AND login_id = @log
 const ROLE_OF_USER_SQL = `INSERT INTO dbo.crm_user_role (user_id, role_id)
 SELECT @user, r.role_id FROM dbo.crm_role r WHERE r.role_code = @role
   AND NOT EXISTS (SELECT 1 FROM dbo.crm_user_role x WHERE x.user_id = @user AND x.role_id = r.role_id)`;
-const ADMIN_ROLE_SQL = `IF NOT EXISTS (SELECT 1 FROM dbo.crm_role WHERE role_code = @role)
-  INSERT INTO dbo.crm_role (role_code, role_name, data_scope) VALUES (@role, @role, 'SELF');`;
+const ROLE_SQL = `IF NOT EXISTS (SELECT 1 FROM dbo.crm_role WHERE role_code = @role)
+  INSERT INTO dbo.crm_role (role_code, role_name, data_scope) VALUES (@role, @name, 'SELF');`;
 const GRANT_SQL = `IF NOT EXISTS (SELECT 1 FROM dbo.crm_permission WHERE permission_code = @code)
   INSERT INTO dbo.crm_permission (permission_code, permission_name) VALUES (@code, @code);
 INSERT INTO dbo.crm_role_permission (role_id, permission_id)
@@ -44,7 +47,10 @@ UPDATE dbo.crm_refresh_token SET revoked_at = SYSUTCDATETIME() WHERE user_id = @
 DELETE FROM dbo.crm_user_role WHERE user_id = @user;
 DELETE ur FROM dbo.crm_user_role ur JOIN dbo.crm_role r ON r.role_id = ur.role_id WHERE r.role_code = @role;
 DELETE rp FROM dbo.crm_role_permission rp JOIN dbo.crm_role r ON r.role_id = rp.role_id WHERE r.role_code = @role;
-DELETE FROM dbo.crm_role WHERE role_code = @role;`;
+DELETE FROM dbo.crm_role WHERE role_code = @role;
+IF NOT EXISTS (SELECT 1 FROM dbo.crm_user_role ur JOIN dbo.crm_role r ON r.role_id = ur.role_id WHERE r.role_code = @sales)
+  DELETE r FROM dbo.crm_role r WHERE r.role_code = @sales AND r.role_name = @mark
+    AND NOT EXISTS (SELECT 1 FROM dbo.crm_role_permission rp WHERE rp.role_id = r.role_id);`;
 const ROLES_SQL = `SELECT r.role_code FROM dbo.crm_user_role ur JOIN dbo.crm_role r ON r.role_id = ur.role_id
 JOIN dbo.crm_user u ON u.user_id = ur.user_id WHERE u.company_id = @company AND u.login_id = @login AND u.is_active = 1 ORDER BY r.role_code`;
 const HOLDERS_SQL = `SELECT COUNT(*) AS n FROM dbo.crm_user_role ur JOIN dbo.crm_role r ON r.role_id = ur.role_id
@@ -67,28 +73,33 @@ async function main() {
     delete steps[steps.length - 1].detail;
     await step('connect', async () => { pool = await new sql.ConnectionPool(conn.config).connect(); });
     const db = transactional(sql, pool, dist('database/sql-params.js').bindParams);
-    const at = { company: COMPANY, login: LOGIN, role: ADMIN_ROLE };
+    const at = { company: COMPANY, login: LOGIN, role: ADMIN_ROLE, sales: SALES_ROLE, mark: SALES_MARK };
     if (remove) {
-      await step('turn the account off and remove its roles and SCREEN_CHECK_ADMIN', () => db.transaction(q => q(REMOVE_SQL, at)).then(() => undefined));
+      await step('turn the account off, remove its roles, SCREEN_CHECK_ADMIN and a SALES_REP made here', () => db.transaction(q => q(REMOVE_SQL, at)).then(() => undefined));
       await step('no active account, no SCREEN_CHECK_ADMIN', async () => {
         must(!(await db.query(ROLES_SQL, at)).recordset.length, 'the account still has roles');
         must(!(await db.query('SELECT 1 AS x FROM dbo.crm_role WHERE role_code = @role', at)).recordset.length, 'SCREEN_CHECK_ADMIN is still there');
+        const kept = (await db.query('SELECT role_name FROM dbo.crm_role WHERE role_code = @sales', at)).recordset[0];
+        return { salesRepRole: kept ? (kept.role_name === SALES_MARK ? 'kept (held by another account)' : 'kept (not made here)') : 'absent' };
       });
     } else {
       await step('the login id is not used by a real company (it would win at sign-in)', async () => {
         const n = (await db.query('SELECT COUNT(*) AS n FROM dbo.crm_user WHERE login_id = @login AND company_id >= 0', at)).recordset[0].n;
         must(Number(n) === 0, `${LOGIN} is a login of a real company`);
       });
-      await step('company -1 and role SALES_REP exist', async () => {
+      await step('company -1 exists; role SALES_REP is active or missing (then it is made here)', async () => {
         must((await db.query('SELECT 1 AS x FROM dbo.crm_company WHERE company_id = @company', at)).recordset.length, 'no company -1: run seed-virtual-erp-org.mjs');
-        must((await db.query('SELECT 1 AS x FROM dbo.crm_role WHERE role_code = @r AND is_active = 1', { r: SALES_ROLE })).recordset.length, 'no active role SALES_REP');
+        const row = (await db.query('SELECT is_active, role_name FROM dbo.crm_role WHERE role_code = @sales', at)).recordset[0];
+        must(!row || row.is_active, 'role SALES_REP is turned off in this database');
+        return { salesRepRole: row ? (row.role_name === SALES_MARK ? 'made by an earlier run' : 'existing') : 'made here' };
       });
       const hash = await backendRequire('bcryptjs').hash(password, 10);
       await step(`account ${LOGIN} of company -1 with role SALES_REP${admin ? ' and SCREEN_CHECK_ADMIN' : ''}`, () => db.transaction(async q => {
         const user = (await q(USER_SQL, { ...at, hash, name: 'Screen check F11' })).recordset[0].user_id;
+        await q(ROLE_SQL, { role: SALES_ROLE, name: SALES_MARK });
         await q(ROLE_OF_USER_SQL, { user, role: SALES_ROLE });
         if (admin) {
-          await q(ADMIN_ROLE_SQL, at);
+          await q(ROLE_SQL, { role: ADMIN_ROLE, name: ADMIN_ROLE });
           for (const code of ADMIN_GRANTS) await q(GRANT_SQL, { role: ADMIN_ROLE, code });
           await q(ROLE_OF_USER_SQL, { user, role: ADMIN_ROLE });
         } else await q('DELETE ur FROM dbo.crm_user_role ur JOIN dbo.crm_role r ON r.role_id = ur.role_id WHERE ur.user_id = @user AND r.role_code = @role', { user, role: ADMIN_ROLE });
@@ -97,6 +108,8 @@ async function main() {
         const roles = (await db.query(ROLES_SQL, at)).recordset.map(r => r.role_code);
         must(roles.includes(SALES_ROLE) && roles.includes(ADMIN_ROLE) === admin, `roles: ${roles.join(', ')}`);
         must(Number((await db.query(HOLDERS_SQL, at)).recordset[0].n) === 0, 'another account holds SCREEN_CHECK_ADMIN');
+        const sales = (await db.query('SELECT COUNT(*) AS n FROM dbo.crm_role_permission rp JOIN dbo.crm_role r ON r.role_id = rp.role_id WHERE r.role_code = @sales AND r.role_name = @mark', at)).recordset[0].n;
+        must(Number(sales) === 0, 'a SALES_REP made here holds database permissions');
         return { login: LOGIN, roles };
       });
     }
