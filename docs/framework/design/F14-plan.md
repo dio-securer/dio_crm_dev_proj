@@ -92,7 +92,7 @@ class RecordFiles { ensure(); list(scope, table, recordId); get(scope, table, re
 
 ### Task 5 (F14-5): API
 
-**Files:** Create `backend/src/modules/engine-api/engine-files.ts` (logic), `engine-files.controller.ts`, `backend/src/ops/file-upload-body.ts` (middleware: verify JWT like AuthGuard, stream to temp with the size limit, set `req.uploadedFile`); modify `main.ts`, `app.module.ts`, `engine-delete.ts`.
+**Files:** Create `backend/src/modules/engine-api/engine-files.ts` (logic), `engine-files.controller.ts`, `backend/src/ops/file-upload-body.ts` (middleware: verify JWT like AuthGuard, stream the raw body (application/octet-stream, name URI-encoded in `x-file-name`; no multipart, so no new dependency) to temp with the size limit, set `req.uploadedFile`); modify `main.ts`, `app.module.ts`, `engine-delete.ts`.
 
 Routes as in the spec. Permission rules as in spec decision 5; off-flag behaviour per review item 8.
 
