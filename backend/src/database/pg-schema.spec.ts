@@ -17,11 +17,18 @@ describe('PostgreSQL schema scripts', () => {
   beforeAll(async () => { db = await pgliteDb(); await applyAll(db); }, 120000);
   afterAll(() => db.close());
 
-  it('creates every table of the SQL Server schema', async () => {
-    const mssql = readdirSync(resolve(root, '../migrations')).map(f => readFileSync(resolve(root, '../migrations', f), 'utf8')).join('\n');
-    const expected = [...mssql.matchAll(/CREATE TABLE dbo\.(\w+)/g)].map(m => m[1]).sort();
+  it('creates every table the SQL Server schema had (the 45 names as they were when it was converted, F13a)', async () => {
+    const expected = [
+      'crm_account crm_account_merge_history crm_activity crm_activity_event crm_activity_report crm_activity_report_item crm_approval_action',
+      'crm_approval_route crm_audit_log crm_collection_actual crm_collection_plan crm_common_code crm_company crm_contact crm_contract crm_contract_product',
+      'crm_delivery crm_direct_work crm_file_metadata crm_hira_hospital_inbox crm_interface_log crm_lead crm_lead_conversion_history crm_lead_status_history',
+      'crm_lead_timeline crm_notification crm_opportunity crm_opportunity_product crm_opportunity_stage_history crm_order crm_order_item crm_organization',
+      'crm_permission crm_product_package crm_refresh_token crm_release_event crm_return_exchange crm_role crm_role_permission crm_sales crm_sales_area_owner',
+      'crm_statement_generation crm_system_setting crm_user crm_user_role',
+    ].join(' ').split(' ');
     const r = await db.query<{ table_name: string }>("SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name");
-    expect(r.recordset.map(x => x.table_name)).toEqual([...new Set(expected)]);
+    expect(r.recordset.map(x => x.table_name)).toEqual(expected);
+    expect(expected).toHaveLength(45);
   });
 
   it('can be run again without error and without doubling the seed rows', async () => {

@@ -1,7 +1,0 @@
-{
-  "scope": "Memory configuration service actual release and effective; intercepted synthetic read/write endpoints; actual managed React renderer; no actual DB, authentication or HTTP server",
-  "checks": [],
-  "errors": [
-    "Error: browserType.launch: Chromium distribution 'msedge' is not found at /opt/microsoft/msedge/msedge\nRun \"npx playwright install msedge\""
-  ]
-}
