@@ -54,6 +54,8 @@ export interface UiModel {
   rules?: UiRule[];
   /** F10-4: the workflow's states in order and, per state, the key fields shown under the stage bar; absent when the workflow is off. */
   stages?: UiStages;
+  /** F14-3: records of the object take attached files. */
+  files?: { enabled: true };
 }
 /** `ends`: states no transition leaves (the closing stages, shown last). */
 export interface UiStages { field: string; states: string[]; ends: string[]; details: { state: string; keyFields: string[]; guide?: string }[] }
@@ -127,6 +129,7 @@ export function buildUiModel(model: RuntimeModel, objectKey: string, locale: str
         ...(i.codeGroup ? { options: model.codeValues(i.codeGroup).filter(c => c.active).map(c => ({ code: c.code, label: text(c.labelKey) })) } : {}) })),
     })),
     texts,
+    ...(ob.object.files?.enabled ? { files: { enabled: true as const } } : {}),
     ...(ob.workflow?.enabled ? { stages: {
       field: real('status'), states: ob.workflow.states, ends: ob.workflow.states.filter(st => !ob.workflow!.transitions.some(t => t.from === st)),
       details: (ob.workflow.stateDetails ?? []).map(d => ({ state: d.state, keyFields: d.keyFields.map(real), ...(d.guideKey ? { guide: text(d.guideKey) } : {}) })),
