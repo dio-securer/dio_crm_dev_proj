@@ -40,6 +40,11 @@ const schema = z.object({
   PRODUCT_ADAPTER_ENDPOINT: z.string().url().optional(),
 
   FILE_STORAGE_ROOT: z.string().default('./storage'),
+  /** F14-4: where attached files live; only `folder` (FILE_STORAGE_ROOT) so far. */
+  FILE_STORAGE_DRIVER: z.enum(['folder']).default('folder'),
+  FILE_MAX_BYTES: z.coerce.number().int().min(1024).max(1073741824).default(31457280),
+  FILE_MAX_PER_RECORD: z.coerce.number().int().min(1).max(1000).default(50),
+  FILE_DAILY_BYTES: z.coerce.number().int().min(1024).default(1073741824),
   DIO_CRM_PDF_FONT: z.string().optional()
 }).superRefine((value, ctx) => {
   if (value.NODE_ENV !== 'production') return;
