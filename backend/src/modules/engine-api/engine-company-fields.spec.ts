@@ -1,5 +1,5 @@
 // F13-4: the domestic-only fields of the repository settings (HIRA, institution codes, Korean administrative areas) are
-// used by the head office (DIO) only. Another company's screen model leaves them out; the head office keeps them; a lead
+// used by the head office (company code 01) only. Another company's screen model leaves them out; the head office keeps them; a lead
 // is created the same way in both, and the API still takes and returns stored values (it is not a security limit).
 import { LEAD, caller, engineFixture } from '../../../test/support/engine-fixture';
 

@@ -4,7 +4,7 @@
 // with another company code), so every company row in the database stays as it is. The repository metadata is published
 // (if it is not already); then: the menu lookup table carries company codes (company_ids renamed); the login query's join
 // to crm_company works; the published features name erp_integration by company code; the account and lead screens of the
-// head office (DIO) keep the domestic fields and those of another code do not; a lead is created by both without the
+// head office (company code 01) keep the domestic fields and those of another code do not; a lead is created by both without the
 // domestic fields; the ERP switch for company -1 is read the way the direct-work send reads it. Deletes, at the end, the
 // records it created with their change rows. Connection settings come from environment variables only; the password is
 // never printed. Needs seed-virtual-erp-org.mjs and an APPROVED org chart snapshot (approve-org-chart.mjs), like F3-F12.
@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { COMPANY, deleteCreated, dist, finish, must, openCheck, same, stepper } from './check-common.mjs';
 
 const ACTOR = 'f13-real-db-check';
-const HQ = 'DIO', ABROAD = 'F13CHECK';
+const HQ = '01', ABROAD = 'F13CHECK';
 const DOMESTIC = {
   account: ['exclude_from_hira_sync', 'institution_code', 'sido', 'sigungu'],
   lead: ['hira_sync_exclude_yn', 'sido', 'sigungu', 'eupmyeondong'],
@@ -41,7 +41,7 @@ async function main() {
       await query('SELECT TOP 1 u.user_id, c.company_code FROM crm_user u LEFT JOIN crm_company c ON c.company_id=u.company_id');
       return { code: (await ctx.db.transaction(q => companyCodeOf(q, COMPANY))) ?? null };
     });
-    await step('the published features turn erp_integration on for DIO only', async () => {
+    await step('the published features turn erp_integration on for the head office (01) only', async () => {
       const model = (await new PublishedModels(sqlPublishedPorts(ctx.db)).current()).model;
       same(model.bundle.features.items.find(f => f.key === ERP_INTEGRATION)?.companyCodes, [HQ], 'erp_integration');
     });
@@ -52,7 +52,7 @@ async function main() {
       return { code: code.code, erpSend: on };
     });
     for (const [object, keys] of Object.entries(DOMESTIC)) {
-      await step(`${object}: DIO sees the domestic fields, another company code does not`, async () => {
+      await step(`${object}: the head office (01) sees the domestic fields, another company code does not`, async () => {
         const fieldsOf = async c => new Set((await api.ui(as(c), object, 'ko-KR')).fields.map(f => f.key));
         const hq = await fieldsOf(HQ), abroad = await fieldsOf(ABROAD);
         same(keys.map(k => [hq.has(k), abroad.has(k)]), keys.map(() => [true, false]), 'fields');

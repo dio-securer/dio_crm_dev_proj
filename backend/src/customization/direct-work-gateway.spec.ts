@@ -10,7 +10,7 @@ describe('configured direct work',()=>{
    queries.push(sql);
    if(sql.startsWith('SELECT country_code'))return {recordset:[{country_code:f.country??'KR',market_profile_code:null}]};
    if(sql.startsWith('SELECT ar.'))return {recordset:f.noRoute?[]:[{branch_approver_user_id:f.branch,division_approver_user_id:f.division}]};
-   if(sql.startsWith('SELECT company_code'))return {recordset:[{company_code:f.code??'DIO'}]};
+   if(sql.startsWith('SELECT company_code'))return {recordset:[{company_code:f.code??'01'}]};
    if(sql.startsWith('SELECT COALESCE'))return {recordset:[{locale:'ko-KR'}]};
    if(sql.startsWith('SELECT d.direct_work_id,CONVERT'))return {recordset:f.activity==='COMPLETED'&&f.status==='DIVISION_APPROVED'&&f.erp==='NOT_REQUESTED'?[{direct_work_id:1,public_id:id,work_type:'DIRECT_WORK',reason:'Visit'}]:[]};
    if(sql.startsWith('SELECT'))return {recordset:[{direct_work_id:1,activity_id:3,company_id:9,public_id:id,status:f.status,erp_sync_status:f.erp,work_type:'DIRECT_WORK',reason:'Visit',owner_user_id:f.owner,branch_approver_user_id:f.branch,division_approver_user_id:f.division,approval_round:f.round,activity_public_id:id,activity_status:f.activity,related_name_snapshot:'Hospital',planned_at:'2026-12-01T10:00'}]};
@@ -28,8 +28,8 @@ describe('configured direct work',()=>{
  it('owner change revokes replay',async()=>{const f=fixture();await f.run('/'+id+'/request-approval');f.edit(s=>s.fixture.owner=8);await expect(f.run('/'+id+'/request-approval')).rejects.toMatchObject({code:'APPROVAL_ASSIGNEE_REQUIRED'});});
  it('branch rejection records action and does not enqueue ERP',async()=>{const f=fixture();f.edit(s=>s.fixture.status='REQUESTED');await f.run('/'+id+'/decision/branch',{action:'REJECT',comment:'Revise'});expect(f.get().fixture.status).toBe('BRANCH_REJECTED');expect(f.get().outbox).toHaveLength(0);});
  it('division approval after completed activity enqueues once',async()=>{const f=fixture();f.edit(s=>Object.assign(s.fixture,{status:'BRANCH_APPROVED',activity:'COMPLETED'}));await f.run('/'+id+'/decision/division',{action:'APPROVE'});await f.run('/'+id+'/decision/division',{action:'APPROVE'});expect(f.get().fixture.status).toBe('DIVISION_APPROVED');expect(f.get().fixture.erp).toBe('REQUESTING');expect(f.get().outbox).toHaveLength(1);expect(f.get().outbox[0].delivery.interfaceCode).toBe('IF-ERP-012');});
- it('F13-2: a company with erp_integration off ends at the approval (NOT_APPLICABLE, nothing queued); DIO still queues',async()=>{
-  useFeatureSource(erpFor(['DIO']));
+ it('F13-2: a company with erp_integration off ends at the approval (NOT_APPLICABLE, nothing queued); 01 still queues',async()=>{
+  useFeatureSource(erpFor(['01']));
   const f=fixture();f.edit(s=>Object.assign(s.fixture,{status:'BRANCH_APPROVED',activity:'COMPLETED',code:'PT'}));await f.run('/'+id+'/decision/division',{action:'APPROVE'});
   expect([f.get().fixture.status,f.get().fixture.erp,f.get().outbox??[]]).toEqual(['DIVISION_APPROVED','NOT_APPLICABLE',[]]);
   const g=fixture();g.edit(s=>Object.assign(s.fixture,{status:'BRANCH_APPROVED',activity:'COMPLETED'}));await g.run('/'+id+'/decision/division',{action:'APPROVE'});

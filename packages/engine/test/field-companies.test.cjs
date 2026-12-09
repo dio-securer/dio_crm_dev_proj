@@ -37,43 +37,43 @@ test('a new field is used by the editor\'s company only; companyCodes given wins
   const read = await s.admin.read('lead', ADMIN);
   assert.deepEqual(read.fields.find(f => f.key === 'tax_office').companyCodes, ['PT', 'TR']);
   assert.equal(read.companyCode, 'PT');
-  assert.ok(['DIO', 'PT', 'TR'].every(c => read.companyCodes.includes(c)), read.companyCodes.join(','));
+  assert.ok(['01', 'PT', 'TR'].every(c => read.companyCodes.includes(c)), read.companyCodes.join(','));
 });
 
 test('companies: change the list of an existing field, clear it; bad codes are refused', async () => {
   const s = await setup();
-  let model = await publish(s, [{ op: 'companies', key: 'interest_product', companyCodes: ['DIO'] }]);
-  assert.deepEqual(model.field('lead', 'interest_product').companyCodes, ['DIO']);
+  let model = await publish(s, [{ op: 'companies', key: 'interest_product', companyCodes: ['01'] }]);
+  assert.deepEqual(model.field('lead', 'interest_product').companyCodes, ['01']);
   model = await publish(s, [{ op: 'companies', key: 'interest_product', companyCodes: [] }]);
   assert.equal(model.field('lead', 'interest_product').companyCodes, undefined);
-  for (const bad of [['a b'], 'DIO', [1]]) {
+  for (const bad of [['a b'], '01', [1]]) {
     await assert.rejects(s.admin.stage('lead', { changes: [{ op: 'companies', key: 'interest_product', companyCodes: bad }], baseVersionId: (await s.versions.published()).id }, ADMIN),
       e => e instanceof FieldEditError && e.refusals.some(r => r.reason === 'COMPANIES'));
   }
-  await assert.rejects(s.admin.stage('lead', { changes: [{ op: 'companies', key: 'updated_at', companyCodes: ['DIO'] }], baseVersionId: (await s.versions.published()).id }, ADMIN),
+  await assert.rejects(s.admin.stage('lead', { changes: [{ op: 'companies', key: 'updated_at', companyCodes: ['01'] }], baseVersionId: (await s.versions.published()).id }, ADMIN),
     e => e instanceof FieldEditError && e.refusals.some(r => r.reason === 'SYSTEM'));
 });
 
 test('screen model: another company does not see an unused field; the companies that use it do', async () => {
   const s = await setup();
-  const model = await publish(s, [{ op: 'companies', key: 'interest_product', companyCodes: ['DIO'] }]);
+  const model = await publish(s, [{ op: 'companies', key: 'interest_product', companyCodes: ['01'] }]);
   const ui = buildUiModel(model, 'lead', 'en-US');
   const has = u => [u.fields.some(f => f.key === 'interest_product'), u.screens.some(x => x.fields.some(f => f.key === 'interest_product'))];
   assert.deepEqual(has(ui), [true, true]);
-  assert.deepEqual(has(uiForCompany(ui, model, 'DIO')), [true, true]);
+  assert.deepEqual(has(uiForCompany(ui, model, '01')), [true, true]);
   assert.deepEqual(has(uiForCompany(ui, model, 'PT')), [false, false]);
   assert.deepEqual(has(uiForCompany(ui, model, undefined)), [false, false]);
   assert.ok(unusedFields(model, 'lead', 'PT').has('interest_product'));
-  assert.equal(unusedFields(model, 'lead', 'DIO').size, 0);
-  assert.equal(uiForCompany(ui, model, 'DIO').fields.length, ui.fields.length);
+  assert.equal(unusedFields(model, 'lead', '01').size, 0);
+  assert.equal(uiForCompany(ui, model, '01').fields.length, ui.fields.length);
 });
 
 test('required: a company that does not use a required field may create without it; the others may not', async () => {
   const s = await setup();
-  const model = await publish(s, [{ op: 'companies', key: 'hospital_name', companyCodes: ['DIO'] }]);
+  const model = await publish(s, [{ op: 'companies', key: 'hospital_name', companyCodes: ['01'] }]);
   const body = { status: 'NEW' };
   const code = (c) => { const r = validateWrite(model, 'lead', body, 'create', undefined, c); return r.ok ? 'ok' : r.errors.map(e => `${e.code} ${e.field}`).join(','); };
-  assert.match(code({ code: 'DIO' }), /REQUIRED hospital_name/);
+  assert.match(code({ code: '01' }), /REQUIRED hospital_name/);
   assert.doesNotMatch(code({ code: 'PT' }), /hospital_name/);
   assert.match(code(undefined), /REQUIRED hospital_name/);
 });

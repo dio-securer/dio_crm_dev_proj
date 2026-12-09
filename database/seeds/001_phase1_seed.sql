@@ -1,8 +1,9 @@
 SET XACT_ABORT ON;
 BEGIN TRAN;
 
-IF NOT EXISTS (SELECT 1 FROM dbo.crm_company WHERE company_code='DIO')
-  INSERT dbo.crm_company(company_code, company_name) VALUES('DIO', N'DIO');
+-- F13: the head office is known by the ERP company code 01 (migration 022 renames an older 'DIO' row).
+IF NOT EXISTS (SELECT 1 FROM dbo.crm_company WHERE company_code IN ('01','DIO'))
+  INSERT dbo.crm_company(company_code, company_name) VALUES('01', N'DIO');
 
 MERGE dbo.crm_role AS T
 USING (VALUES

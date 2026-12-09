@@ -29,7 +29,7 @@
     {
       "aliases": [],
       "companyCodes": [
-        "DIO"
+        "01"
       ],
       "enumCodeGroup": "region_sido",
       "key": "sido",
@@ -41,7 +41,7 @@
     {
       "aliases": [],
       "companyCodes": [
-        "DIO"
+        "01"
       ],
       "dependsOn": "sido",
       "enumCodeGroup": "region_sigungu",
@@ -174,7 +174,7 @@
     {
       "aliases": [],
       "companyCodes": [
-        "DIO"
+        "01"
       ],
       "key": "hira_sync_exclude_yn",
       "labelKey": "lead.field.hira_sync_exclude_yn",
@@ -242,7 +242,7 @@
     {
       "aliases": [],
       "companyCodes": [
-        "DIO"
+        "01"
       ],
       "key": "eupmyeondong",
       "labelKey": "lead.field.eupmyeondong",

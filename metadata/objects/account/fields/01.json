@@ -36,7 +36,7 @@
     {
       "aliases": [],
       "companyCodes": [
-        "DIO"
+        "01"
       ],
       "key": "sido",
       "labelKey": "account.field.sido",
@@ -47,7 +47,7 @@
     {
       "aliases": [],
       "companyCodes": [
-        "DIO"
+        "01"
       ],
       "key": "sigungu",
       "labelKey": "account.field.sigungu",
@@ -137,7 +137,7 @@
     {
       "aliases": [],
       "companyCodes": [
-        "DIO"
+        "01"
       ],
       "key": "exclude_from_hira_sync",
       "labelKey": "account.field.exclude_from_hira_sync",
@@ -199,7 +199,7 @@
     {
       "aliases": [],
       "companyCodes": [
-        "DIO"
+        "01"
       ],
       "key": "institution_code",
       "labelKey": "account.field.institution_code",

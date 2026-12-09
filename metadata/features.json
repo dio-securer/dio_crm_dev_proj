@@ -2,7 +2,7 @@
   "items": [
     {
       "companyCodes": [
-        "DIO"
+        "01"
       ],
       "enabled": true,
       "key": "erp_integration"
