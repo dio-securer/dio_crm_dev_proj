@@ -30,3 +30,6 @@ export type { UiRule } from '@dio-crm/engine';
 export { StageBar, stageSteps, keyFieldsOf } from './StageBar';
 export { RecordCards } from './RecordCards';
 export { badgeOf, basicOf, cardOf, ownerOf, phoneOf } from './mobile';
+export { FileList, FilePanel, fileSize, showFiles } from './FileList';
+export type { FileListProps } from './FileList';
+export type { FileItem, FilePage, FileEvent } from './types';

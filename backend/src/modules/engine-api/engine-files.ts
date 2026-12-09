@@ -5,7 +5,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import type { Readable } from 'node:stream';
-import { canObject, cleanFileName, contentTypeOf, extensionOf, headMatches, matchesPredicate, storageKey } from '@dio-crm/engine';
+import { canObject, cleanFileName, FILE_EXTENSIONS, contentTypeOf, extensionOf, headMatches, matchesPredicate, storageKey } from '@dio-crm/engine';
 import type { ObjectAction } from '@dio-crm/engine';
 import { assertStillPublished, StaleVersionError } from '../../database/crm-meta-published';
 import type { MetaTransactional } from '../../database/crm-meta-version-store';
@@ -24,6 +24,8 @@ export interface ReceivedFile { path: string; name: string; size: number; sha256
 export interface FileView { id: string; name: string; size: number; contentType: string; uploadedAt: string; uploadedBy: string; canDelete: boolean }
 export const EVENTS_LIMIT = 100;
 const ID = /^[1-9][0-9]{0,14}$/;
+
+export interface FileListView { enabled: boolean; canUpload: boolean; accept: string[]; maxBytes: number; items: FileView[] }
 
 export class EngineFiles {
   constructor(private readonly records: EngineRecords, private readonly db: MetaTransactional, private readonly storage: FileStorage,
@@ -57,10 +59,11 @@ export class EngineFiles {
     }).catch(error => { throw error instanceof StaleVersionError ? new EngineApiError(503, 'PUBLISHED_METADATA_CHANGED') : error; });
   }
 
-  async list(caller: Caller, objectKey: string, rawId: string): Promise<{ enabled: boolean; canUpload: boolean; items: FileView[] }> {
+  async list(caller: Caller, objectKey: string, rawId: string): Promise<FileListView> {
     const o = await this.open(caller, objectKey, rawId);
     const items = await this.db.transaction(q => this.rows.list(q, o.scope.companyId, o.table, o.id));
-    return { enabled: o.enabled, canUpload: o.enabled && o.edit, items: items.map(f => this.view(o, f)) };
+    return { enabled: o.enabled, canUpload: o.enabled && o.edit, accept: [...FILE_EXTENSIONS], maxBytes: this.limits.maxBytes,
+      items: items.map(f => this.view(o, f)) };
   }
 
   async upload(caller: Caller, objectKey: string, rawId: string, received: ReceivedFile): Promise<FileView> {

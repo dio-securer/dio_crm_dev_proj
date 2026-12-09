@@ -37,7 +37,7 @@ describe('engine files (F14-5)', () => {
     const s = await setup();
     const up = await s.files.upload(u1, 'account', s.acc.id, s.received('../../scan.PDF', PDF));
     expect(up).toMatchObject({ name: 'scan.PDF', size: PDF.length, contentType: 'application/pdf', uploadedBy: 'u1', canDelete: true });
-    expect((await s.files.list(u1, 'account', s.acc.id))).toMatchObject({ enabled: true, canUpload: true, items: [{ id: up.id, name: 'scan.PDF' }] });
+    expect((await s.files.list(u1, 'account', s.acc.id))).toMatchObject({ enabled: true, canUpload: true, accept: expect.arrayContaining(['pdf']), items: [{ id: up.id, name: 'scan.PDF' }] });
     const got = await s.files.download(u1, 'account', s.acc.id, up.id);
     expect(await s.read(got.stream)).toEqual(PDF);
     expect(got.file.name).toBe('scan.PDF');
@@ -93,7 +93,7 @@ describe('engine files (F14-5)', () => {
     await fails(s.files.upload(u1, 'contact', con.id, s.received('b.pdf', PDF)), 409, 'FILES_OFF');
     await fails(s.files.remove(u1, 'contact', con.id, up.id), 409, 'FILES_OFF');
     const lead = await s.api.create(u1, 'lead', { hospital_name: 'H', status: 'NEW' });
-    expect(await s.files.list(u1, 'lead', lead.id)).toEqual({ enabled: false, canUpload: false, items: [] });
+    expect(await s.files.list(u1, 'lead', lead.id)).toMatchObject({ enabled: false, canUpload: false, items: [] });
   });
 
   it('a reader without edit may download but not upload or delete; the uploader may delete, others need the delete grant', async () => {

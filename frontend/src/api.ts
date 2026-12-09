@@ -107,6 +107,12 @@ export async function apiDownload(path: string) {
   return parseBlob(await request(path, { headers: headers() }));
 }
 
+/** F14: sends one file as the raw body; the name travels URI-encoded in x-file-name. */
+export async function apiUpload<T>(path: string, file: File): Promise<T> {
+  return parse<T>(await request(path, { method: 'POST', body: file,
+    headers: { ...headers(), 'Content-Type': 'application/octet-stream', 'x-file-name': encodeURIComponent(file.name) } }));
+}
+
 export async function apiPostDownload(path: string, body: unknown) {
   return parseBlob(await request(path, { method: 'POST', headers: headers(true), body: JSON.stringify(body) }));
 }
