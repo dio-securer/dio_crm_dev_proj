@@ -12,14 +12,16 @@
 // Optional: $env:CRM_ENGINE_CHECK_COMPANY_ID = "-4242" (default). It must be negative: no real company has a negative id,
 // and zero or a positive id is refused. The next id down is used as "another company".
 // If nothing is published yet, the repository metadata is staged and published first.
-// The date check writes to its own table dbo.crm_obj_zz_engine_check (made if missing, never dropped; its rows are
+// The date check writes to its own table crm_obj_zz_engine_check (made if missing, never dropped; its rows are
 // deleted again): the repository's lead has no writable date field, and the check must not change what is published.
 // Result: .guard/real-db/engine-api-<time>.json (kind REAL, verdict PASS or FAIL). Exit code 0 only on PASS.
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { errorLine, readMetadata, transactional, writeResult } from './db.mjs';
-import { MSNODESQLV8_HELP, checkCompanyId, secretsOf, settingsFrom } from './settings.mjs';
+import { errorLine, openPool, readMetadata, transactional, writeResult } from './db.mjs';
+import { checkCompanyId, secretsOf, settingsFrom } from './settings.mjs';
+
+const PG_SQL = () => backendRequire(path.join(repo, 'backend/dist/src/database/pg-sql.js'));
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const backendRequire = createRequire(path.join(repo, 'backend/package.json'));
@@ -50,20 +52,15 @@ async function main() {
       secrets.push(...secretsOf(conn.config));
       return { ...conn.summary, company };
     });
-    const sql = await step('load driver', async () => {
-      try { return backendRequire(conn.driverModule); } catch (e) {
-        if (conn.driverModule !== 'mssql') console.error(MSNODESQLV8_HELP);
-        throw new Error(`cannot load ${conn.driverModule}: ${e.message.split('\n')[0]}`);
-      }
-    });
+    await step('load driver', async () => { backendRequire(conn.driverModule); });
     delete steps[steps.length - 1].detail;
     const meta = dist('database/crm-meta-version-store.js');
     const { SqlObjectRecords } = dist('database/crm-obj-store.js');
     const { EngineRecords } = dist('modules/engine-api/engine-records.js');
     const { PublishedModels, sqlPublishedPorts } = dist('modules/engine-api/published-model.js');
     const engine = backendRequire('@dio-crm/engine');
-    await step('connect', async () => { pool = await new sql.ConnectionPool(conn.config).connect(); });
-    db = transactional(sql, pool, dist('database/sql-params.js').bindParams);
+    await step('connect', async () => { pool = await openPool(backendRequire, PG_SQL(), conn.config); });
+    db = transactional(pool, PG_SQL());
     await step('apply crm_meta schema', () => meta.applyCrmMetaSchema(db));
     await step('published metadata version', async () => {
       const versions = new engine.MetadataVersions(new meta.SqlMetaVersionStore(db));
@@ -99,11 +96,11 @@ async function main() {
     await step('A cannot hand it to B', () => expectCode(() => api.update(a, 'lead', row.id, { owner_name: b.actor.userId }), 403, 'ACCESS_DENIED'));
     await step('system field write refused', () => expectCode(() => api.create(a, 'lead', { hospital_name: 'x', status: 'NEW', updated_at: started }), 400, 'INVALID_RECORD'));
     await step('injection text stored as data', async () => {
-      const evil = "'); DROP TABLE dbo.crm_obj_lead; --";
+      const evil = "'); DROP TABLE crm_obj_lead; --";
       const r = await api.create(a, 'lead', { hospital_name: evil, status: 'NEW' });
       created.push(r.id);
       must((await api.get(a, 'lead', r.id)).values.hospital_name === evil, 'stored text differs');
-      const t = await db.transaction(q => q("SELECT OBJECT_ID(N'dbo.crm_obj_lead', N'U') AS id"));
+      const t = await db.transaction(q => q("SELECT to_regclass('crm_obj_lead')::text AS id"));
       must(t.recordset[0].id !== null, 'crm_obj_lead is gone');
     });
     await step('dates: year 1000 with .001 ms, date 0001-01-01, typed nulls (own table crm_obj_zz_engine_check)', async () => {
@@ -127,7 +124,7 @@ async function main() {
     if (db && createdDates.length) {
       await step('delete only the date rows this run created', async () => {
         const ids = createdDates.map(Number);
-        const r = await db.transaction(q => q(`DELETE FROM dbo.crm_obj_zz_engine_check WHERE company_id = @company AND id IN (${ids.map((_, i) => `@id${i}`).join(', ')})`,
+        const r = await db.transaction(q => q(`DELETE FROM crm_obj_zz_engine_check WHERE company_id = @company AND id IN (${ids.map((_, i) => `@id${i}`).join(', ')})`,
           { company, ...Object.fromEntries(ids.map((id, i) => [`id${i}`, id])) }));
         return { deleted: r.rowsAffected?.[0] ?? null, ids };
       }).catch(() => undefined);
@@ -135,7 +132,7 @@ async function main() {
     if (db && created.length) {
       await step('delete only the rows this run created', async () => {
         const ids = created.map(Number);
-        const r = await db.transaction(q => q(`DELETE FROM dbo.crm_obj_lead WHERE company_id = @company AND id IN (${ids.map((_, i) => `@id${i}`).join(', ')})`,
+        const r = await db.transaction(q => q(`DELETE FROM crm_obj_lead WHERE company_id = @company AND id IN (${ids.map((_, i) => `@id${i}`).join(', ')})`,
           { company, ...Object.fromEntries(ids.map((id, i) => [`id${i}`, id])) }));
         return { deleted: r.rowsAffected?.[0] ?? null, ids };
       }).catch(() => undefined);

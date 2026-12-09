@@ -11,7 +11,8 @@ const src = resolve(__dirname, '..');
 const root = resolve(__dirname, '../../../database/postgres');
 const scripts = (dir: string) => readdirSync(join(root, dir)).filter(f => f.endsWith('.sql')).sort().map(f => readFileSync(join(root, dir, f), 'utf8'));
 /** Folders whose statements are written for PostgreSQL already. `quoted` folders keep statements in '...' and "..." too. */
-const CONVERTED: { dir: string; quoted: boolean }[] = [{ dir: 'modules', quoted: false }, { dir: 'customization', quoted: true }, { dir: 'integration', quoted: true }];
+const CONVERTED: { dir: string; quoted: boolean }[] = [{ dir: 'modules', quoted: false }, { dir: 'customization', quoted: true }, { dir: 'integration', quoted: true },
+  { dir: 'globalization', quoted: false }, { dir: 'ops', quoted: false }, { dir: 'security', quoted: false }];
 const SKIP = /\.spec\.ts$|^mock\./;
 const STATEMENT = /^\s*(SELECT|INSERT|UPDATE|DELETE|MERGE|WITH)\b/;
 /**

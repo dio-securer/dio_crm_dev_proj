@@ -46,8 +46,8 @@ async function main() {
     const rep = who(people.rep, 'SALES_REP');
     const refused = async (work, code) => { try { await work(); } catch (e) { if (e.code === code) return e; throw e; } throw new Error(`expected ${code}, but it was accepted`); };
     const stage = async changes => (await fields.stage('lead', { changes, baseVersionId: (await versions.published()).id, note: 'F8 check' }, ADMIN)).id;
-    const columns = () => ctx.db.transaction(async q => (await q(`SELECT c.COLUMN_NAME AS name FROM INFORMATION_SCHEMA.COLUMNS c
-      WHERE c.TABLE_SCHEMA = N'dbo' AND c.TABLE_NAME LIKE N'crm_obj_lead%' AND c.COLUMN_NAME LIKE N'f[_]${KEY}%'`)).recordset.map(r => r.name).sort());
+    const columns = () => ctx.db.transaction(async q => (await q(`SELECT c.column_name AS name FROM information_schema.columns c
+      WHERE c.table_schema = current_schema() AND c.table_name LIKE 'crm_obj_lead%' AND c.column_name LIKE 'f\\_${KEY}%'`)).recordset.map(r => r.name).sort());
 
     // F10 retired inflow_source (lead_source took its place, 8 choices): the stored value stays, a new one is refused.
     const base = await step('the repository enum field lead_source takes a value through the engine API; inflow_source is retired', async () => {

@@ -19,8 +19,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { errorLine, transactional, writeResult } from './db.mjs';
-import { MSNODESQLV8_HELP, secretsOf, settingsFrom } from './settings.mjs';
+import { errorLine, openPool, transactional, writeResult } from './db.mjs';
+import { secretsOf, settingsFrom } from './settings.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const TYPES = ['DOMESTIC', 'REGION', 'DIVISION', 'BRANCH'];
@@ -50,18 +50,8 @@ export function readChart(key = 'virtual_domestic_sales') {
   return JSON.parse(fs.readFileSync(path.join(repo, 'metadata/security/org', `${key}.json`), 'utf8'));
 }
 
-const COMPANY_SQL = `IF NOT EXISTS (SELECT 1 FROM dbo.crm_company WHERE company_id = @company)
-BEGIN
-  SET IDENTITY_INSERT dbo.crm_company ON;
-  BEGIN TRY
-    INSERT INTO dbo.crm_company (company_id, company_code, company_name) VALUES (@company, @code, @name);
-  END TRY
-  BEGIN CATCH
-    SET IDENTITY_INSERT dbo.crm_company OFF;
-    THROW;
-  END CATCH
-  SET IDENTITY_INSERT dbo.crm_company OFF;
-END`;
+const COMPANY_SQL = `INSERT INTO crm_company (company_id, company_code, company_name)
+SELECT @company::bigint, @code::varchar, @name::varchar WHERE NOT EXISTS (SELECT 1 FROM crm_company WHERE company_id = @company::bigint)`;
 
 async function main() {
   const started = new Date().toISOString();
@@ -75,12 +65,8 @@ async function main() {
     let conn;
     cfg = await step('settings', async () => { conn = settingsFrom(process.env); secrets.push(...secretsOf(conn.config)); return conn.summary; });
     const backendRequire = createRequire(path.join(repo, 'backend/package.json'));
-    const sql = await step('load driver', async () => {
-      try { return backendRequire(conn.driverModule); } catch (e) {
-        if (conn.driverModule !== 'mssql') console.error(MSNODESQLV8_HELP);
-        throw new Error(`cannot load ${conn.driverModule}: ${e.message.split('\n')[0]}`);
-      }
-    });
+    await step('load driver', async () => { backendRequire(conn.driverModule); });
+    const PG_SQL = () => backendRequire(path.join(repo, 'backend/dist/src/database/pg-sql.js'));
     delete steps[steps.length - 1].detail;
     const erp = backendRequire(path.join(repo, 'backend/dist/src/database/erp-org-import.js'));
     const feed = await step('feed from metadata chart', async () => {
@@ -89,8 +75,8 @@ async function main() {
       if (issues.length) throw Object.assign(new Error('feed has problems'), { issues });
       return f;
     });
-    await step('connect', async () => { pool = await new sql.ConnectionPool(conn.config).connect(); });
-    const db = transactional(sql, pool, backendRequire(path.join(repo, 'backend/dist/src/database/sql-params.js')).bindParams);
+    await step('connect', async () => { pool = await openPool(backendRequire, PG_SQL(), conn.config); });
+    const db = transactional(pool, PG_SQL());
     await step('synthetic company', () => db.transaction(q => q(COMPANY_SQL, { company: feed.companyId, code: `VIRTUAL${feed.companyId}`, name: `VIRTUAL ${feed.companyId}` })).then(() => ({ companyId: feed.companyId })));
     const first = await step('import feed', () => erp.importErpOrgFeed(db, feed));
     await step('import again changes nothing', async () => {

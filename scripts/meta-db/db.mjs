@@ -1,4 +1,4 @@
-// Shared helpers of the real-database scripts: the repository metadata as files, and a transaction helper over mssql.
+// Shared helpers of the real-database scripts: the repository metadata as files, and a transaction helper over pg.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,40 +16,51 @@ export function readMetadata(repo) {
 }
 
 /**
- * A MetaTransactional over an mssql pool: one SQL transaction per call, rolled back on any error; `query` runs one
- * statement on its own, like the backend's database service.
- * `bind` is the backend's bindParams (backend/dist/src/database/sql-params.js): the same typed binding the API uses,
- * so dates travel as ISO text the server converts, not as the driver's legacy DATETIME guess (see sql-params.ts).
+ * The pool the scripts share: the backend's own pg driver with the backend's value parsers (pg-sql.ts), so a number or a
+ * date reads here as it does in the API. `close()` ends it, the name the scripts already call.
  */
-export function transactional(sql, pool, bind) {
-  if (typeof bind !== 'function') throw new Error('transactional needs the backend bindParams');
+export async function openPool(backendRequire, pgSql, config) {
+  const pg = backendRequire('pg');
+  for (const [oid, parse] of Object.entries(pgSql.pgParsers)) pg.types.setTypeParser(Number(oid), parse);
+  const pool = new pg.Pool(config);
+  pool.on('error', () => undefined); // a dropped idle connection is reported by the next statement, not by a crash
+  await pool.query('SELECT 1');
+  pool.close = () => pool.end();
+  return pool;
+}
+
+/**
+ * A MetaTransactional over a pg pool: one SQL transaction per call, rolled back on any error; `query` runs one
+ * statement on its own, like the backend's database service. `pgSql` is the backend's pg-sql (backend/dist/src/database/
+ * pg-sql.js): the same @name binding and the same result shape ({ recordset, rowsAffected }) the API uses.
+ */
+export function transactional(pool, pgSql) {
+  if (typeof pgSql?.toPositional !== 'function') throw new Error('transactional needs the backend pg-sql');
+  const run = async (runner, text, params = {}) => {
+    const statement = pgSql.toPositional(text, params);
+    return pgSql.toResult(await runner.query(statement.text, statement.values));
+  };
   return {
     /** One statement outside a transaction (the backend's CrmPeople reads users this way, F10-3). */
-    async query(text, params = {}) {
-      const req = new sql.Request(pool);
-      bind(req, params, sql);
-      return req.query(text);
-    },
+    query: (text, params = {}) => run(pool, text, params),
     async transaction(work) {
-      const tx = new sql.Transaction(pool);
-      await tx.begin();
-      const query = async (text, params = {}) => {
-        const req = new sql.Request(tx);
-        bind(req, params, sql);
-        return req.query(text);
-      };
-      try { const out = await work(query); await tx.commit(); return out; } catch (e) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const out = await work((text, params = {}) => run(client, text, params));
+        await client.query('COMMIT');
+        return out;
+      } catch (e) {
         // A failed rollback (e.g. the connection dropped) must not hide the error that caused it.
-        try { await tx.rollback(); } catch { /* keep the original error */ }
+        try { await client.query('ROLLBACK'); } catch { /* keep the original error */ }
         throw e;
-      }
+      } finally { client.release(); }
     },
   };
 }
 
 /**
- * A failed step as one line: the code, the message, and the driver's own message under it (mssql wraps the cause in
- * originalError). `secrets` (the password, a connection string) are blanked if a message repeats them.
+ * A failed step as one line: the code, the message, and the driver's own message under it. `secrets` (the password, a connection string) are blanked if a message repeats them.
  */
 export function errorLine(e, extra = '', secrets = []) {
   const first = v => (typeof v === 'string' ? v.split('\n')[0].slice(0, 300) : '');
