@@ -1,6 +1,7 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import crypto from 'node:crypto';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { DatabaseService, DbQuery } from '../../database/database.service';
+import { EngineApiService } from '../engine-api/engine-api.service';
+import { queueDirectWorkErp } from '../engine-api/direct-work-erp';
 import {
   canCheckIn, canEditActivity, canResubmitDirectWork, haversineMeters,
   nextDirectWorkStatus, nextReportStatus, validatePlanInput,
@@ -21,7 +22,7 @@ export type GpsInput = { latitude: number; longitude: number; accuracyM?: number
 
 @Injectable()
 export class ActivityService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(private readonly db: DatabaseService, @Optional() private readonly engine?: EngineApiService) {}
 
   async createPlan(companyId: number, userId: number, input: PlanInput) {
     return this.db.transaction(query => this.createPlanTx(query, companyId, userId, input));
@@ -377,17 +378,7 @@ export class ActivityService {
     await query(`INSERT INTO crm_notification(user_id,notification_type,title,body) VALUES(@userId,@type,@title,@body)`, { userId, type, title, body });
   }
 
-  private async queueDirectWorkErpIfReady(query: DbQuery, companyId: number, directWorkId: number) {
-    const r = await query<any>(`SELECT d.*,a.status activity_status,CONVERT(varchar(36),a.public_id) activity_public_id
-      FROM crm_direct_work d JOIN crm_activity a ON a.activity_id=d.activity_id WHERE d.direct_work_id=@directWorkId`, { directWorkId });
-    const dw = r.recordset[0];
-    if (!dw || dw.status !== 'DIVISION_APPROVED' || dw.activity_status !== 'COMPLETED' || dw.erp_sync_status !== 'NOT_REQUESTED') return;
-    const requestId = crypto.randomUUID();
-    const payload = { directWorkPublicId: String(dw.public_id), activityPublicId: dw.activity_public_id, workType: dw.work_type, reason: dw.reason };
-    await query(`UPDATE crm_direct_work SET erp_sync_status='REQUESTING',erp_request_id=@requestId,updated_at=SYSUTCDATETIME() WHERE direct_work_id=@directWorkId`,
-      { requestId, directWorkId });
-    await query(`INSERT INTO crm_interface_log(company_id,request_id,interface_code,direction,entity_type,entity_id,request_json,status,retry_count,requested_at)
-      VALUES(@companyId,@requestId,'IF-ERP-012','OUT','DIRECT_WORK',CONVERT(varchar(100),@directWorkId),@payload,'REQUESTING',0,SYSUTCDATETIME())`,
-      { companyId, requestId, directWorkId, payload: JSON.stringify(payload) });
+  private queueDirectWorkErpIfReady(query: DbQuery, companyId: number, directWorkId: number) {
+    return queueDirectWorkErp(this.engine?.records, query, companyId, directWorkId);
   }
 }

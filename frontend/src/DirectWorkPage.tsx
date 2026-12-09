@@ -39,7 +39,7 @@ function ExistingDirectWorkPage() {
       <p style={{ color: '#667085' }}>{t('directWork.subtitle')}</p>
       {(items.data ?? []).map(d => <div key={d.public_id} style={{ padding: '12px 0', borderBottom: '1px solid #eef1f5' }}>
         <b>{d.related_name_snapshot}</b> · {d.work_type} · <b>{t(`status.${d.status}`,{defaultValue:d.status})}</b><br/>
-        <small>{d.reason} · {t('directWork.activity')} {t(`status.${d.activity_status}`,{defaultValue:d.activity_status})} · {t('directWork.erp')} {d.erp_sync_status}</small>
+        <small>{d.reason} · {t('directWork.activity')} {t(`status.${d.activity_status}`,{defaultValue:d.activity_status})} · {t('directWork.erp')} {t(`directWork.erpStatus.${d.erp_sync_status}`,{defaultValue:d.erp_sync_status})}</small>
         <div style={{ marginTop: 8, display: 'flex', gap: 6 }}>
           {['DRAFT','BRANCH_REJECTED','DIVISION_REJECTED'].includes(d.status) && <button onClick={() => request(d.public_id)}>{t('directWork.request')}</button>}
           {d.status === 'REQUESTED' && <><button onClick={() => decide(d.public_id,'branch','APPROVE')}>{t('directWork.branchApprove')}</button><button onClick={() => decide(d.public_id,'branch','REJECT')}>{t('directWork.branchReject')}</button></>}

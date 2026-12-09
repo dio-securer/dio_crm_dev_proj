@@ -1,6 +1,13 @@
 {
   "items": [
     {
+      "companyCodes": [
+        "DIO"
+      ],
+      "enabled": true,
+      "key": "erp_integration"
+    },
+    {
       "enabled": true,
       "key": "lead_conversion"
     },
