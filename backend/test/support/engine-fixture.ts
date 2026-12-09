@@ -77,8 +77,10 @@ export const plainLead = (files: File[]): File[] => {
   });
 };
 export const ACCESS = 'metadata/objects/lead/access.json';
+/** F13: company 1 is the head office of the repository settings (code DIO); others get a code of their own. */
+export const companyCodeOf = (companyId: number): string => (companyId === 1 ? 'DIO' : `TEST${companyId}`);
 export const caller = (userId: string, companyId = 1, more: Partial<Caller['actor']> = {}): Caller =>
-  ({ companyId, actor: { userId, permissions: [], roles: ['BRANCH_MANAGER'], memberIds: [], unitIds: [], ...more } });
+  ({ companyId, companyCode: companyCodeOf(companyId), actor: { userId, permissions: [], roles: ['BRANCH_MANAGER'], memberIds: [], unitIds: [], ...more } });
 export const NOW = new Date('2026-11-28T01:02:03.000Z');
 
 export async function engineFixture(files: File[] | null = readMetadata(), charts?: OrgChartSource, people?: PeopleSource) {

@@ -101,6 +101,9 @@
     },
     {
       "aliases": [],
+      "companyCodes": [
+        "DIO"
+      ],
       "enumCodeGroup": "account_hira_account_type",
       "key": "hira_account_type",
       "labelKey": "account.field.hira_account_type",
@@ -110,6 +113,9 @@
     },
     {
       "aliases": [],
+      "companyCodes": [
+        "DIO"
+      ],
       "key": "dental_clinic_type_code",
       "labelKey": "account.field.dental_clinic_type_code",
       "maxLength": 100,
@@ -119,6 +125,9 @@
     },
     {
       "aliases": [],
+      "companyCodes": [
+        "DIO"
+      ],
       "key": "sido_code",
       "labelKey": "account.field.sido_code",
       "maxLength": 100,
@@ -128,6 +137,9 @@
     },
     {
       "aliases": [],
+      "companyCodes": [
+        "DIO"
+      ],
       "key": "sigungu_code",
       "labelKey": "account.field.sigungu_code",
       "maxLength": 100,
@@ -137,6 +149,9 @@
     },
     {
       "aliases": [],
+      "companyCodes": [
+        "DIO"
+      ],
       "key": "eup_myeon_dong",
       "labelKey": "account.field.eup_myeon_dong",
       "maxLength": 100,
@@ -146,6 +161,9 @@
     },
     {
       "aliases": [],
+      "companyCodes": [
+        "DIO"
+      ],
       "key": "beopjeongdong_code",
       "labelKey": "account.field.beopjeongdong_code",
       "maxLength": 100,
@@ -155,6 +173,9 @@
     },
     {
       "aliases": [],
+      "companyCodes": [
+        "DIO"
+      ],
       "key": "encrypted_institution_code",
       "labelKey": "account.field.encrypted_institution_code",
       "maxLength": 255,
