@@ -10,7 +10,7 @@ import { createRecord, updateRecord } from './engine-writes';
 import { deleteRecord } from './engine-delete';
 import { referenceLabels, type RecordLabels } from './engine-lookup';
 import { listQuery } from './engine-list-query';
-import { accessPredicate, buildUiModel, canAction, canObject, fieldAccessOf, isUiLocale, matchesPredicate, objectOffForCompany, readableValues, uiForActor, secureActor } from '@dio-crm/engine';
+import { accessPredicate, buildUiModel, canAction, canObject, fieldAccessOf, isUiLocale, matchesPredicate, objectOffForCompany, readableValues, uiForActor, uiForCompany, secureActor } from '@dio-crm/engine';
 import type { Actor, FieldAccessOf, ObjectAction, RecordError, RecordValue, RuntimeModel, AccessPredicate, UiModel } from '@dio-crm/engine';
 import { PublishedCheck } from '../../database/crm-meta-published';
 import { FilterError } from '../../database/crm-obj-filter';
@@ -167,7 +167,7 @@ export class EngineRecords {
     if (!built) throw new EngineApiError(404, 'OBJECT_NOT_FOUND');
     needCompany(current.model, built.object.key, caller.companyCode);
     const key = built.object.key, grants = caller.actor.grants;
-    const ui = uiForActor(built, caller.actor, current.model);
+    const ui = uiForCompany(uiForActor(built, caller.actor, current.model), current.model, caller.companyCode);
     const open = accessPredicate(current.model.rowAccess(objectKey), caller.actor).kind !== 'none';
     const may = (a: ObjectAction) => open && (!grants || canObject(grants, key, a));
     const changeOwner = `${key}.owner.change`, ownerChange = may('edit') && (grants ? canAction(grants, changeOwner) : caller.actor.permissions.includes(changeOwner));

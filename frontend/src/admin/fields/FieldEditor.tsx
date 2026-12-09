@@ -7,6 +7,7 @@ import { StagePanel } from '../screen/StagePanel';
 import type { StageActions } from '../screen/StagePanel';
 import { FieldPane } from './FieldPane';
 import { NewFieldForm } from './NewFieldForm';
+import { CompanyUsage } from './CompanyUsage';
 import { changesOf, draftsOf, newField, problemsOf } from './field-model';
 import type { FieldChange, FieldDraft, FieldEditorModel, NewFieldDraft } from './field-model';
 import '../screen/screen-editor.css';
@@ -25,6 +26,7 @@ export function FieldEditor({ model, actions, reload }: FieldEditorProps) {
   const [drafts, setDrafts] = useState<Record<string, FieldDraft>>(start);
   const [added, setAdded] = useState<NewFieldDraft[]>([]);
   const [selected, setSelected] = useState<Selected>();
+  const [usage, setUsage] = useState(false);
   const changes = changesOf(model, drafts, added);
   const problems = problemsOf(model, drafts, added);
   const changed = changes.length > 0;
@@ -68,8 +70,10 @@ export function FieldEditor({ model, actions, reload }: FieldEditorProps) {
           </table>
           <nav className="screen-editor-buttons" aria-label={t('fieldEditor.newFields')}>
             {added.map((n, i) => <button key={i} type="button" aria-pressed={selected?.kind === 'new' && selected.index === i} onClick={() => setSelected({ kind: 'new', index: i })}>{n.key || t('fieldEditor.newField')}</button>)}
-            <button type="button" data-field-add onClick={() => { setAdded(a => [...a, newField()]); setSelected({ kind: 'new', index: added.length }); }}>{t('fieldEditor.add')}</button>
+            <button type="button" data-field-usage-toggle aria-pressed={usage} onClick={() => setUsage(u => !u)}>{t('fieldEditor.usage')}</button>
+            <button type="button" data-field-add onClick={() => { setAdded(a => [...a, newField(model.companyCode)]); setSelected({ kind: 'new', index: added.length }); }}>{t('fieldEditor.add')}</button>
           </nav>
+          {usage && <CompanyUsage model={model} drafts={drafts} />}
           {field && drafts[field.key] && <FieldPane field={field} draft={drafts[field.key]} onChange={d => setDrafts(ds => ({ ...ds, [field.key]: d }))}
             onReset={() => setDrafts(ds => ({ ...ds, [field.key]: start[field.key] }))} />}
           {selected?.kind === 'new' && added[selected.index] && <NewFieldForm draft={added[selected.index]} screens={model.screens}

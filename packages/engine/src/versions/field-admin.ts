@@ -4,7 +4,7 @@
 // checks, and the comparison with the published version (ADR 0004, D01-D03 and the other errors): a refused change never
 // becomes a version. The version names its base (STALE_BASE), as the other editors do.
 import { REQUIRED_LOCALES, diffBundles } from '@dio-crm/contracts/metadata';
-import type { MetadataFile } from '@dio-crm/contracts/metadata';
+import type { MetadataBundle, MetadataFile } from '@dio-crm/contracts/metadata';
 import { loadRuntimeModel } from '../model';
 import type { MetadataVersions } from './service';
 import type { VersionActor } from './admin';
@@ -24,6 +24,8 @@ export interface FieldEditorField {
   uses: string[];
   /** The choices are the workflow's states: changed in the workflow editor only. */
   workflowState?: boolean;
+  /** F13-3: the companies that use the field; absent: every company. */
+  companyCodes?: string[];
 }
 export interface FieldEditorModel {
   object: string; label: string; locales: readonly string[];
@@ -31,6 +33,8 @@ export interface FieldEditorModel {
   /** Where a new field can be put: each screen with its sections. */
   screens: { key: string; sections: { id: string; label: string }[] }[];
   publishedVersionId: number; canPublish: boolean;
+  /** F13-3: the editor's company (new fields are used by it only) and every company code the settings name, for the usage table. */
+  companyCode?: string; companyCodes: string[];
 }
 
 /** FIELD_EDIT_NOT_ALLOWED with every refusal. */
@@ -46,6 +50,14 @@ const MAX_MISFITS = 20;
 const KEY = /^[a-z][a-z0-9_]{0,99}$/;
 const today = () => new Date().toISOString().slice(0, 10);
 /** Paths the field editor may change: the object's files, code groups, term files. */
+/** F13-3: every company code named by a field, a feature or a menu entry, with the editor's own; sorted. */
+function namedCompanies(bundle: MetadataBundle, own: string | undefined): string[] {
+  const out = new Set<string>(own ? [own] : []);
+  for (const o of bundle.objects) for (const f of o.object.fields) f.companyCodes?.forEach(c => out.add(c));
+  for (const f of bundle.features?.items ?? []) f.companyCodes?.forEach(c => out.add(c));
+  for (const n of bundle.menu?.nodes ?? []) n.companyCodes?.forEach(c => out.add(c));
+  return [...out].sort();
+}
 const editable = (objectKey: string, path: string) => path.startsWith(`${objectDir(objectKey)}/`) || path.startsWith('metadata/codes/') || path.startsWith('metadata/terms/');
 
 export class FieldAdmin {
@@ -76,9 +88,11 @@ export class FieldAdmin {
         ...(f.type === 'enum' && f.enumCodeGroup ? { options: model.codeValues(f.enumCodeGroup).map(c => ({ code: c.code, labels: both(c.labelKey), active: c.active })) } : {}),
         uses: uses.get(f.key) ?? [],
         ...(ob.workflow && f.key === 'status' ? { workflowState: true } : {}),
+        ...(f.companyCodes?.length ? { companyCodes: [...f.companyCodes] } : {}),
       })),
       screens: ob.screens.map(s => ({ key: s.screen.screenKey, sections: s.screen.sections.map(x => ({ id: x.id, label: x.titleKey ? text(x.titleKey) : x.id })) })),
       publishedVersionId: base.id, canPublish: canPublish(actor),
+      ...(actor.companyCode ? { companyCode: actor.companyCode } : {}), companyCodes: namedCompanies(model.bundle, actor.companyCode),
     };
   }
 
@@ -88,7 +102,7 @@ export class FieldAdmin {
     const base = await publishedBase(this.versions, input.baseVersionId);
     const model = loadRuntimeModel(base.files).model;
     if (!model || !KEY.test(objectKey) || !model.object(objectKey)) throw new VersionError('NOT_FOUND');
-    const applied = applyFieldChanges(base.files, model.bundle, objectKey, input.changes, today());
+    const applied = applyFieldChanges(base.files, model.bundle, objectKey, input.changes, today(), actor.companyCode);
     if (applied.refusals.length) throw new FieldEditError(applied.refusals);
     const loaded = loadRuntimeModel(applied.files);
     if (!loaded.model) throw new VersionError('INVALID_METADATA', loaded.issues.filter(i => i.severity === 'error'));

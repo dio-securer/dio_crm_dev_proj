@@ -6,7 +6,7 @@ import { REQUIRED_LOCALES, canonicalJson, fieldEntryFiles, fitsLimits, isScreenF
 import type { FieldDef, MetadataBundle, MetadataFile } from '@dio-crm/contracts/metadata';
 import { STATE_FIELD } from '../records/workflow';
 import { fieldUses } from './field-uses';
-import { FIELD_OPS, MAX_CHANGES, TEXT_MAX, checkOf, isPlain, labelsOf, lengthOf, newFieldOf, optionsOf } from './field-edit-input';
+import { FIELD_OPS, MAX_CHANGES, TEXT_MAX, checkOf, companiesOf, isPlain, labelsOf, lengthOf, newFieldOf, optionsOf } from './field-edit-input';
 import type { FieldRefusal, FieldRefusalReason, Labels, OptionInput } from './field-edit-input';
 
 /** `typeChanges` (F10-3): the fields that became enums, with their code group, for the check of the stored values. */
@@ -37,7 +37,8 @@ class FileSet {
   }
 }
 
-export function applyFieldChanges(files: readonly MetadataFile[], bundle: MetadataBundle, objectKey: string, changes: unknown, today: string): FieldEditResult {
+/** `creator` (F13-3): the company code of the editor; a new field without companyCodes is used by that company only. */
+export function applyFieldChanges(files: readonly MetadataFile[], bundle: MetadataBundle, objectKey: string, changes: unknown, today: string, creator?: string): FieldEditResult {
   const refusals: FieldRefusal[] = [], notes: FieldRefusal[] = [];
   const refuse = (path: string, reason: FieldRefusalReason, detail?: string) => refusals.push({ path, reason, ...(detail ? { detail } : {}) });
   const ob = bundle.objects.find(o => o.object.key === objectKey);
@@ -109,6 +110,8 @@ export function applyFieldChanges(files: readonly MetadataFile[], bundle: Metada
         ...(field.maxLength !== undefined ? { maxLength: field.maxLength } : {}), ...(field.precision !== undefined ? { precision: field.precision } : {}),
         ...(field.scale !== undefined ? { scale: field.scale } : {}), ...(field.type === 'enum' ? { enumCodeGroup: group } : {}),
         ...(field.format ? { format: field.format } : {}), ...(field.min !== undefined ? { min: field.min } : {}), ...(field.max !== undefined ? { max: field.max } : {}) });
+      const companies = field.companyCodes ?? (creator ? [creator] : []);
+      if (companies.length) file.fields[file.fields.length - 1].companyCodes = companies;
       set.set(target, file);
       set.term(labelKey, labels);
       if (options) writeOptions(group, field.key, options);
@@ -177,6 +180,12 @@ export function applyFieldChanges(files: readonly MetadataFile[], bundle: Metada
       def.type = 'enum'; def.enumCodeGroup = group;
       delete def.maxLength; delete def.format;
       typeChanges.push({ key, group });
+      return;
+    }
+    if (c.op === 'companies') {
+      const companies = companiesOf(c.companyCodes);
+      if (!companies) return refuse(`${path}/companyCodes`, 'COMPANIES', key);
+      if (companies.length) def.companyCodes = companies; else delete def.companyCodes;
       return;
     }
     if (c.op === 'check') {

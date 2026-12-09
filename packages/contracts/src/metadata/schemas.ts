@@ -7,7 +7,7 @@ import { configDocumentBaseSchema, overrideOpSchema } from '../admin/versions';
 import { orgChartSchema, permissionSetSchema, profileSchema } from './security-schemas';
 import { objectApprovalSchema } from './approval-schemas';
 import { engineMenuSchema } from './menu-schemas';
-import { engineFeaturesSchema } from './company-scope';
+import { companyCodesSchema, engineFeaturesSchema } from './company-scope';
 export * from './approval-schemas';
 export * from './menu-schemas';
 export * from './company-scope';
@@ -75,6 +75,8 @@ export const fieldDefSchema = z.object({
   formula: formulaSchema.optional(),
   deprecated: deprecationSchema.optional(),
   aliases: z.array(lowerSnake).default([]),
+  /** F13-3: the companies (by code) that use the field; absent or empty: every company. Unused fields leave that company's screens. */
+  companyCodes: companyCodesSchema.optional(),
 }).strict();
 export type FieldDef = z.infer<typeof fieldDefSchema>;
 

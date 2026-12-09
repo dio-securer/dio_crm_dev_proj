@@ -25,6 +25,9 @@ export function FieldPane({ field, draft, onChange, onReset }: FieldPaneProps) {
         {field.required && <label><input type="checkbox" checked={draft.required} disabled={!field.required} data-field-required
           onChange={e => set({ required: e.target.checked })} /> {t('fieldEditor.required')}</label>}
         {!field.required && <p className="screen-editor-hint">{t('fieldEditor.optionalHint')}</p>}
+        <label>{t('fieldEditor.companies')} <input value={draft.companies} maxLength={300} data-field-companies placeholder={t('fieldEditor.companiesAll')}
+          onChange={e => set({ companies: e.target.value })} /></label>
+        <p className="screen-editor-hint">{t('fieldEditor.companiesHint')}</p>
         {field.type === 'text' && <label>{t('fieldEditor.maxLength')} <input inputMode="numeric" value={draft.maxLength} placeholder="4000" data-field-length
           onChange={e => set({ maxLength: e.target.value })} /> <span className="screen-editor-hint">{t('fieldEditor.lengthHint')}</span></label>}
         {field.type === 'text' && <label>{t('fieldEditor.format')} <select value={draft.format} data-field-format onChange={e => set({ format: e.target.value })}>

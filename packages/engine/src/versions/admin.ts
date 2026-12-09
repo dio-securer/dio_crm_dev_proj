@@ -7,7 +7,8 @@ import type { MetadataVersions, PublishOptions } from './service';
 import { VersionError, VersionRecord } from './types';
 
 /** `companyId` (F10-3): whose stored rows the field editor checks a type change against. */
-export interface VersionActor { userId: string; permissions: readonly string[]; companyId?: number }
+/** `companyCode` (F13-3): the editor's company; a field the field editor adds is used by that company only. */
+export interface VersionActor { userId: string; permissions: readonly string[]; companyId?: number; companyCode?: string }
 
 function need(actor: VersionActor, permission: string): string {
   if (!actor || typeof actor.userId !== 'string' || !actor.userId || !Array.isArray(actor.permissions) || !actor.permissions.includes(permission)) {

@@ -18,7 +18,8 @@ test('add-field: usage mistakes exit 2 and write nothing in this repository', ()
   const before = snapshot();
   for (const args of [['lead', 'planned_on', 'date'], ['lead', 'planned_on', 'date', '--label-ko', 'k'], ['lead', 'p_x', 'date', ...LABELS, '--nope'],
     ['lead', 'p_x', 'date', ...LABELS, '--option', 'A:k:e'], ['lead', 'p_x', 'enum', ...LABELS, '--option', 'A:k'],
-    ['lead', 'p_x', 'text', ...LABELS, '--screen', 'detail'], ['lead', 'p_x', 'text', ...LABELS, '--max-length', 'ten']]) {
+    ['lead', 'p_x', 'text', ...LABELS, '--screen', 'detail'], ['lead', 'p_x', 'text', ...LABELS, '--max-length', 'ten'],
+    ['lead', 'p_x', 'text', ...LABELS, '--companies', 'DIO,P T'], ['lead', 'p_x', 'text', ...LABELS, '--companies', ',']]) {
     assert.equal(cli(...args).status, 2, args.join(' '));
   }
   assert.equal(snapshot(), before);
@@ -56,4 +57,8 @@ test('add-field writes the field with the field editor checks; refusals exit 1 a
   assert.deepEqual(runAddField(dir, args), again);
   assert.equal(runAddField(dir, ['nothing', 'a_b', 'text', '--label-ko', 'k', '--label-en', 'e']).exitCode, 1);
   assert.equal(read(LAST), after);
+  // F13-3: --companies names the companies that use the field; without it every company does (no companyCodes).
+  assert.equal(added.companyCodes, undefined);
+  assert.equal(runAddField(dir, ['lead', 'tax_number', 'text', ...LABELS, '--companies', 'PT,TR'], '2026-12-01').exitCode, 0);
+  assert.deepEqual(JSON.parse(read(LAST)).fields.find(f => f.key === 'tax_number').companyCodes, ['PT', 'TR']);
 });

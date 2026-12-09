@@ -1,4 +1,5 @@
 // validateWrite: a create or update body against the object's metadata. Pure; every error is reported, not only the first.
+import { forCompany } from '@dio-crm/contracts/metadata';
 import type { FieldDef } from '@dio-crm/contracts/metadata';
 import type { RuntimeModel } from '../model';
 import type { Actor, RowAccessRule } from '../row-access';
@@ -30,7 +31,7 @@ function activeCodes(model: RuntimeModel, field: FieldDef): string[] {
  * so its existence is not confirmed; one it may only read is READ_ONLY_FIELD. A required field the actor may not read is
  * never named: create is refused once with NOT_PERMITTED (no field).
  */
-export function validateWrite(model: RuntimeModel, objectKey: string, input: unknown, mode: WriteMode, access?: FieldAccessOf): WriteCheck {
+export function validateWrite(model: RuntimeModel, objectKey: string, input: unknown, mode: WriteMode, access?: FieldAccessOf, company?: { code: string | undefined }): WriteCheck {
   const object = model.object(objectKey);
   if (!object || !isPlainObject(input)) return { ok: false, errors: [{ code: 'NOT_OBJECT' }] };
   const errors: RecordError[] = [];
@@ -59,7 +60,8 @@ export function validateWrite(model: RuntimeModel, objectKey: string, input: unk
   if (mode === 'create') {
     let hidden = false;
     for (const f of object.object.fields) {
-      if (!f.required || f.system) continue;
+      // F13-3: a field the company does not use is not required there (given `company`; without it every field counts).
+      if (!f.required || f.system || (company && !forCompany(f, company.code))) continue;
       // Every required unreadable field counts, whatever was sent (sent ones were refused as unknown above).
       if (access && !access(f.key).read) hidden = true; else if (!seen.has(f.key)) errors.push({ code: 'REQUIRED', field: f.key });
     }

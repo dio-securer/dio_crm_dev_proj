@@ -18,7 +18,8 @@ const bad = (code: string) => new HttpException({ statusCode: 400, error: code, 
 
 export function versionActorOf(user: JwtPayload | undefined): VersionActor {
   if (!user || typeof user.publicId !== 'string' || !user.publicId) throw new VersionError('FORBIDDEN');
-  return { userId: user.publicId, permissions: Array.isArray(user.permissions) ? [...user.permissions] : [], ...(Number.isInteger(user.companyId) ? { companyId: user.companyId } : {}) };
+  return { userId: user.publicId, permissions: Array.isArray(user.permissions) ? [...user.permissions] : [], ...(Number.isInteger(user.companyId) ? { companyId: user.companyId } : {}),
+    ...(typeof user.companyCode === 'string' && user.companyCode ? { companyCode: user.companyCode } : {}) };
 }
 
 const ID = /^[1-9][0-9]{0,14}$/;
