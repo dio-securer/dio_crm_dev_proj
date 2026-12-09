@@ -33,7 +33,7 @@
 | `pnpm crm classify` | 요청 분류서(유형 A·B·C·D)를 출력한다. 코드를 쓰기 전에 채운다. `--json` 을 붙이면 같은 내용을 자료로 준다. |
 | `pnpm crm check` | 가드를 돌린다. 종료 코드는 가드와 같다(0 통과, 1 위반, 2 가드가 돌지 못함). |
 | `pnpm crm verify` | 가드(`--strict`), 보호 검사, 가드 테스트, `pnpm build`, `pnpm test`, `pnpm hq:check` 를 차례로 돌린다. 실패해도 끝까지 돈다. |
-| `pnpm crm new-object <이름>` | 아직 인자만 검사한다(F1에서 구현). 종료 코드 3. 파일을 만들지 않는다. |
+| `pnpm crm new-object <이름>` | 새 엔진 개체의 설정 파일 한 벌을 `metadata/` 에 만든다(F14-2). `--label-ko`, `--label-en` 필수, `--parent`·`--menu`·`--grant`·`--files`·`--dry-run`. 엔진 빌드가 없으면 종료 코드 2, 거절은 1. |
 | `pnpm crm add-field <개체> <필드> <종류> --label-ko <이름> --label-en <이름>` | 엔진 개체에 필드를 더해 `metadata/` 파일을 고친다(F8, 필드 편집기와 같은 검사). 종류는 `text`, `integer`, `decimal`, `date`, `datetime`, `boolean`, `enum`. `--required`, `--max-length N`, `--option CODE:한국어:English`, `--screen 화면:구역`, `--dry-run`. 엔진 빌드가 없으면 종료 코드 2, 검사에 걸리면 1. |
 
 `pnpm` 명령은 저장소 맨 위 폴더에서 돌린다. 하위 폴더에서는 `pnpm crm` 을 찾지 못한다.
