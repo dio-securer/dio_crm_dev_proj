@@ -6,7 +6,7 @@ describe('configured collection batch ingest',()=>{
   const repo={transact:async(_c:any,_a:any,work:any)=>{const copy=JSON.parse(JSON.stringify(state)),f=copy.fixture;const r=await work({state:copy,identityActive:true,domain:{companyKey:9,query:async(sql:string,p:any)=>{
    if(sql.startsWith('SELECT contract_id'))return {recordset:f.missing?[]:[{contract_id:1,contract_amount:100,status:f.status}]};
    if(sql.startsWith('SELECT collection_actual_id'))return {recordset:f.rows.includes(p.number)?[{collection_actual_id:1,source_version:f.version??1,amount:10.01,collected_at:'2026-12-01T10:30:00'}]:[]};
-   f.writes.push({sql,p});if(f.fail&&sql.startsWith('UPDATE p SET'))throw Error('reconciliation failure');if(sql.startsWith('INSERT INTO crm_collection_actual'))f.rows.push(p.number);
+   f.writes.push({sql,p});if(f.fail&&sql.startsWith('UPDATE crm_collection_plan p SET'))throw Error('reconciliation failure');if(sql.startsWith('INSERT INTO crm_collection_actual'))f.rows.push(p.number);
    return {recordset:[],rowsAffected:[1]};
   }}});state=copy;return r;}};
   const service=new CompanyConfigurationService(repo as any,[]),run=(rows=[{erpCollectionNo:'ERP1',sourceVersion:1,amount:10.01,collectedAt:'2026-12-01T10:30:00'}],key='request')=>ingestConfiguredCollections(service,{method:'POST',path:'/api/erp-results/collections',query:{},headers:{'x-config-release-id':id,'x-config-permission-version':'1','idempotency-key':key},body:{contractPublicId:id,rows}} as any,actor);

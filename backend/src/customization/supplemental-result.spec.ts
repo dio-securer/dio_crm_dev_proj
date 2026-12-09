@@ -8,7 +8,7 @@ describe('supplemental ERP results and domain delivery adapters',()=>{
   const repo={transact:async(_c:any,_a:any,work:any)=>{const copy=JSON.parse(JSON.stringify(state)),f=copy.fixture;const r=await work({state:copy,identityActive:true,domain:{companyKey:9,query:async(sql:string,p:any)=>{
    if(sql.startsWith('SELECT'))return {recordset:f.missing?[]:[{id:1,contract_id:1}]};
    f.writes.push({sql,p});if(f.fail&&sql.startsWith('UPDATE crm_interface_log'))throw Error('interface failure');
-   if(sql.startsWith('UPDATE crm_collection_plan SET is_current=1'))f.currentVersion=p.previous;
+   if(sql.startsWith('UPDATE crm_collection_plan SET is_current=true'))f.currentVersion=p.previous;
    return {recordset:[],rowsAffected:[1]};
   }}});state=copy;return r;}};
   const service=new CompanyConfigurationService(repo as any,[]),run=(success:boolean,key='request')=>applySupplementalResult(service,{method:'POST',path:'/api/erp-results/'+(plan?'collection-plan':'direct-work'),query:{},headers:{'x-config-release-id':id,'x-config-permission-version':'1','idempotency-key':key},body:{requestId,entityId:id,success}} as any,actor);

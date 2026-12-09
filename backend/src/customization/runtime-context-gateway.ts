@@ -7,7 +7,7 @@ export class ConfiguredRuntimeContextGateway{
  async handle(req:AuthenticatedRequest,actor:ConfigActor,userKey:number){
   configAssert(req.method==='GET'&&req.path.replace(/\/$/,'')==='/api/me/context',404,'NOT_FOUND');configAssert(Object.keys(req.query??{}).length===0,422,'UNSUPPORTED_QUERY');
   return this.service.readRuntimeContext(actor,async(domain,config,policy)=>{
-   const user=await domain.query<{user_name:string}>('SELECT user_name FROM crm_user WITH(HOLDLOCK) WHERE company_id=@companyKey AND user_id=@userKey AND public_id=@publicId AND is_active=1 AND deleted_yn=0',{companyKey:domain.companyKey,userKey,publicId:actor.id});configAssert(user.recordset.length===1,401,'IDENTITY_DISABLED');
+   const user=await domain.query<{user_name:string}>('SELECT user_name FROM crm_user WHERE company_id=@companyKey AND user_id=@userKey AND public_id=@publicId AND is_active=true AND deleted_yn=false',{companyKey:domain.companyKey,userKey,publicId:actor.id});configAssert(user.recordset.length===1,401,'IDENTITY_DISABLED');
    // Reuse the established profile resolver through this transaction's query, never a second connection.
    const resolver=new GlobalizationService({query:domain.query} as unknown as DatabaseService),globalization=await resolver.resolveCompany(domain.companyKey,userKey);
    globalization.locale=resolveLocale(globalization.locale,config.activeLocales,config.defaultLocale).locale;

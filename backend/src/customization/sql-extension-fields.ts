@@ -16,9 +16,9 @@ export class SqlExtensionRepository implements ExtensionRepository {
     // HQ creation and distribution require the separately fenced publication contract.
     if(operation==='define')return false;
     // Identity -> company -> membership/row, matching configuration publication fences.
-    const identity=await db.query('SELECT user_id FROM crm_user WITH(UPDLOCK,HOLDLOCK) WHERE public_id=@actorId AND is_active=1 AND deleted_yn=0',{actorId:actor.id});if(identity.recordset.length!==1)return false;
-    const state=await db.query('SELECT s.company_id FROM crm_config_company_state s WITH(UPDLOCK,HOLDLOCK) JOIN crm_company c WITH(HOLDLOCK) ON c.company_id=s.company_id WHERE s.company_id=@companyKey AND c.is_active=1',params);if(state.recordset.length!==1)return false;
-    const r=await db.query('SELECT user_id,payload_json FROM crm_config_membership WITH(UPDLOCK,HOLDLOCK) WHERE company_id=@companyKey AND user_id=@userId',{...params,userId:identity.recordset[0].user_id});
+    const identity=await db.query('SELECT user_id FROM crm_user WHERE public_id=@actorId AND is_active=true AND deleted_yn=false FOR UPDATE',{actorId:actor.id});if(identity.recordset.length!==1)return false;
+    const state=await db.query('SELECT s.company_id FROM crm_config_company_state s JOIN crm_company c ON c.company_id=s.company_id WHERE s.company_id=@companyKey AND c.is_active=true FOR UPDATE OF s',params);if(state.recordset.length!==1)return false;
+    const r=await db.query('SELECT user_id,payload_json FROM crm_config_membership WHERE company_id=@companyKey AND user_id=@userId FOR UPDATE',{...params,userId:identity.recordset[0].user_id});
     if(r.recordset.length!==1)return false;
     const member=JSON.parse(String(r.recordset[0].payload_json));
     if(!member?.active||!Array.isArray(member.permissions)||!Array.isArray(member.denied))return false;
@@ -26,11 +26,11 @@ export class SqlExtensionRepository implements ExtensionRepository {
     const needed=operation==='read'?['runtime.read','LEAD.READ','fields.read']:['runtime.write','LEAD.WRITE','fields.write'];
     if(fieldId)needed.push(`fields.${fieldId}.${operation}`);
     if(!needed.every(grants))return false;
-    if(recordId){const rows=await db.query('SELECT owner_user_id,status FROM crm_lead WITH(UPDLOCK,HOLDLOCK) WHERE company_id=@companyKey AND public_id=@recordId AND deleted_yn=0',{...params,recordId});if(rows.recordset.length!==1||rows.recordset[0].owner_user_id!==r.recordset[0].user_id&&!grants('LEAD.MANAGE')||operation==='write'&&rows.recordset[0].status==='CONVERTED')return false;}
+    if(recordId){const rows=await db.query('SELECT owner_user_id,status FROM crm_lead WHERE company_id=@companyKey AND public_id=@recordId AND deleted_yn=false FOR UPDATE',{...params,recordId});if(rows.recordset.length!==1||rows.recordset[0].owner_user_id!==r.recordset[0].user_id&&!grants('LEAD.MANAGE')||operation==='write'&&rows.recordset[0].status==='CONVERTED')return false;}
     return true;
    },
-   definition:async id=>{const r=await db.query('SELECT payload_json FROM crm_extension_field WITH(UPDLOCK,HOLDLOCK) WHERE company_id=@companyKey AND public_id=@id',{...params,id});return r.recordset[0]?decode(r.recordset[0]):null;},
-   definitions:async()=>{const r=await db.query('SELECT payload_json FROM crm_extension_field WITH(UPDLOCK,HOLDLOCK) WHERE company_id=@companyKey',params);return r.recordset.map(decode);},
+   definition:async id=>{const r=await db.query('SELECT payload_json FROM crm_extension_field WHERE company_id=@companyKey AND public_id=@id FOR UPDATE',{...params,id});return r.recordset[0]?decode(r.recordset[0]):null;},
+   definitions:async()=>{const r=await db.query('SELECT payload_json FROM crm_extension_field WHERE company_id=@companyKey FOR UPDATE',params);return r.recordset.map(decode);},
    putDefinition:async(field,expectedVersion)=>{
     configAssert(field.companyId===companyId,422,'FIELD_SCOPE_INVALID');
     const input={...params,id:field.id,key:field.key,version:field.version,payload:JSON.stringify(field),expectedVersion};
@@ -38,13 +38,13 @@ export class SqlExtensionRepository implements ExtensionRepository {
     else {const r=await db.query('UPDATE crm_extension_field SET definition_version=@version,payload_json=@payload WHERE company_id=@companyKey AND public_id=@id AND definition_version=@expectedVersion',input);configAssert(r.rowsAffected?.[0]===1,409,'FIELD_VERSION_CHANGED');}
    },
    values:async recordId=>{
-    const lead=await db.query('SELECT lead_id FROM crm_lead WITH(UPDLOCK,HOLDLOCK) WHERE company_id=@companyKey AND public_id=@recordId AND deleted_yn=0',{...params,recordId});configAssert(lead.recordset.length===1,404,'NOT_FOUND');
-    const r=await db.query('SELECT revision,payload_json FROM crm_extension_values WITH(UPDLOCK,HOLDLOCK) WHERE company_id=@companyKey AND lead_id=@leadId',{...params,leadId:lead.recordset[0].lead_id});
+    const lead=await db.query('SELECT lead_id FROM crm_lead WHERE company_id=@companyKey AND public_id=@recordId AND deleted_yn=false FOR UPDATE',{...params,recordId});configAssert(lead.recordset.length===1,404,'NOT_FOUND');
+    const r=await db.query('SELECT revision,payload_json FROM crm_extension_values WHERE company_id=@companyKey AND lead_id=@leadId FOR UPDATE',{...params,leadId:lead.recordset[0].lead_id});
     return {companyId,recordId,revision:Number(r.recordset[0]?.revision??0),values:r.recordset[0]?JSON.parse(String(r.recordset[0].payload_json)): {}};
    },
    putValues:async(row,expectedRevision)=>{
     configAssert(row.companyId===companyId,422,'FIELD_SCOPE_INVALID');
-    const lead=await db.query('SELECT lead_id FROM crm_lead WITH(UPDLOCK,HOLDLOCK) WHERE company_id=@companyKey AND public_id=@recordId AND deleted_yn=0',{...params,recordId:row.recordId});configAssert(lead.recordset.length===1,404,'NOT_FOUND');
+    const lead=await db.query('SELECT lead_id FROM crm_lead WHERE company_id=@companyKey AND public_id=@recordId AND deleted_yn=false FOR UPDATE',{...params,recordId:row.recordId});configAssert(lead.recordset.length===1,404,'NOT_FOUND');
     const input={...params,leadId:lead.recordset[0].lead_id,revision:row.revision,expectedRevision,payload:JSON.stringify(row.values)};
     if(expectedRevision===0)await db.query('INSERT INTO crm_extension_values(company_id,lead_id,revision,payload_json) VALUES(@companyKey,@leadId,@revision,@payload)',input);
     else {const result=await db.query('UPDATE crm_extension_values SET revision=@revision,payload_json=@payload WHERE company_id=@companyKey AND lead_id=@leadId AND revision=@expectedRevision',input);configAssert(result.rowsAffected?.[0]===1,409,'RECORD_CONFLICT');}

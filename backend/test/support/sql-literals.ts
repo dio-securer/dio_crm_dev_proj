@@ -16,14 +16,23 @@ export function sourceFiles(dir: string, skip: RegExp = /\.spec\.ts$/): string[]
   return out;
 }
 
-/** Template literals of one file; `${NAME}` is replaced when NAME is a plain template constant of the same file. */
-export function sqlLiterals(file: string): SqlLiteral[] {
+/**
+ * Template literals of one file; `${NAME}` is replaced when NAME is a plain template constant of the same file.
+ * With `quoted`, statements in '...' and "..." are read too; one joined to something else with + counts as built at run time.
+ */
+export function sqlLiterals(file: string, quoted = false): SqlLiteral[] {
   const s = readFileSync(file, 'utf8');
-  const found: { at: number; text: string }[] = [];
+  const found: { at: number; text: string; joined?: boolean }[] = [];
   for (let i = 0; i < s.length; i += 1) {
     if (s.startsWith('//', i)) { const n = s.indexOf('\n', i); i = n < 0 ? s.length : n; continue; }
     if (s.startsWith('/*', i)) { const n = s.indexOf('*/', i); i = n < 0 ? s.length : n + 1; continue; }
-    if (s[i] === "'" || s[i] === '"') { const q = s[i]; i += 1; while (i < s.length && s[i] !== q && s[i] !== '\n') i += s[i] === '\\' ? 2 : 1; continue; }
+    if (s[i] === "'" || s[i] === '"') {
+      const q = s[i], at = i;
+      i += 1;
+      while (i < s.length && s[i] !== q && s[i] !== '\n') i += s[i] === '\\' ? 2 : 1;
+      if (quoted) found.push({ at, text: s.slice(at + 1, i).replace(/\\(['"])/g, '$1'), joined: /\+\s*$/.test(s.slice(Math.max(0, at - 20), at)) || /^\s*\+/.test(s.slice(i + 1, i + 20)) });
+      continue;
+    }
     if (s[i] !== '`') continue;
     let j = i + 1, depth = 0;
     for (; j < s.length; j += 1) {
@@ -42,6 +51,6 @@ export function sqlLiterals(file: string): SqlLiteral[] {
   }
   return found.filter(f => SQLISH.test(f.text)).map(f => {
     const text = f.text.replace(/\$\{(\w+)\}/g, (all, name) => constants.get(name) ?? all).replace(/\\`/g, '`').replace(/\\\\/g, '\\');
-    return { file, line: s.slice(0, f.at).split('\n').length, text, dynamic: text.includes('${') };
+    return { file, line: s.slice(0, f.at).split('\n').length, text, dynamic: text.includes('${') || f.joined === true };
   });
 }

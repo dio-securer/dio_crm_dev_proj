@@ -18,3 +18,12 @@ BEGIN
   END LOOP;
 END
 $do$;
+
+-- The screens of the configuration layer send and receive the version as text: 0x and 16 hex digits, the form the
+-- SQL Server row version had. These two functions keep that form, so the screens and their checks stay as they are.
+CREATE OR REPLACE FUNCTION crm_version_text(v bigint) RETURNS text LANGUAGE sql IMMUTABLE AS $fn$
+  SELECT '0x' || lpad(upper(to_hex(v)), 16, '0')
+$fn$;
+CREATE OR REPLACE FUNCTION crm_version_value(t text) RETURNS bigint LANGUAGE sql IMMUTABLE AS $fn$
+  SELECT ('x' || lpad(substr(t, 3), 16, '0'))::bit(64)::bigint
+$fn$;

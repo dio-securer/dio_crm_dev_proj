@@ -11,9 +11,9 @@ function fixture(status='CONTACT_EXCLUDED',reason:string|null='before'){
   const next=structuredClone(db);
   const query=async(sql:string,p:any={})=>{
    if(sql.startsWith('SELECT company_id,owner_user_id,status,'))return {recordset:[next.row]};
-   if(sql.startsWith('SELECT status,contact_exclude_reason FROM dbo.crm_lead'))return {recordset:[next.row]};
+   if(sql.startsWith('SELECT status,contact_exclude_reason FROM crm_lead'))return {recordset:[next.row]};
    if(sql.startsWith('UPDATE crm_lead')){if(sql.includes('contact_exclude_reason=@v0'))next.row.contact_exclude_reason=p.v0;return {recordset:[],rowsAffected:[1]};}
-   if(sql.startsWith('INSERT INTO dbo.crm_audit_log')){if(failHistory)throw Error('history unavailable');next.history.push({before:JSON.parse(p.beforeJson),after:JSON.parse(p.afterJson),actor:p.userKey,company:p.companyKey});return {recordset:[],rowsAffected:[1]};}
+   if(sql.startsWith('INSERT INTO crm_audit_log')){if(failHistory)throw Error('history unavailable');next.history.push({before:JSON.parse(p.beforeJson),after:JSON.parse(p.afterJson),actor:p.userKey,company:p.companyKey});return {recordset:[],rowsAffected:[1]};}
    throw Error('unexpected query '+sql);
   };
   const domain={companyKey:9,query};await adapter.load(domain,actor,policy);

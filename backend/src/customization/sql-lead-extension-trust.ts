@@ -12,11 +12,11 @@ export const incompleteSqlLeadExtensionTrust: SqlLeadExtensionTrust = {
   loadLead: async (domain, recordId) => {
     configAssert(Number.isSafeInteger(domain.companyKey) && domain.companyKey > 0 && uuid.test(recordId), 400, 'INVALID_CONTEXT');
     const rows = await domain.query<{ company_public_id: string; lead_public_id: string; owner_public_id: string; version: string }>(
-      `SELECT CONVERT(varchar(36),c.public_id) company_public_id,CONVERT(varchar(36),l.public_id) lead_public_id,CONVERT(varchar(36),u.public_id) owner_public_id,CONVERT(varchar(18),l.row_version,1) version
-       FROM dbo.crm_lead l WITH(UPDLOCK,HOLDLOCK)
-       JOIN dbo.crm_company c WITH(HOLDLOCK) ON c.company_id=l.company_id
-       JOIN dbo.crm_user u WITH(HOLDLOCK) ON u.user_id=l.owner_user_id AND u.company_id=l.company_id AND u.deleted_yn=0
-       WHERE l.company_id=@companyKey AND l.public_id=@recordId AND l.deleted_yn=0`,
+      `SELECT c.public_id::text company_public_id,l.public_id::text lead_public_id,u.public_id::text owner_public_id,crm_version_text(l.row_version) version
+       FROM crm_lead l
+       JOIN crm_company c ON c.company_id=l.company_id
+       JOIN crm_user u ON u.user_id=l.owner_user_id AND u.company_id=l.company_id AND u.deleted_yn=false
+       WHERE l.company_id=@companyKey AND l.public_id=@recordId AND l.deleted_yn=false FOR UPDATE OF l`,
       { companyKey: domain.companyKey, recordId: recordId.toLowerCase() }
     );
     if (rows.recordset.length !== 1) return null;
@@ -28,13 +28,13 @@ export const incompleteSqlLeadExtensionTrust: SqlLeadExtensionTrust = {
     if (!Number.isSafeInteger(domain.companyKey) || domain.companyKey <= 0 || !uuid.test(actorId) || !uuid.test(fieldId) || !['read', 'write'].includes(operation)) return false;
     const permission = `fields.${fieldId.toLowerCase()}.${operation}`;
     const result = await domain.query<{ permission_code: string }>(
-      `SELECT DISTINCT p.permission_code FROM dbo.crm_user u WITH(HOLDLOCK)
-       JOIN dbo.crm_user_role ur WITH(HOLDLOCK) ON ur.user_id=u.user_id
-       JOIN dbo.crm_role r WITH(HOLDLOCK) ON r.role_id=ur.role_id
-       JOIN dbo.crm_role_permission rp WITH(HOLDLOCK) ON rp.role_id=r.role_id
-       JOIN dbo.crm_permission p WITH(HOLDLOCK) ON p.permission_id=rp.permission_id
-       WHERE u.company_id=@companyKey AND u.public_id=@actorId AND u.is_active=1 AND u.deleted_yn=0
-         AND r.is_active=1 AND p.is_active=1 AND p.permission_code=@permission`,
+      `SELECT DISTINCT p.permission_code FROM crm_user u
+       JOIN crm_user_role ur ON ur.user_id=u.user_id
+       JOIN crm_role r ON r.role_id=ur.role_id
+       JOIN crm_role_permission rp ON rp.role_id=r.role_id
+       JOIN crm_permission p ON p.permission_id=rp.permission_id
+       WHERE u.company_id=@companyKey AND u.public_id=@actorId AND u.is_active=true AND u.deleted_yn=false
+         AND r.is_active=true AND p.is_active=true AND p.permission_code=@permission`,
       { companyKey: domain.companyKey, actorId: actorId.toLowerCase(), permission }
     );
     return result.recordset.some(row => row.permission_code === permission);

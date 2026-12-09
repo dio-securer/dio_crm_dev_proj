@@ -5,10 +5,10 @@
     "G03": {
       "total": {
         "lines": 16617,
-        "bytes": 2390124
+        "bytes": 2389507
       },
       "files": {
-        "backend/src/customization": {"activity-report-gateway.ts":{"lines":93,"bytes":16744},"config-service.ts":{"lines":242,"bytes":45555},"contract-gateway.ts":{"lines":83,"bytes":19055},"lead-commands.ts":{"lines":88,"bytes":15171},"lead-extension-contract.ts":{"lines":170,"bytes":16706},"legacy-boundary.ts":{"lines":89,"bytes":22345}},
+        "backend/src/customization": {"activity-report-gateway.ts":{"lines":93,"bytes":16699},"config-service.ts":{"lines":242,"bytes":45520},"contract-gateway.ts":{"lines":83,"bytes":18795},"lead-commands.ts":{"lines":88,"bytes":15009},"lead-extension-contract.ts":{"lines":170,"bytes":16706},"legacy-boundary.ts":{"lines":89,"bytes":22230}},
         "backend/src/hq-mock": {"activity-routes.ts":{"lines":330,"bytes":32180},"app.ts":{"lines":559,"bytes":50444},"customer-routes.ts":{"lines":507,"bytes":65229},"interfaces.ts":{"lines":514,"bytes":55091},"order-routes.ts":{"lines":196,"bytes":17522},"sales-routes.ts":{"lines":567,"bytes":60023}},
         "backend/src/modules/activity": {"activity.service.ts":{"lines":380,"bytes":29691}},
         "backend/src/modules/admin": {"mock.module.ts":{"lines":317,"bytes":23550}},

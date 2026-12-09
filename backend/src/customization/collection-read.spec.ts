@@ -6,8 +6,8 @@ describe('configured collection reads',()=>{
   const permissions=[...new Set(['runtime.read',...artifact.catalog.entries.flatMap((e:any)=>[...e.permissions,...e.readPermissions,...e.writePermissions])])];const state:any=emptyConfigState(companyId,{[id]:{active:true,permissions:permissions as string[],denied:[]}});state.activeReleaseId=id;state.releases[id]={id,effective:resolveCompanyConfig(artifact.catalog,{companyId,baseStandardReleaseId:artifact.catalog.standardReleaseId,patches:[]} as any)};const f={owner:7,paid:30.01};
   const queries:string[]=[],repo={transact:async(_c:any,_a:any,work:any)=>work({state,identityActive:true,domain:{companyKey:9,query:async(sql:string,p:any)=>{
    queries.push(sql);if(sql.startsWith('SELECT contract_id')){expect(p).toMatchObject({companyKey:9,userKey:7,publicId:id});return {recordset:f.owner===p.userKey?[{contract_id:1,contract_amount:100.01}]:[]};}
-   if(sql.startsWith('SELECT ISNULL(SUM(amount),0) actual_total'))return {recordset:[{actual_total:f.paid}]};
-   if(sql.startsWith('SELECT ISNULL(SUM(amount),0) plan_total'))return {recordset:[{plan_total:100.01,overdue_total:50.01}]};
+   if(sql.startsWith('SELECT COALESCE(SUM(amount),0) actual_total'))return {recordset:[{actual_total:f.paid}]};
+   if(sql.startsWith('SELECT COALESCE(SUM(amount),0) plan_total'))return {recordset:[{plan_total:100.01,overdue_total:50.01}]};
    return {recordset:[{company_id:9,public_id:id,erp_collection_no:'ERP1',amount:f.paid,collected_at:'2026-12-01T10:30:00',source_system:'ERP'}]};
   }}})};
   const service=new CompanyConfigurationService(repo as any,[]),run=(suffix='reconciliation')=>readContractCollections(service,{method:'GET',path:'/api/contracts/'+id+'/'+suffix,query:{}} as any,actor,7);

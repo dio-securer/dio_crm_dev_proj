@@ -12,8 +12,8 @@ describe('configured opportunity adapter',()=>{
   let state:any=emptyConfigState(companyId,{[id]:{active:true,permissions:permissions as string[],denied:[]}});state.activeReleaseId=id;state.releases[id]={id,effective:resolveCompanyConfig(artifact.catalog,{companyId,baseStandardReleaseId:artifact.catalog.standardReleaseId,patches:[]} as any)};state.fixture={company_id:9,public_id:id,opportunity_id:1,account_id:2,account_public_id:id,opportunity_name:'Deal',owner_user_id:7,stage:'PROPOSAL',contract_created_yn:false,erp_approved_yn:true,deleted:false,writes:[]};let fault=false;
   const queries: {sql:string;params:any}[]=[];
   const repo={transact:async(_c:any,_a:any,work:any)=>{const copy=JSON.parse(JSON.stringify(state));const domain={companyKey:9,query:async(sql:string,params:any={})=>{
-   queries.push({sql,params});if(sql.startsWith('SELECT'))return {recordset:copy.fixture.owner_user_id!==params.userKey||(copy.fixture.deleted&&sql.includes('o.deleted_yn=0'))?[]:[copy.fixture]};
-   copy.fixture.writes.push(sql);if(sql.startsWith('UPDATE')){if(sql.includes('deleted_yn=1'))copy.fixture.deleted=true;if(sql.includes('stage=@next'))copy.fixture.stage=params.next;if(sql.includes('opportunity_name=@v0'))copy.fixture.opportunity_name=params.v0;}
+   queries.push({sql,params});if(sql.startsWith('SELECT'))return {recordset:copy.fixture.owner_user_id!==params.userKey||(copy.fixture.deleted&&sql.includes('o.deleted_yn=false'))?[]:[copy.fixture]};
+   copy.fixture.writes.push(sql);if(sql.startsWith('UPDATE')){if(sql.includes('deleted_yn=true'))copy.fixture.deleted=true;if(sql.includes('stage=@next'))copy.fixture.stage=params.next;if(sql.includes('opportunity_name=@v0'))copy.fixture.opportunity_name=params.v0;}
    if(fault&&sql.startsWith('INSERT'))throw Error('history failure');return {recordset:sql.startsWith('INSERT INTO crm_opportunity(')?[{public_id:id}]:[],rowsAffected:[1]};
   }};const result=await work({state:copy,identityActive:true,domain});state=copy;return result;}};
   const gateway=new ConfiguredOpportunityGateway(new CompanyConfigurationService(repo as any,[]));

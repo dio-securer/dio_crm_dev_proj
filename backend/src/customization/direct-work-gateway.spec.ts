@@ -12,7 +12,7 @@ describe('configured direct work',()=>{
    if(sql.startsWith('SELECT ar.'))return {recordset:f.noRoute?[]:[{branch_approver_user_id:f.branch,division_approver_user_id:f.division}]};
    if(sql.startsWith('SELECT company_code'))return {recordset:[{company_code:f.code??'01'}]};
    if(sql.startsWith('SELECT COALESCE'))return {recordset:[{locale:'ko-KR'}]};
-   if(sql.startsWith('SELECT d.direct_work_id,CONVERT'))return {recordset:f.activity==='COMPLETED'&&f.status==='DIVISION_APPROVED'&&f.erp==='NOT_REQUESTED'?[{direct_work_id:1,public_id:id,work_type:'DIRECT_WORK',reason:'Visit'}]:[]};
+   if(sql.startsWith('SELECT d.direct_work_id,d.public_id::text'))return {recordset:f.activity==='COMPLETED'&&f.status==='DIVISION_APPROVED'&&f.erp==='NOT_REQUESTED'?[{direct_work_id:1,public_id:id,work_type:'DIRECT_WORK',reason:'Visit'}]:[]};
    if(sql.startsWith('SELECT'))return {recordset:[{direct_work_id:1,activity_id:3,company_id:9,public_id:id,status:f.status,erp_sync_status:f.erp,work_type:'DIRECT_WORK',reason:'Visit',owner_user_id:f.owner,branch_approver_user_id:f.branch,division_approver_user_id:f.division,approval_round:f.round,activity_public_id:id,activity_status:f.activity,related_name_snapshot:'Hospital',planned_at:'2026-12-01T10:00'}]};
    f.writes.push({sql,p});if(f.fail&&sql.startsWith('INSERT INTO crm_notification'))throw Error('notification failure');
    if(sql.startsWith('UPDATE crm_direct_work SET status')){f.status=sql.includes("status='REQUESTED'")?'REQUESTED':p.status;f.round=p.round??f.round;}

@@ -15,8 +15,8 @@ describe('configured contract transactions',()=>{
    if(sql.startsWith('SELECT o.opportunity_id'))return {recordset:f.owner===p.userKey?[{opportunity_id:1,account_id:2,owner_user_id:7,stage:f.stage,amount:f.total,contract_created_yn:f.contract,erp_approved_yn:f.approved,account_public_id:id}]:[]};
    if(sql.startsWith('SELECT pp.item_type'))return {recordset:[{item_type:'PRODUCT',item_name:'Implant',erp_item_code:null,quantity:2,proposed_unit_price:50,opportunity_product_id:3}]};
    if(sql.startsWith('SELECT collection_plan_id,installment_no'))return {recordset:f.existingPlans??[]};
-   if(sql.startsWith('SELECT ISNULL(MAX'))return {recordset:[{version:f.version,currentVersion:f.currentVersion??f.version}]};
-   if(sql.startsWith('SELECT ISNULL(SUM'))return {recordset:[{amount:f.actual}]};
+   if(sql.startsWith('SELECT COALESCE(MAX'))return {recordset:[{version:f.version,currentVersion:f.currentVersion??f.version}]};
+   if(sql.startsWith('SELECT COALESCE(SUM'))return {recordset:[{amount:f.actual}]};
    if(sql.startsWith('SELECT collection_plan_id'))return {recordset:(sql.includes("erp_sync_status='REQUESTING'")?f.pendingPlan:f.lockedPlan)?[{collection_plan_id:1}]:[]};
    if(sql.startsWith('SELECT'))return {recordset:f.owner===p.userKey?[{company_id:9,contract_id:4,public_id:id,contract_name:'Contract',contract_amount:f.total,status:f.status,opportunity_public_id:id,account_public_id:id,owner_user_id:7}]:[]};
    f.writes.push(sql);if(fail&&sql.startsWith('INSERT INTO crm_contract_product'))throw Error('snapshot failure');

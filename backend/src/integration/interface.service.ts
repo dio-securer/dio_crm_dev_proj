@@ -26,10 +26,11 @@ export class InterfaceService {
 
   private async legacyCompanyFence<T>(companyId:number,work:()=>Promise<T>):Promise<T>{
     return this.db.transaction(async query=>{
-      const companies=await query<{public_id:string}>('SELECT CONVERT(varchar(36),public_id) public_id FROM crm_company WITH(HOLDLOCK) WHERE company_id=@companyId AND is_active=1',{companyId});configAssert(companies.recordset.length===1,404,'NOT_FOUND');
+      const companies=await query<{public_id:string}>('SELECT public_id::text public_id FROM crm_company WHERE company_id=@companyId AND is_active=true',{companyId});configAssert(companies.recordset.length===1,404,'NOT_FOUND');
       const resource='crm.config.company:'+companies.recordset[0].public_id.toLowerCase();
-      const lock=await query<{result:number}>("DECLARE @r int; EXEC @r=sys.sp_getapplock @Resource=@resource,@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=5000; SELECT @r AS result",{resource});configAssert(lock.recordset[0]?.result>=0,409,'CONFIG_LOCK_TIMEOUT');
-      const state=await query<{managed:number}>("IF OBJECT_ID('dbo.crm_config_company_state') IS NULL SELECT 0 AS managed ELSE SELECT COUNT(*) AS managed FROM dbo.crm_config_company_state WITH(UPDLOCK,HOLDLOCK) WHERE company_id=@companyId",{companyId});
+      const lock=await query<{result:number}>("SELECT pg_advisory_xact_lock(hashtext(@resource::text)),0 AS result",{resource});configAssert(lock.recordset[0]?.result>=0,409,'CONFIG_LOCK_TIMEOUT');
+      const present=await query<{present:boolean}>("SELECT to_regclass('crm_config_company_state') IS NOT NULL AS present");
+      const state=present.recordset[0]?.present?await query<{managed:number}>("SELECT COUNT(*)::int AS managed FROM crm_config_company_state WHERE company_id=@companyId",{companyId}):{recordset:[{managed:0}]};
       configAssert(state.recordset[0]?.managed===0,409,'CONFIG_INTERFACE_NOT_INTEGRATED');return work();
     });
   }
@@ -44,7 +45,7 @@ export class InterfaceService {
   private async enqueueLegacy(input: Omit<InterfaceCall<unknown>, 'execute' | 'timeoutMs' | 'maxAttempts' | 'retryDelayMs'>) {
     const requestId = crypto.randomUUID();
     await this.db.query(`INSERT INTO crm_interface_log(company_id,request_id,interface_code,direction,entity_type,entity_id,request_json,status,retry_count,requested_at)
-      VALUES(@companyId,@requestId,@interfaceCode,@direction,@entityType,@entityId,@requestJson,'REQUESTING',0,SYSUTCDATETIME())`, {
+      VALUES(@companyId,@requestId,@interfaceCode,@direction,@entityType,@entityId,@requestJson,'REQUESTING',0,now())`, {
       companyId: input.companyId, requestId, interfaceCode: input.interfaceCode, direction: input.direction,
       entityType: input.entityType ?? null, entityId: input.entityId ?? null,
       requestJson: JSON.stringify(input.payload)
@@ -61,7 +62,7 @@ export class InterfaceService {
         // Separate append after the outermost rollback preserves evidence of a real
         // external attempt. The rolled-back row does not exist, so no duplicate UPDATE.
         await this.db.query(`INSERT INTO crm_interface_log(company_id,request_id,interface_code,direction,entity_type,entity_id,request_json,status,retry_count,error_message,response_json,requested_at,responded_at)
-          VALUES(@companyId,@requestId,@interfaceCode,@direction,@entityType,@entityId,@requestJson,@status,@retryCount,@message,@responseJson,SYSUTCDATETIME(),SYSUTCDATETIME())`,{companyId:call.companyId,requestId:audit.requestId,interfaceCode:call.interfaceCode,direction:call.direction,entityType:call.entityType??null,entityId:call.entityId??null,requestJson:JSON.stringify(call.payload),status:audit.status,retryCount:audit.retryCount,message:audit.message??'Parent transaction rolled back after external attempt',responseJson:audit.response});
+          VALUES(@companyId,@requestId,@interfaceCode,@direction,@entityType,@entityId,@requestJson,@status,@retryCount,@message,@responseJson,now(),now())`,{companyId:call.companyId,requestId:audit.requestId,interfaceCode:call.interfaceCode,direction:call.direction,entityType:call.entityType??null,entityId:call.entityId??null,requestJson:JSON.stringify(call.payload),status:audit.status,retryCount:audit.retryCount,message:audit.message??'Parent transaction rolled back after external attempt',responseJson:audit.response});
       });
       return this.executeLegacy(call,audit);
     });
@@ -75,7 +76,7 @@ export class InterfaceService {
     await this.db.query(`
       INSERT INTO crm_interface_log(company_id, request_id, interface_code, direction, entity_type, entity_id,
         request_json, status, retry_count, requested_at)
-      VALUES(@companyId,@requestId,@interfaceCode,@direction,@entityType,@entityId,@requestJson,'REQUESTING',0,SYSUTCDATETIME())
+      VALUES(@companyId,@requestId,@interfaceCode,@direction,@entityType,@entityId,@requestJson,'REQUESTING',0,now())
     `, {
       companyId: call.companyId,
       requestId,
@@ -97,7 +98,7 @@ export class InterfaceService {
         audit.status='SUCCESS';audit.response=JSON.stringify(result);audit.retryCount=attempt-1;
         await this.db.query(`
           UPDATE crm_interface_log
-             SET status='SUCCESS', response_json=@responseJson, responded_at=SYSUTCDATETIME(), retry_count=@retryCount
+             SET status='SUCCESS', response_json=@responseJson, responded_at=now(), retry_count=@retryCount
            WHERE request_id=@requestId
         `, { requestId, responseJson: JSON.stringify(result), retryCount: attempt - 1 });
         return result;
@@ -119,7 +120,7 @@ export class InterfaceService {
 
     await this.db.query(`
       UPDATE crm_interface_log
-         SET status='FAILED', responded_at=SYSUTCDATETIME(), error_message=@message, retry_count=@retryCount
+         SET status='FAILED', responded_at=now(), error_message=@message, retry_count=@retryCount
        WHERE request_id=@requestId
     `, {
       requestId,

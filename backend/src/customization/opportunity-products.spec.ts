@@ -16,7 +16,7 @@ describe('opportunity product transactions',()=>{
    if(sql.startsWith('SELECT quantity')||sql.startsWith('SELECT p.quantity'))return {recordset:copy.fixture.product?[{...copy.fixture.product,package_public_id:id}]:[]};
    copy.fixture.writes.push(sql);
    if(sql.startsWith('DELETE')){const had=!!copy.fixture.product;copy.fixture.product=null;return {recordset:[],rowsAffected:[had?1:0]};}
-   if(sql.startsWith('UPDATE o')){if(fail)throw Error('aggregate failure');copy.fixture.amount=copy.fixture.product?copy.fixture.product.quantity*copy.fixture.product.proposed_unit_price:0;}
+   if(sql.startsWith('UPDATE crm_opportunity o')){if(fail)throw Error('aggregate failure');copy.fixture.amount=copy.fixture.product?copy.fixture.product.quantity*copy.fixture.product.proposed_unit_price:0;}
    else copy.fixture.product={quantity:p.quantity,proposed_unit_price:p.price,note:p.note};
    return {recordset:[],rowsAffected:[1]};
   }};const r=await work({state:copy,identityActive:true,domain});state=copy;return r;}};

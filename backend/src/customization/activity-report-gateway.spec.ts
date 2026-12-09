@@ -9,7 +9,7 @@ describe('configured activity reports',()=>{
    if(sql.startsWith('SELECT country_code'))return {recordset:[{country_code:'KR',market_profile_code:null}]};
    if(sql.startsWith('SELECT ar.'))return {recordset:f.noRoute?[]:[{branch_approver_user_id:f.branch,division_approver_user_id:f.division}]};
    if(sql.startsWith('SELECT COALESCE'))return {recordset:[{locale:'en-US'}]};
-   if(sql.includes('FROM crm_activity_report WITH'))return {recordset:f.exists&&(f.owner===7||!sql.includes('AND reporter_user_id=@userKey')&&(f.branch===7||f.division===7))?[{report_id:1,company_id:9,version:'0x'+f.version.toString(16).padStart(16,'0'),approval_round:f.round,branch_comment:f.branchComment,division_comment:f.divisionComment,public_id:id,report_date:'2026-12-01',status:f.status,reporter_user_id:f.owner,branch_approver_user_id:f.branch,division_approver_user_id:f.division}]:[]};
+   if(sql.includes('FROM crm_activity_report WHERE'))return {recordset:f.exists&&(f.owner===7||!sql.includes('AND reporter_user_id=@userKey')&&(f.branch===7||f.division===7))?[{report_id:1,company_id:9,version:'0x'+f.version.toString(16).padStart(16,'0'),approval_round:f.round,branch_comment:f.branchComment,division_comment:f.divisionComment,public_id:id,report_date:'2026-12-01',status:f.status,reporter_user_id:f.owner,branch_approver_user_id:f.branch,division_approver_user_id:f.division}]:[]};
    if(sql.startsWith('SELECT report_item_id'))return {recordset:f.items};
    if(sql.startsWith('SELECT activity_id,CASE'))return {recordset:[{activity_id:3,...f.items[0]}]};
    if(sql.startsWith('SELECT activity_id'))return {recordset:f.open?[{activity_id:3}]:[]};

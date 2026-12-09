@@ -86,7 +86,7 @@ export class CompanyConfigurationService {
   const selected=await this.hqExtensions.selectedForTarget(tx.domain,actor.companyId);
   configAssert(selected.fields.length<=100,500,'INVALID_EXTENSION_PUBLICATION');
   const definitions=[];
-  for(const ref of selected.fields){const result=await tx.domain.query<{payload_json:string}>('SELECT payload_json FROM dbo.crm_standard_extension_field_version WITH(HOLDLOCK) WHERE field_id=@fieldId AND definition_version=@version',{fieldId:ref.id,version:ref.version});configAssert(result.recordset.length===1,503,'HQ_DEFINITION_INVALID');const field=JSON.parse(result.recordset[0].payload_json);configAssert(field.id===ref.id&&field.version===ref.version&&validDefinition(field),503,'HQ_DEFINITION_INVALID');definitions.push({id:field.id,version:field.version,key:field.key,type:field.type,labels:field.labels});}
+  for(const ref of selected.fields){const result=await tx.domain.query<{payload_json:string}>('SELECT payload_json FROM crm_standard_extension_field_version WHERE field_id=@fieldId AND definition_version=@version',{fieldId:ref.id,version:ref.version});configAssert(result.recordset.length===1,503,'HQ_DEFINITION_INVALID');const field=JSON.parse(result.recordset[0].payload_json);configAssert(field.id===ref.id&&field.version===ref.version&&validDefinition(field),503,'HQ_DEFINITION_INVALID');definitions.push({id:field.id,version:field.version,key:field.key,type:field.type,labels:field.labels});}
   return {target:{companyId:actor.companyId,fields:selected.fields},definitions};
  });}
  async release(actor:ConfigActor,releaseId:string){actor=canonicalActor(actor);return this.transaction(actor,'config.read',state=>{configAssert(Object.hasOwn(state.releases,releaseId),404,'NOT_FOUND');return structuredClone(state.releases[releaseId]);});}
@@ -128,7 +128,7 @@ export class CompanyConfigurationService {
  }
  async publish(actor:ConfigActor,validationId:string,expectedReleaseId:string|null,reason:string,key:string){actor=canonicalActor(actor);return this.command(actor,'config.publish','release.publish',key,{validationId,expectedReleaseId,reason},async(state,tx)=>{
   if(state.activeReleaseId){configAssert(!state.releases[state.activeReleaseId]?.hqExtension,409,'HQ_EXTENSION_PUBLISH_REQUIRED');}
-  if(this.hqExtensions&&state.activeReleaseId){configAssert(tx.domain,503,'SQL_DOMAIN_REQUIRED');const active=await tx.domain.query('SELECT config_release_id FROM dbo.crm_extension_release_snapshot WITH(UPDLOCK,HOLDLOCK) WHERE company_id=@companyKey AND config_release_id=@releaseId',{companyKey:tx.domain.companyKey,releaseId:state.activeReleaseId});configAssert(active.recordset.length===0,409,'HQ_EXTENSION_PUBLISH_REQUIRED');}
+  if(this.hqExtensions&&state.activeReleaseId){configAssert(tx.domain,503,'SQL_DOMAIN_REQUIRED');const active=await tx.domain.query('SELECT config_release_id FROM crm_extension_release_snapshot WHERE company_id=@companyKey AND config_release_id=@releaseId FOR UPDATE',{companyKey:tx.domain.companyKey,releaseId:state.activeReleaseId});configAssert(active.recordset.length===0,409,'HQ_EXTENSION_PUBLISH_REQUIRED');}
   const release=this.publishChange(state,actor,validationId,expectedReleaseId,reason);
   configAssert(!release.config.leadExtensionLayout,409,'HQ_EXTENSION_PUBLISH_REQUIRED');
   return release;

@@ -18,16 +18,16 @@ function refs(value:unknown):Reference[]{
 export class SqlHqExtensionDeploymentAuthority implements HqExtensionDeploymentAuthority {
  async assertPublisher(domain:Domain,actorId:string,companyId:string):Promise<void>{
   configAssert(uuid.test(actorId)&&uuid.test(companyId),400,'INVALID_CONTEXT');
-  const r=await domain.query<{user_id:number}>("SELECT u.user_id FROM dbo.crm_user u WITH(UPDLOCK,HOLDLOCK) JOIN dbo.crm_hq_field_administrator h WITH(UPDLOCK,HOLDLOCK) ON h.user_id=u.user_id WHERE u.public_id=@actorId AND u.is_active=1 AND u.deleted_yn=0 AND h.is_active=1 AND h.can_distribute=1",{actorId});
+  const r=await domain.query<{user_id:number}>("SELECT u.user_id FROM crm_user u JOIN crm_hq_field_administrator h ON h.user_id=u.user_id WHERE u.public_id=@actorId AND u.is_active=true AND u.deleted_yn=false AND h.is_active=true AND h.can_distribute=true FOR UPDATE OF u",{actorId});
   configAssert(r.recordset.length===1,403,'HQ_PUBLISHER_REQUIRED');
  }
  private async registry(domain:Domain,id:string):Promise<Registry>{
   configAssert(uuid.test(id)&&id===id.toLowerCase(),503,'HQ_REGISTRY_INVALID');
-  const r=await domain.query<{payload_json:string;content_hash:string}>("SELECT payload_json,content_hash FROM dbo.crm_hq_extension_release WITH(UPDLOCK,HOLDLOCK) WHERE release_id=@hqReleaseId",{hqReleaseId:id});
+  const r=await domain.query<{payload_json:string;content_hash:string}>("SELECT payload_json,content_hash FROM crm_hq_extension_release WHERE release_id=@hqReleaseId FOR UPDATE",{hqReleaseId:id});
   configAssert(r.recordset.length===1,409,'HQ_RELEASE_UNAVAILABLE');const row=r.recordset[0],value=JSON.parse(row.payload_json) as Registry;
   configAssert(value&&Object.keys(value).length===2&&value.id===id&&row.content_hash===hash(value),503,'HQ_REGISTRY_INVALID');const fields=refs(value.fields);
   configAssert(same(value.fields,fields),503,'HQ_REGISTRY_INVALID');
-  const versions=await domain.query<{field_id:string;definition_version:number}>("SELECT field_id,definition_version FROM dbo.crm_hq_extension_release_field WITH(UPDLOCK,HOLDLOCK) WHERE release_id=@hqReleaseId ORDER BY field_id",{hqReleaseId:id});
+  const versions=await domain.query<{field_id:string;definition_version:number}>("SELECT field_id,definition_version FROM crm_hq_extension_release_field WHERE release_id=@hqReleaseId ORDER BY field_id FOR UPDATE",{hqReleaseId:id});
   configAssert(same(versions.recordset.map(row=>({id:String(row.field_id).toLowerCase(),version:Number(row.definition_version)})),fields),503,'HQ_REGISTRY_INVALID');
   return {id,fields};
  }
@@ -35,9 +35,9 @@ export class SqlHqExtensionDeploymentAuthority implements HqExtensionDeploymentA
   const registered=await this.registry(domain,hqReleaseId);return same(registered.fields,refs(references));
  };
  async selectedForTarget(domain:Domain,_companyId:string):Promise<{hqReleaseId:string;fields:Reference[]}>{
-  const selected=await domain.query<{release_id:string}>("SELECT h.release_id FROM dbo.crm_hq_extension_target_head h WITH(UPDLOCK,HOLDLOCK) JOIN dbo.crm_company c WITH(HOLDLOCK) ON c.company_id=h.company_id WHERE h.company_id=@companyKey AND c.is_active=1",{companyKey:domain.companyKey});
+  const selected=await domain.query<{release_id:string}>("SELECT h.release_id FROM crm_hq_extension_target_head h JOIN crm_company c ON c.company_id=h.company_id WHERE h.company_id=@companyKey AND c.is_active=true FOR UPDATE OF h",{companyKey:domain.companyKey});
   configAssert(selected.recordset.length===1,409,'HQ_TARGET_NOT_ASSIGNED');const hqReleaseId=String(selected.recordset[0].release_id).toLowerCase(),registered=await this.registry(domain,hqReleaseId);
-  const assigned=await domain.query<{field_id:string;definition_version:number}>("SELECT field_id,definition_version FROM dbo.crm_standard_extension_assignment WITH(UPDLOCK,HOLDLOCK) WHERE company_id=@companyKey ORDER BY field_id",{companyKey:domain.companyKey});
+  const assigned=await domain.query<{field_id:string;definition_version:number}>("SELECT field_id,definition_version FROM crm_standard_extension_assignment WHERE company_id=@companyKey ORDER BY field_id FOR UPDATE",{companyKey:domain.companyKey});
   const items=assigned.recordset.map(row=>({id:String(row.field_id).toLowerCase(),version:Number(row.definition_version)}));
   configAssert(same(items,registered.fields),409,'HQ_TARGET_DEFINITIONS_CHANGED');
   return {hqReleaseId,fields:registered.fields};
