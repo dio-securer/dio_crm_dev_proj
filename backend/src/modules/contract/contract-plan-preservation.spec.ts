@@ -5,7 +5,7 @@ describe('legacy initial collection plan preservation',()=>{
  function fixture(existing:Array<{collection_plan_id:number;installment_no:number}>) {
   const writes:string[]=[];
   const query=async(sql:string)=>{
-   if(sql.startsWith('SELECT TOP 1 c.*')) return {recordset:[{contract_id:7,status:'DRAFT',contract_amount:100}]};
+   if(sql.startsWith('SELECT c.*')) return {recordset:[{contract_id:7,status:'DRAFT',contract_amount:100}]};
    if(sql.startsWith('SELECT collection_plan_id,installment_no')) return {recordset:existing};
    writes.push(sql);return {recordset:[],rowsAffected:[1]};
   };

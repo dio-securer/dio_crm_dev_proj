@@ -18,9 +18,9 @@ export type HiraHospitalInput = {
   openDate?: string;
 };
 
-const ACCOUNT_SELECT = `a.account_id, CONVERT(varchar(36),a.public_id) public_id, a.account_name, a.account_status, a.account_grade,
+const ACCOUNT_SELECT = `a.account_id, a.public_id::text public_id, a.account_name, a.account_status, a.account_grade,
   a.business_no, a.business_name, a.ceo_name, a.phone, a.fax, a.homepage, a.address, a.address_line1, a.address_line2,
-  a.hospital_address, a.zip_code, a.tax_email, a.provider_no, a.encrypted_provider_no, CONVERT(varchar(10),a.open_date,23) open_date,
+  a.hospital_address, a.zip_code, a.tax_email, a.provider_no, a.encrypted_provider_no, to_char(a.open_date,'YYYY-MM-DD') open_date,
   a.doctor_license_no, a.account_type, a.erp_customer_code, a.erp_approved_yn, a.integration_status, a.erp_trade_code,
   a.erp_approval_code, a.use_yn, a.churn_risk_yn, a.account_stat_code, a.owner_user_id, u.user_name owner_name, a.updated_at`;
 
@@ -44,8 +44,8 @@ export class CustomerService {
         if (found.recordset[0]) {
           await query(`UPDATE crm_lead SET hospital_name=@hospitalName, phone=@phone, address=@address, sido=@sido, sigungu=@sigungu,
             eupmyeondong=@eupmyeondong, latitude=@latitude, longitude=@longitude, provider_no=@providerNo,
-            open_date=@openDate, updated_at=SYSUTCDATETIME()
-            WHERE lead_id=@leadId AND hira_sync_exclude_yn=0`, { ...this.hiraParams(h), leadId: found.recordset[0].lead_id });
+            open_date=@openDate, updated_at=now()
+            WHERE lead_id=@leadId AND hira_sync_exclude_yn=false`, { ...this.hiraParams(h), leadId: found.recordset[0].lead_id });
           updated += 1;
         } else {
           const owner = await this.findAreaOwner(query, companyId, h.sido, h.sigungu);
@@ -55,7 +55,7 @@ export class CustomerService {
             @latitude,@longitude,@encryptedProviderNo,@providerNo,@openDate)`, { companyId, ownerUserId: owner, ...this.hiraParams(h) });
           created += 1;
         }
-        await query(`UPDATE crm_hira_hospital_inbox SET process_status='SUCCESS', processed_at=SYSUTCDATETIME()
+        await query(`UPDATE crm_hira_hospital_inbox SET process_status='SUCCESS', processed_at=now()
           WHERE company_id=@companyId AND batch_id=@batchId AND encrypted_provider_no=@encryptedProviderNo`, {
           companyId, batchId, encryptedProviderNo: h.encryptedProviderNo
         });
@@ -65,20 +65,20 @@ export class CustomerService {
   }
 
   async listLeads(companyId: number, ownerUserId?: number, status?: string, search?: string) {
-    const r = await this.db.query(`SELECT TOP 500 l.lead_id, CONVERT(varchar(36),l.public_id) public_id, l.hospital_name, l.status, l.owner_user_id,
+    const r = await this.db.query(`SELECT l.lead_id, l.public_id::text public_id, l.hospital_name, l.status, l.owner_user_id,
       u.user_name owner_name, l.phone, l.address, l.sido, l.sigungu, l.business_no, l.updated_at
       FROM crm_lead l LEFT JOIN crm_user u ON u.user_id=l.owner_user_id
-      WHERE l.company_id=@companyId AND l.deleted_yn=0
-        AND (@ownerUserId IS NULL OR l.owner_user_id=@ownerUserId)
-        AND (@status IS NULL OR l.status=@status)
-        AND (@search IS NULL OR l.hospital_name LIKE '%' + @search + '%' OR l.business_no LIKE '%' + @search + '%')
-      ORDER BY l.lead_id DESC`, { companyId, ownerUserId: ownerUserId ?? null, status: status ?? null, search: search?.trim() || null });
+      WHERE l.company_id=@companyId AND l.deleted_yn=false
+        AND (@ownerUserId::bigint IS NULL OR l.owner_user_id=@ownerUserId)
+        AND (@status::text IS NULL OR l.status=@status)
+        AND (@search::text IS NULL OR l.hospital_name ILIKE '%' || @search || '%' OR l.business_no ILIKE '%' || @search || '%')
+      ORDER BY l.lead_id DESC LIMIT 500`, { companyId, ownerUserId: ownerUserId ?? null, status: status ?? null, search: search?.trim() || null });
     return r.recordset;
   }
 
   async getLead(companyId: number, publicId: string) {
-    const r = await this.db.query(`SELECT TOP 1 *, CONVERT(varchar(36),public_id) public_id_text FROM crm_lead
-      WHERE company_id=@companyId AND public_id=@publicId AND deleted_yn=0`, { companyId, publicId });
+    const r = await this.db.query(`SELECT *, public_id::text public_id_text FROM crm_lead
+      WHERE company_id=@companyId AND public_id=@publicId AND deleted_yn=false LIMIT 1`, { companyId, publicId });
     if (!r.recordset[0]) throw new NotFoundException('Lead not found');
     return r.recordset[0];
   }
@@ -97,15 +97,14 @@ export class CustomerService {
     const sets = entries.map(([k], i) => `${allowed[k]}=@v${i}`);
     const params: Record<string, unknown> = { companyId, publicId, userId };
     entries.forEach(([, v], i) => params[`v${i}`] = v ?? null);
-    await this.db.query(`UPDATE crm_lead SET ${sets.join(',')}, updated_at=SYSUTCDATETIME(), updated_by=@userId
+    await this.db.query(`UPDATE crm_lead SET ${sets.join(',')}, updated_at=now(), updated_by=@userId
       WHERE company_id=@companyId AND public_id=@publicId`, params);
     return this.getLead(companyId, publicId);
   }
 
   async assignOwner(companyId: number, publicId: string, ownerUserId: number, actorUserId: number) {
-    const r = await this.db.query(`UPDATE crm_lead SET owner_user_id=@ownerUserId, updated_at=SYSUTCDATETIME(), updated_by=@actorUserId
-      OUTPUT CONVERT(varchar(36),inserted.public_id) public_id, inserted.owner_user_id
-      WHERE company_id=@companyId AND public_id=@publicId AND deleted_yn=0 AND status<>'CONVERTED'`,
+    const r = await this.db.query(`UPDATE crm_lead SET owner_user_id=@ownerUserId, updated_at=now(), updated_by=@actorUserId
+      WHERE company_id=@companyId AND public_id=@publicId AND deleted_yn=false AND status<>'CONVERTED' RETURNING public_id::text public_id, owner_user_id`,
       { companyId, publicId, ownerUserId, actorUserId });
     if (!r.recordset[0]) throw new NotFoundException('Editable lead not found');
     return r.recordset[0];
@@ -113,15 +112,15 @@ export class CustomerService {
 
   async transitionLead(companyId: number, publicId: string, toStatus: LeadStatus, reason: string | undefined, userId: number, permissions: string[]) {
     return this.db.transaction(async query => {
-      const r = await query<{ lead_id: number; status: LeadStatus; owner_user_id: number | null }>(`SELECT lead_id,status,owner_user_id FROM crm_lead WITH(UPDLOCK,ROWLOCK)
-        WHERE company_id=@companyId AND public_id=@publicId AND deleted_yn=0`, { companyId, publicId });
+      const r = await query<{ lead_id: number; status: LeadStatus; owner_user_id: number | null }>(`SELECT lead_id,status,owner_user_id FROM crm_lead
+        WHERE company_id=@companyId AND public_id=@publicId AND deleted_yn=false FOR UPDATE`, { companyId, publicId });
       const lead = r.recordset[0];
       if (!lead) throw new NotFoundException('Lead not found');
       if (lead.owner_user_id !== userId && !permissions.includes('LEAD.MANAGE')) throw new ForbiddenException('Only owner or manager can change lead status');
       const decision = canTransitionLead(lead.status, toStatus, permissions, reason);
       if (!decision.allowed) throw new BadRequestException(decision.error);
-      await query(`UPDATE crm_lead SET status=@toStatus, contact_exclude_reason=CASE WHEN @toStatus='CONTACT_EXCLUDED' THEN @reason ELSE contact_exclude_reason END,
-        updated_at=SYSUTCDATETIME(), updated_by=@userId WHERE lead_id=@leadId`, { toStatus, reason: reason ?? null, userId, leadId: lead.lead_id });
+      await query(`UPDATE crm_lead SET status=@toStatus::text, contact_exclude_reason=CASE WHEN @toStatus::text='CONTACT_EXCLUDED' THEN @reason ELSE contact_exclude_reason END,
+        updated_at=now(), updated_by=@userId WHERE lead_id=@leadId`, { toStatus, reason: reason ?? null, userId, leadId: lead.lead_id });
       await query(`INSERT INTO crm_lead_status_history(lead_id,from_status,to_status,reason,changed_by)
         VALUES(@leadId,@fromStatus,@toStatus,@reason,@userId)`, { leadId: lead.lead_id, fromStatus: lead.status, toStatus, reason: reason ?? null, userId });
       return { publicId, fromStatus: lead.status, toStatus, reverse: decision.reverse };
@@ -129,14 +128,14 @@ export class CustomerService {
   }
 
   async listAccounts(companyId: number, search?: string, scope = 'managed', ownerUserId?: number) {
-    const r = await this.db.query(`SELECT TOP 500 ${ACCOUNT_SELECT}
+    const r = await this.db.query(`SELECT ${ACCOUNT_SELECT}
       FROM crm_account a LEFT JOIN crm_user u ON u.user_id=a.owner_user_id
-      WHERE a.company_id=@companyId AND a.deleted_yn=0
+      WHERE a.company_id=@companyId AND a.deleted_yn=false
       AND (@scope <> 'mine' OR a.owner_user_id=@ownerUserId)
-      AND (@scope <> 'managed' OR (ISNULL(a.use_yn,'1') <> '0' AND a.account_status <> 'MERGED'))
-      AND (@search IS NULL OR a.account_name LIKE '%' + @search + '%' OR a.business_no LIKE '%' + @search + '%'
-        OR a.phone LIKE '%' + @search + '%' OR a.hospital_address LIKE '%' + @search + '%' OR a.provider_no LIKE '%' + @search + '%')
-      ORDER BY a.account_id DESC`, {
+      AND (@scope <> 'managed' OR (COALESCE(a.use_yn,'1') <> '0' AND a.account_status <> 'MERGED'))
+      AND (@search::text IS NULL OR a.account_name ILIKE '%' || @search || '%' OR a.business_no ILIKE '%' || @search || '%'
+        OR a.phone ILIKE '%' || @search || '%' OR a.hospital_address ILIKE '%' || @search || '%' OR a.provider_no ILIKE '%' || @search || '%')
+      ORDER BY a.account_id DESC LIMIT 500`, {
       companyId,
       search: search?.trim() || null,
       scope: scope || 'managed',
@@ -146,9 +145,9 @@ export class CustomerService {
   }
 
   async getAccount(companyId: number, publicId: string) {
-    const r = await this.db.query(`SELECT TOP 1 ${ACCOUNT_SELECT}
+    const r = await this.db.query(`SELECT ${ACCOUNT_SELECT}
       FROM crm_account a LEFT JOIN crm_user u ON u.user_id=a.owner_user_id
-      WHERE a.company_id=@companyId AND a.public_id=@publicId AND a.deleted_yn=0`, { companyId, publicId });
+      WHERE a.company_id=@companyId AND a.public_id=@publicId AND a.deleted_yn=false LIMIT 1`, { companyId, publicId });
     if (!r.recordset[0]) throw new NotFoundException('Account not found');
     return this.mapAccount(r.recordset[0]);
   }
@@ -163,10 +162,9 @@ export class CustomerService {
         company_id,owner_user_id,account_name,account_status,account_grade,business_name,business_no,ceo_name,phone,fax,homepage,
         address,address_line1,address_line2,hospital_address,zip_code,tax_email,provider_no,encrypted_provider_no,open_date,
         doctor_license_no,account_type,use_yn,churn_risk_yn,account_stat_code,created_by,updated_by)
-      OUTPUT CONVERT(varchar(36),inserted.public_id) public_id
       VALUES(@companyId,@userId,@accountName,@accountStatus,@accountGrade,@businessName,@businessNo,@ceoName,@phone,@fax,@homepage,
         @address,@addressLine1,@addressLine2,@hospitalAddress,@zipCode,@taxEmail,@providerNo,@encryptedProviderNo,@openDate,
-        @doctorLicenseNo,@accountType,@useYn,@churnRiskYn,@accountStatCode,@userId,@userId)`, {
+        @doctorLicenseNo,@accountType,@useYn,@churnRiskYn,@accountStatCode,@userId,@userId) RETURNING public_id::text public_id`, {
       companyId, userId, ...values
     });
     return this.getAccount(companyId, r.recordset[0].public_id);
@@ -189,14 +187,14 @@ export class CustomerService {
         address_line1=@addressLine1, address_line2=@addressLine2, hospital_address=@hospitalAddress, zip_code=@zipCode,
         tax_email=@taxEmail, provider_no=@providerNo, encrypted_provider_no=@encryptedProviderNo, open_date=@openDate,
         doctor_license_no=@doctorLicenseNo, account_type=@accountType, use_yn=@useYn, churn_risk_yn=@churnRiskYn,
-        account_stat_code=@accountStatCode, updated_at=SYSUTCDATETIME(), updated_by=@userId
-      WHERE company_id=@companyId AND public_id=@publicId AND deleted_yn=0`, { companyId, publicId, userId, ...values });
+        account_stat_code=@accountStatCode, updated_at=now(), updated_by=@userId
+      WHERE company_id=@companyId AND public_id=@publicId AND deleted_yn=false`, { companyId, publicId, userId, ...values });
     return this.getAccount(companyId, publicId);
   }
 
   async duplicateAccounts(companyId: number, businessNo: string) {
-    const r = await this.db.query(`SELECT account_id, CONVERT(varchar(36),public_id) public_id, account_name, business_no, erp_customer_code, account_status
-      FROM crm_account WHERE company_id=@companyId AND business_no=@businessNo AND deleted_yn=0 ORDER BY account_id`, { companyId, businessNo });
+    const r = await this.db.query(`SELECT account_id, public_id::text public_id, account_name, business_no, erp_customer_code, account_status
+      FROM crm_account WHERE company_id=@companyId AND business_no=@businessNo AND deleted_yn=false ORDER BY account_id`, { companyId, businessNo });
     return r.recordset;
   }
 
@@ -210,14 +208,14 @@ export class CustomerService {
         if (dup.erp_customer_code && primary.erp_customer_code && dup.erp_customer_code !== primary.erp_customer_code) {
           throw new ConflictException('Different ERP customer codes require manual review');
         }
-        await query(`UPDATE crm_contact SET account_id=@primaryId, updated_at=SYSUTCDATETIME(), updated_by=@userId WHERE account_id=@duplicateId AND deleted_yn=0`,
+        await query(`UPDATE crm_contact SET account_id=@primaryId, updated_at=now(), updated_by=@userId WHERE account_id=@duplicateId AND deleted_yn=false`,
           { primaryId: primary.account_id, duplicateId: dup.account_id, userId });
-        await query(`UPDATE crm_opportunity SET account_id=@primaryId, updated_at=SYSUTCDATETIME(), updated_by=@userId WHERE account_id=@duplicateId`,
+        await query(`UPDATE crm_opportunity SET account_id=@primaryId, updated_at=now(), updated_by=@userId WHERE account_id=@duplicateId`,
           { primaryId: primary.account_id, duplicateId: dup.account_id, userId });
         await query(`INSERT INTO crm_account_merge_history(primary_account_id,merged_account_id,merge_snapshot_json,merged_by)
           VALUES(@primaryId,@duplicateId,@snapshot,@userId)`, { primaryId: primary.account_id, duplicateId: dup.account_id, snapshot: JSON.stringify(dup), userId });
-        await query(`UPDATE crm_account SET account_status='MERGED', merged_into_account_id=@primaryId, deleted_yn=1,
-          updated_at=SYSUTCDATETIME(), updated_by=@userId WHERE account_id=@duplicateId`, { primaryId: primary.account_id, duplicateId: dup.account_id, userId });
+        await query(`UPDATE crm_account SET account_status='MERGED', merged_into_account_id=@primaryId, deleted_yn=true,
+          updated_at=now(), updated_by=@userId WHERE account_id=@duplicateId`, { primaryId: primary.account_id, duplicateId: dup.account_id, userId });
       }
       return { primaryPublicId, mergedPublicIds: ids };
     });
@@ -225,7 +223,7 @@ export class CustomerService {
 
   async convertLead(companyId: number, publicId: string, input: { accountMode: 'NEW' | 'EXISTING'; existingAccountPublicId?: string; opportunityName?: string }, userId: number) {
     return this.db.transaction(async query => {
-      const lr = await query<any>(`SELECT TOP 1 * FROM crm_lead WITH(UPDLOCK,ROWLOCK) WHERE company_id=@companyId AND public_id=@publicId AND deleted_yn=0`, { companyId, publicId });
+      const lr = await query<any>(`SELECT * FROM crm_lead WHERE company_id=@companyId AND public_id=@publicId AND deleted_yn=false LIMIT 1 FOR UPDATE`, { companyId, publicId });
       const lead = lr.recordset[0];
       if (!lead) throw new NotFoundException('Lead not found');
       if (lead.status === 'CONVERTED') throw new ConflictException('Lead already converted');
@@ -238,12 +236,11 @@ export class CustomerService {
         account = await this.accountByPublicId(query, companyId, input.existingAccountPublicId);
       } else {
         if (lead.business_no) {
-          const dup = await query<{ account_id: number }>(`SELECT TOP 1 account_id FROM crm_account WHERE company_id=@companyId AND business_no=@businessNo AND deleted_yn=0`, { companyId, businessNo: lead.business_no });
+          const dup = await query<{ account_id: number }>(`SELECT account_id FROM crm_account WHERE company_id=@companyId AND business_no=@businessNo AND deleted_yn=false LIMIT 1`, { companyId, businessNo: lead.business_no });
           if (dup.recordset[0]) throw new ConflictException('Duplicate account exists for business number; choose EXISTING account');
         }
         const ar = await query<{ account_id: number; public_id: string }>(`INSERT INTO crm_account(company_id,owner_user_id,account_name,business_no,provider_no,phone,address,latitude,longitude,created_by)
-          OUTPUT inserted.account_id, CONVERT(varchar(36),inserted.public_id) public_id
-          VALUES(@companyId,@ownerUserId,@accountName,@businessNo,@providerNo,@phone,@address,@latitude,@longitude,@userId)`, {
+          VALUES(@companyId,@ownerUserId,@accountName,@businessNo,@providerNo,@phone,@address,@latitude,@longitude,@userId) RETURNING account_id, public_id::text public_id`, {
           companyId, ownerUserId: lead.owner_user_id, accountName: lead.hospital_name, businessNo: lead.business_no, providerNo: lead.provider_no,
           phone: lead.phone, address: lead.address, latitude: lead.latitude, longitude: lead.longitude, userId
         });
@@ -252,8 +249,7 @@ export class CustomerService {
 
       let contactId: number | null = null;
       if (lead.keyman_name) {
-        const cr = await query<{ contact_id: number }>(`INSERT INTO crm_contact(company_id,account_id,contact_type,contact_name,mobile,email,school,cohort,major,created_by)
-          OUTPUT inserted.contact_id VALUES(@companyId,@accountId,@type,@name,@mobile,@email,@school,@cohort,@major,@userId)`, {
+        const cr = await query<{ contact_id: number }>(`INSERT INTO crm_contact(company_id,account_id,contact_type,contact_name,mobile,email,school,cohort,major,created_by) VALUES(@companyId,@accountId,@type,@name,@mobile,@email,@school,@cohort,@major,@userId) RETURNING contact_id`, {
           companyId, accountId: account.account_id, type: lead.keyman_type, name: lead.keyman_name, mobile: lead.keyman_mobile, email: lead.keyman_email,
           school: lead.school, cohort: lead.cohort, major: lead.major, userId
         });
@@ -261,8 +257,7 @@ export class CustomerService {
       }
 
       const or = await query<{ opportunity_id: number; public_id: string }>(`INSERT INTO crm_opportunity(company_id,account_id,owner_user_id,opportunity_name,stage,record_type,converted_from_lead_id,created_by)
-        OUTPUT inserted.opportunity_id, CONVERT(varchar(36),inserted.public_id) public_id
-        VALUES(@companyId,@accountId,@ownerUserId,@opportunityName,'NEEDS_ANALYSIS','NEW',@leadId,@userId)`, {
+        VALUES(@companyId,@accountId,@ownerUserId,@opportunityName,'NEEDS_ANALYSIS','NEW',@leadId,@userId) RETURNING opportunity_id, public_id::text public_id`, {
         companyId, accountId: account.account_id, ownerUserId: lead.owner_user_id,
         opportunityName: input.opportunityName?.trim() || `${lead.hospital_name} 신규 영업기회`, leadId: lead.lead_id, userId
       });
@@ -271,8 +266,8 @@ export class CustomerService {
       await query(`INSERT INTO crm_lead_conversion_history(lead_id,account_id,contact_id,opportunity_id,converted_by)
         VALUES(@leadId,@accountId,@contactId,@opportunityId,@userId)`, { leadId: lead.lead_id, accountId: account.account_id, contactId, opportunityId: opportunity.opportunity_id, userId });
       await query(`INSERT INTO crm_lead_status_history(lead_id,from_status,to_status,reason,changed_by)
-        VALUES(@leadId,@fromStatus,'CONVERTED',N'Lead Convert',@userId)`, { leadId: lead.lead_id, fromStatus: lead.status, userId });
-      await query(`UPDATE crm_lead SET status='CONVERTED', converted_at=SYSUTCDATETIME(), converted_by=@userId, updated_at=SYSUTCDATETIME(), updated_by=@userId WHERE lead_id=@leadId`, { leadId: lead.lead_id, userId });
+        VALUES(@leadId,@fromStatus,'CONVERTED','Lead Convert',@userId)`, { leadId: lead.lead_id, fromStatus: lead.status, userId });
+      await query(`UPDATE crm_lead SET status='CONVERTED', converted_at=now(), converted_by=@userId, updated_at=now(), updated_by=@userId WHERE lead_id=@leadId`, { leadId: lead.lead_id, userId });
 
       return { leadPublicId: publicId, accountPublicId: account.public_id, contactId, opportunityPublicId: opportunity.public_id };
     });
@@ -286,14 +281,14 @@ export class CustomerService {
 
   private async findAreaOwner(query: DbQuery, companyId: number, sido?: string, sigungu?: string) {
     if (!sido || !sigungu) return null;
-    const r = await query<{ owner_user_id: number }>(`SELECT TOP 1 owner_user_id FROM crm_sales_area_owner
-      WHERE company_id=@companyId AND sido=@sido AND sigungu=@sigungu AND is_active=1 ORDER BY priority, sales_area_owner_id`, { companyId, sido, sigungu });
+    const r = await query<{ owner_user_id: number }>(`SELECT owner_user_id FROM crm_sales_area_owner
+      WHERE company_id=@companyId AND sido=@sido AND sigungu=@sigungu AND is_active=true ORDER BY priority, sales_area_owner_id LIMIT 1`, { companyId, sido, sigungu });
     return r.recordset[0]?.owner_user_id ?? null;
   }
 
   private async accountByPublicId(query: DbQuery, companyId: number, publicId: string) {
-    const r = await query<any>(`SELECT TOP 1 account_id, CONVERT(varchar(36),public_id) public_id, account_name, business_no, erp_customer_code
-      FROM crm_account WHERE company_id=@companyId AND public_id=@publicId AND deleted_yn=0`, { companyId, publicId });
+    const r = await query<any>(`SELECT account_id, public_id::text public_id, account_name, business_no, erp_customer_code
+      FROM crm_account WHERE company_id=@companyId AND public_id=@publicId AND deleted_yn=false LIMIT 1`, { companyId, publicId });
     if (!r.recordset[0]) throw new NotFoundException('Account not found');
     return r.recordset[0] as { account_id: number; public_id: string; account_name: string; business_no?: string; erp_customer_code?: string };
   }

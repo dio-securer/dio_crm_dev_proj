@@ -4,19 +4,19 @@
   "rules": {
     "G03": {
       "total": {
-        "lines": 16628,
-        "bytes": 2391433
+        "lines": 16617,
+        "bytes": 2390124
       },
       "files": {
         "backend/src/customization": {"activity-report-gateway.ts":{"lines":93,"bytes":16744},"config-service.ts":{"lines":242,"bytes":45555},"contract-gateway.ts":{"lines":83,"bytes":19055},"lead-commands.ts":{"lines":88,"bytes":15171},"lead-extension-contract.ts":{"lines":170,"bytes":16706},"legacy-boundary.ts":{"lines":89,"bytes":22345}},
         "backend/src/hq-mock": {"activity-routes.ts":{"lines":330,"bytes":32180},"app.ts":{"lines":559,"bytes":50444},"customer-routes.ts":{"lines":507,"bytes":65229},"interfaces.ts":{"lines":514,"bytes":55091},"order-routes.ts":{"lines":196,"bytes":17522},"sales-routes.ts":{"lines":567,"bytes":60023}},
-        "backend/src/modules/activity": {"activity.service.ts":{"lines":384,"bytes":30159}},
+        "backend/src/modules/activity": {"activity.service.ts":{"lines":380,"bytes":29691}},
         "backend/src/modules/admin": {"mock.module.ts":{"lines":317,"bytes":23550}},
-        "backend/src/modules/analytics": {"analytics.service.ts":{"lines":254,"bytes":18793}},
-        "backend/src/modules/contract": {"contract.service.ts":{"lines":259,"bytes":22069}},
-        "backend/src/modules/customer": {"customer.service.ts":{"lines":378,"bytes":25855}},
-        "backend/src/modules/opportunity": {"opportunity.service.ts":{"lines":197,"bytes":15573}},
-        "backend/src/modules/order": {"order.service.ts":{"lines":258,"bytes":21033}},
+        "backend/src/modules/analytics": {"analytics.service.ts":{"lines":254,"bytes":18687}},
+        "backend/src/modules/contract": {"contract.service.ts":{"lines":258,"bytes":21880}},
+        "backend/src/modules/customer": {"customer.service.ts":{"lines":373,"bytes":25612}},
+        "backend/src/modules/opportunity": {"opportunity.service.ts":{"lines":196,"bytes":15464}},
+        "backend/src/modules/order": {"order.service.ts":{"lines":258,"bytes":20839}},
         "frontend/src": {"AccountsPage.tsx":{"lines":545,"bytes":35244}},
         "frontend/src/admin": {"AdvancedDesigner.tsx":{"lines":40,"bytes":15161},"ApprovalsPage.tsx":{"lines":29,"bytes":18431},"MockEntry.tsx":{"lines":121,"bytes":16858},"SecurityPages.tsx":{"lines":53,"bytes":17694}},
         "frontend/src/app": {"hq-runtime-standard.ts":{"lines":309,"bytes":35499},"hq-standard-registry.ts":{"lines":510,"bytes":83875}},

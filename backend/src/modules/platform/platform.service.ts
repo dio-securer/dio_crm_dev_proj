@@ -14,7 +14,7 @@ export class PlatformService {
   users(companyId: number) {
     return this.db.query(`
       SELECT user_id, public_id, login_id, user_name, email, organization_id, erp_user_code, is_active
-      FROM crm_user WHERE company_id=@companyId AND deleted_yn=0 ORDER BY user_name
+      FROM crm_user WHERE company_id=@companyId AND deleted_yn=false ORDER BY user_name
     `, { companyId }).then(r => r.recordset);
   }
 
@@ -22,21 +22,21 @@ export class PlatformService {
     return this.db.query(`
       SELECT organization_id, public_id, organization_code, organization_name, organization_type,
              parent_organization_id, erp_org_code, is_active
-      FROM crm_organization WHERE company_id=@companyId AND deleted_yn=0 ORDER BY organization_name
+      FROM crm_organization WHERE company_id=@companyId AND deleted_yn=false ORDER BY organization_name
     `, { companyId }).then(r => r.recordset);
   }
 
   commonCodes(groupCode: string) {
     return this.db.query(`
       SELECT code, code_name, sort_order, is_active
-      FROM crm_common_code WHERE group_code=@groupCode AND deleted_yn=0 ORDER BY sort_order, code
+      FROM crm_common_code WHERE group_code=@groupCode AND deleted_yn=false ORDER BY sort_order, code
     `, { groupCode }).then(r => r.recordset);
   }
 
   notifications(userId: number) {
     return this.db.query(`
-      SELECT TOP 100 notification_id, notification_type, title, body, read_at, created_at
-      FROM crm_notification WHERE user_id=@userId ORDER BY notification_id DESC
+      SELECT notification_id, notification_type, title, body, read_at, created_at
+      FROM crm_notification WHERE user_id=@userId ORDER BY notification_id DESC LIMIT 100
     `, { userId }).then(r => r.recordset);
   }
 
@@ -51,16 +51,16 @@ export class PlatformService {
 
   auditLogs(companyId: number) {
     return this.db.query(`
-      SELECT TOP 200 audit_log_id, entity_type, entity_id, action, actor_user_id, request_id, created_at
-      FROM crm_audit_log WHERE company_id=@companyId ORDER BY audit_log_id DESC
+      SELECT audit_log_id, entity_type, entity_id, action, actor_user_id, request_id, created_at
+      FROM crm_audit_log WHERE company_id=@companyId ORDER BY audit_log_id DESC LIMIT 200
     `, { companyId }).then(r => r.recordset);
   }
 
   interfaceLogs(companyId: number) {
     return this.db.query(`
-      SELECT TOP 200 interface_log_id, request_id, interface_code, direction, entity_type, entity_id,
+      SELECT interface_log_id, request_id, interface_code, direction, entity_type, entity_id,
              status, retry_count, requested_at, responded_at, error_message
-      FROM crm_interface_log WHERE company_id=@companyId ORDER BY interface_log_id DESC
+      FROM crm_interface_log WHERE company_id=@companyId ORDER BY interface_log_id DESC LIMIT 200
     `, { companyId }).then(r => r.recordset);
   }
 }

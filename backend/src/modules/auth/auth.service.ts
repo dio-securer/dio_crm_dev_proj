@@ -43,9 +43,9 @@ export class AuthService {
 
     const oldHash = this.hashToken(refreshToken);
     const stored = await this.db.query<{ refresh_token_id: number }>(`
-      SELECT TOP 1 refresh_token_id
+      SELECT refresh_token_id
       FROM crm_refresh_token
-      WHERE user_id=@userId AND token_hash=@hash AND revoked_at IS NULL AND expires_at>SYSUTCDATETIME()
+      WHERE user_id=@userId AND token_hash=@hash AND revoked_at IS NULL AND expires_at>now() LIMIT 1
     `, { userId: token.sub, hash: oldHash });
     if (!stored.recordset[0]) throw new UnauthorizedException('Refresh token revoked or expired');
 
@@ -55,7 +55,7 @@ export class AuthService {
     const tokens = await this.issueTokens(payload);
 
     await this.db.query(`
-      UPDATE crm_refresh_token SET revoked_at=SYSUTCDATETIME()
+      UPDATE crm_refresh_token SET revoked_at=now()
       WHERE refresh_token_id=@id AND revoked_at IS NULL
     `, { id: stored.recordset[0].refresh_token_id });
     await this.storeRefreshToken(row.user_id, tokens.refreshToken);
@@ -66,7 +66,7 @@ export class AuthService {
   async logout(refreshToken: string) {
     const hash = this.hashToken(refreshToken);
     await this.db.query(`
-      UPDATE crm_refresh_token SET revoked_at=SYSUTCDATETIME()
+      UPDATE crm_refresh_token SET revoked_at=now()
       WHERE token_hash=@hash AND revoked_at IS NULL
     `, { hash });
     return { success: true };
@@ -76,21 +76,21 @@ export class AuthService {
   // always wins over a synthetic one (negative ids, e.g. the virtual ERP organisation), and ties go to the oldest user.
   private async findUserByLogin(loginId: string): Promise<LoginRow | undefined> {
     const result = await this.db.query<LoginRow>(`
-      SELECT TOP 1 u.user_id, CONVERT(varchar(36), u.public_id) public_id, u.login_id,
+      SELECT u.user_id, u.public_id::text public_id, u.login_id,
              u.user_name, u.company_id, c.company_code, u.organization_id, u.password_hash
       FROM crm_user u LEFT JOIN crm_company c ON c.company_id=u.company_id
-      WHERE u.login_id=@loginId AND u.is_active=1 AND u.deleted_yn=0
-      ORDER BY CASE WHEN u.company_id < 0 THEN 1 ELSE 0 END, u.user_id
+      WHERE lower(u.login_id)=lower(@loginId) AND u.is_active=true AND u.deleted_yn=false
+      ORDER BY CASE WHEN u.company_id < 0 THEN 1 ELSE 0 END, u.user_id LIMIT 1
     `, { loginId });
     return result.recordset[0];
   }
 
   private async findUserById(userId: number): Promise<LoginRow | undefined> {
     const result = await this.db.query<LoginRow>(`
-      SELECT TOP 1 u.user_id, CONVERT(varchar(36), u.public_id) public_id, u.login_id,
+      SELECT u.user_id, u.public_id::text public_id, u.login_id,
              u.user_name, u.company_id, c.company_code, u.organization_id, u.password_hash
       FROM crm_user u LEFT JOIN crm_company c ON c.company_id=u.company_id
-      WHERE u.user_id=@userId AND u.is_active=1 AND u.deleted_yn=0
+      WHERE u.user_id=@userId AND u.is_active=true AND u.deleted_yn=false LIMIT 1
     `, { userId });
     return result.recordset[0];
   }
@@ -99,14 +99,14 @@ export class AuthService {
     const roleResult = await this.db.query<{ role_code: string; data_scope: JwtPayload['scope'] }>(`
       SELECT r.role_code, r.data_scope
       FROM crm_user_role ur JOIN crm_role r ON r.role_id=ur.role_id
-      WHERE ur.user_id=@userId AND r.is_active=1
+      WHERE ur.user_id=@userId AND r.is_active=true
     `, { userId: row.user_id });
     const permissionResult = await this.db.query<{ permission_code: string }>(`
       SELECT DISTINCT p.permission_code
       FROM crm_user_role ur
       JOIN crm_role_permission rp ON rp.role_id=ur.role_id
       JOIN crm_permission p ON p.permission_id=rp.permission_id
-      WHERE ur.user_id=@userId AND p.is_active=1
+      WHERE ur.user_id=@userId AND p.is_active=true
     `, { userId: row.user_id });
 
     // bigint columns come back from the SQL Server driver as strings; the token carries numbers.
@@ -139,7 +139,7 @@ export class AuthService {
   private async storeRefreshToken(userId: number, refreshToken: string) {
     await this.db.query(`
       INSERT INTO crm_refresh_token(user_id, token_hash, expires_at)
-      VALUES(@userId, @hash, DATEADD(day, @days, SYSUTCDATETIME()))
+      VALUES(@userId, @hash, (now() + (@days::int) * interval '1 day'))
     `, { userId, hash: this.hashToken(refreshToken), days: env.JWT_REFRESH_EXPIRES_DAYS });
   }
 
