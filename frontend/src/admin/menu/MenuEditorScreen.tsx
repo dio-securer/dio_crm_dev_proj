@@ -20,7 +20,7 @@ export function MenuEditorScreen() {
     <main>
       <MenuEditor key={m.publishedVersionId} model={m}
         reload={() => { void client.invalidateQueries({ queryKey: ['menu-editor'] }); void client.invalidateQueries({ queryKey: ['engine-menu'] }); }}
-        preview={(role, companyId) => readMenuPreview(role, companyId, locale)}
+        preview={(role, companyCode) => readMenuPreview(role, companyCode, locale)}
         actions={{
           stage: (changes, note) => stageMenu({ changes, baseVersionId: m.publishedVersionId, ...(note ? { note } : {}) }),
           publish: publishVersion, rollback: rollbackVersion,

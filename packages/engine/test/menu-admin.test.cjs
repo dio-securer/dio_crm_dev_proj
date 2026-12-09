@@ -37,14 +37,14 @@ test('index: nodes with both names, engine objects, roles and icons; editors onl
 test('stage: rename, reorder, turn off, companies, bottom bar swap and a new group with an object under it', async () => {
   const { admin, versions, v1 } = await setup();
   const id = (await admin.stage({ baseVersionId: v1, note: 'menu', changes: [
-    { op: 'set', id: 'contact', labels: L('KO customer contacts', 'Customer contacts'), order: 5, companyIds: [-2, -1, -2] },
+    { op: 'set', id: 'contact', labels: L('KO customer contacts', 'Customer contacts'), order: 5, companyCodes: ['TEST2', 'TEST1', 'TEST2'] },
     { op: 'set', id: 'ops', active: false },
     { op: 'set', id: 'order', mobile: null },
     { op: 'set', id: 'contact', mobile: 5 },
   ] }, EDITOR).catch(e => e)).id;
   assert.equal(id, undefined, 'one node twice in one list is refused');
   const staged = (await admin.stage({ baseVersionId: v1, changes: [
-    { op: 'set', id: 'contact', labels: L('KO customer contacts', 'Customer contacts'), order: 5, companyIds: [-2, -1, -2], mobile: 5 },
+    { op: 'set', id: 'contact', labels: L('KO customer contacts', 'Customer contacts'), order: 5, companyCodes: ['TEST2', 'TEST1', 'TEST2'], mobile: 5 },
     { op: 'set', id: 'ops', active: false },
     { op: 'set', id: 'order', mobile: null },
     { op: 'add', id: 'field_work', parentId: null, labels: L('KO field work', 'Field work'), order: 15 },
@@ -52,13 +52,13 @@ test('stage: rename, reorder, turn off, companies, bottom bar swap and a new gro
   ] }, EDITOR)).id;
   const m = await modelOf(versions, staged);
   const node = k => m.bundle.menu.nodes.find(n => n.id === k);
-  assert.deepEqual(node('contact').companyIds, [-2, -1]);
+  assert.deepEqual(node('contact').companyCodes, ['TEST1', 'TEST2']);
   assert.equal(node('contact').mobile, 5);
   assert.equal(node('order').mobile, undefined);
   assert.equal(node('ops').active, false);
   assert.equal(m.term('menu.contact', 'en-US'), 'Customer contacts');
   assert.equal(m.term('menu.field_activity', 'en-US'), 'Field activities');
-  const built = buildMenu(m, { companyId: -1 }, 'en-US');
+  const built = buildMenu(m, { companyCode: 'TEST1' }, 'en-US');
   assert.deepEqual(built.tree.map(i => i.id), ['sales', 'field_work', 'deals', 'insight', 'inbox']);
   assert.equal(built.mobile.at(-1).id, 'contact');
   const files = await admin.changedFiles(staged, EDITOR);
@@ -76,9 +76,9 @@ test('refusals, load checks and a stale base', async () => {
     { op: 'add', id: 'x1', parentId: null, labels: L('', 'b') },
     { op: 'add', id: 'x2', parentId: null, labels: L('a', 'b'), object: 'nothing' },
     { op: 'add', id: 'x3', parentId: null, labels: L('a', 'b'), object: 'lead', route: '/x' },
-    { op: 'set', id: 'contact', companyIds: ['x'] },
+    { op: 'set', id: 'contact', companyCodes: ['x!'] },
     { op: 'remove', id: 'pipeline' },
-  ] }, EDITOR)), ['NOT_FOUND [#0]/id', 'PLACE [#1]/mobile', 'TYPE [#2]/icon', 'KEY_TAKEN [#3]/id', 'KEY [#4]/id', 'LABEL [#5]/labels', 'NOT_FOUND [#6]/object', 'TYPE [#7]', 'RANGE [#8]/companyIds', 'SCHEMA [#9]']);
+  ] }, EDITOR)), ['NOT_FOUND [#0]/id', 'PLACE [#1]/mobile', 'TYPE [#2]/icon', 'KEY_TAKEN [#3]/id', 'KEY [#4]/id', 'LABEL [#5]/labels', 'NOT_FOUND [#6]/object', 'TYPE [#7]', 'RANGE [#8]/companyCodes', 'SCHEMA [#9]']);
   // Two nodes in one bottom bar slot pass the change checks but not the load checks (R13).
   await assert.rejects(admin.stage({ baseVersionId: v1, changes: [{ op: 'set', id: 'contact', mobile: 1 }] }, EDITOR), e => e.code === 'INVALID_METADATA' && e.issues.some(i => i.code === 'R13_MENU_MOBILE_SLOT'));
   await assert.rejects(admin.stage({ baseVersionId: v1, changes: [{ op: 'set', id: 'sales', parentId: 'lead' }] }, EDITOR), e => e.code === 'INVALID_METADATA' && e.issues.some(i => i.code === 'R13_MENU_CYCLE'));
@@ -89,11 +89,11 @@ test('refusals, load checks and a stale base', async () => {
 
 test('see as this role: the menu and object access of one role in one company; editors only; bad queries refused', async () => {
   const { admin } = await setup();
-  const p = await admin.preview({ role: 'SALES_REP', companyId: '-1', locale: 'ko-KR' }, EDITOR);
+  const p = await admin.preview({ role: 'SALES_REP', companyCode: 'TEST1', locale: 'ko-KR' }, EDITOR);
   assert.equal(p.objects.find(o => o.object === 'lead').create, true);
   assert.ok(p.menu.tree.length > 0);
-  await rejects(admin.preview({ role: 'sales rep', companyId: '-1', locale: 'ko-KR' }, EDITOR), 'BAD_REQUEST');
-  await rejects(admin.preview({ role: 'SALES_REP', companyId: 'x', locale: 'ko-KR' }, EDITOR), 'BAD_REQUEST');
-  await rejects(admin.preview({ role: 'SALES_REP', companyId: '-1', locale: 'fr' }, EDITOR), 'BAD_REQUEST');
-  await rejects(admin.preview({ role: 'SALES_REP', companyId: '-1', locale: 'ko-KR' }, { userId: 'x', permissions: [] }), 'FORBIDDEN');
+  await rejects(admin.preview({ role: 'sales rep', companyCode: 'TEST1', locale: 'ko-KR' }, EDITOR), 'BAD_REQUEST');
+  await rejects(admin.preview({ role: 'SALES_REP', companyCode: 'x!', locale: 'ko-KR' }, EDITOR), 'BAD_REQUEST');
+  await rejects(admin.preview({ role: 'SALES_REP', companyCode: 'TEST1', locale: 'fr' }, EDITOR), 'BAD_REQUEST');
+  await rejects(admin.preview({ role: 'SALES_REP', companyCode: 'TEST1', locale: 'ko-KR' }, { userId: 'x', permissions: [] }), 'FORBIDDEN');
 });

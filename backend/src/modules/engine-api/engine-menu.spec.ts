@@ -10,7 +10,7 @@ import { join } from 'node:path';
 const koMenu: Record<string, string> = JSON.parse(readFileSync(join(__dirname, '../../../../metadata/terms/ko-KR/menu.json'), 'utf8'));
 
 const token = (publicId: string, roles: string[], companyId = -1, permissions: string[] = []): JwtPayload =>
-  ({ sub: 1, publicId, loginId: publicId, name: publicId, companyId, roles, permissions, scope: 'SELF' });
+  ({ sub: 1, publicId, loginId: publicId, name: publicId, companyId, companyCode: `TEST${-companyId}`, roles, permissions, scope: 'SELF' });
 const ids = (items: { id: string; children: unknown[] }[]): string[] => items.flatMap(i => [i.id, ...ids(i.children as never)]);
 
 describe('my menu and the company switch of an object', () => {
@@ -33,7 +33,7 @@ describe('my menu and the company switch of an object', () => {
   });
 
   it('a lead menu only for company -2 closes leads in company -1 (list, create, screen settings), not in -2', async () => {
-    const files = editJson(readMetadata({ security: true }), 'metadata/menu.json', doc => { doc.nodes.find((n: { id: string }) => n.id === 'lead').companyIds = [-2]; });
+    const files = editJson(readMetadata({ security: true }), 'metadata/menu.json', doc => { doc.nodes.find((n: { id: string }) => n.id === 'lead').companyCodes = ['TEST2']; });
     const { api } = await engineFixture(files);
     const one = callerOf(token('v-sales-gangnam-1', ['SALES_REP'], -1)), two = callerOf(token('v-sales-gangnam-1', ['SALES_REP'], -2));
     await expect(api.list(one, 'lead', {})).rejects.toMatchObject({ status: 403, code: 'OBJECT_ACCESS_DENIED' });

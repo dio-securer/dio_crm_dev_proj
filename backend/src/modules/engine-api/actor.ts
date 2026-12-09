@@ -14,6 +14,7 @@ export function callerOf(user: JwtPayload | undefined): Caller {
   const unit = user.organizationId;
   return {
     companyId: user.companyId,
+    ...(typeof user.companyCode === 'string' && user.companyCode ? { companyCode: user.companyCode } : {}),
     actor: {
       userId: user.publicId,
       permissions: Array.isArray(user.permissions) ? [...user.permissions] : [],

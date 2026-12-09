@@ -2,6 +2,7 @@
 // Every path is relative to the repository root and starts with `metadata/`.
 import { z } from 'zod';
 import { payloadSchemas } from '../admin/schemas';
+import { engineFeaturesSchema } from './company-scope';
 import { permissionSetsFileSchema, profilesFileSchema } from './security-schemas';
 import { engineMenuSchema } from './menu-schemas';
 import { deprecationRecordSchema, objectAccessSchema, objectActionsSchema, objectApprovalSchema, fieldDefSchema, objectDefSchema, overlaySchema, screenEntrySchema } from './schemas';
@@ -14,7 +15,7 @@ export const OBJECT_FILES = { 'list-views.json': 'listViews', 'actions.json': 'a
 export const OBJECT_FILE_SCHEMAS = { listViews: payloadSchemas.LIST_VIEW, actions: objectActionsSchema, rules: payloadSchemas.RULE, workflow: payloadSchemas.WORKFLOW, access: objectAccessSchema, approval: objectApprovalSchema };
 /** Global files, by path under metadata/. */
 export const GLOBAL_FILES = { 'menu.json': 'menu', 'features.json': 'features', 'notifications.json': 'notifications' } as const;
-export const GLOBAL_FILE_SCHEMAS = { menu: engineMenuSchema, features: payloadSchemas.FEATURE, notifications: payloadSchemas.NOTIFICATION };
+export const GLOBAL_FILE_SCHEMAS = { menu: engineMenuSchema, features: engineFeaturesSchema, notifications: payloadSchemas.NOTIFICATION };
 
 /** Security files (F2-7), under metadata/security/: two list files and one org chart per file in org/<key>.json. */
 export const SECURITY_DIR = 'security';

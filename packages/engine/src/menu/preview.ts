@@ -8,20 +8,20 @@ import { buildMenu, objectOffForCompany } from './build';
 import type { BuiltMenu } from './build';
 
 export interface ObjectAccessRow { object: string; label: string; companyOff: boolean; read: boolean; create: boolean; edit: boolean; delete: boolean }
-export interface MenuPreview { role: string; companyId: number; menu?: BuiltMenu; objects: ObjectAccessRow[] }
+export interface MenuPreview { role: string; companyCode: string; menu?: BuiltMenu; objects: ObjectAccessRow[] }
 const ACTIONS: ObjectAction[] = ['read', 'create', 'edit', 'delete'];
 
 /** The roles the published profiles name, sorted. */
 export const profileRoles = (model: RuntimeModel): string[] => [...new Set((model.bundle.profiles ?? []).flatMap(p => p.roles))].sort();
 
-export function menuPreview(model: RuntimeModel, role: string, companyId: number, locale: string): MenuPreview {
+export function menuPreview(model: RuntimeModel, role: string, companyCode: string, locale: string): MenuPreview {
   const grants = grantsFromMetadata(model.bundle, [role]);
   const objects = model.objectKeys().map(key => {
     const ob = model.object(key)!;
     const label = model.term(ob.object.labelKey, locale) ?? key;
     const allowed = Object.fromEntries(ACTIONS.map(a => [a, grants ? canObject(grants, key, a) : true])) as Record<ObjectAction, boolean>;
-    return { object: key, label, companyOff: objectOffForCompany(model, key, companyId), ...allowed };
+    return { object: key, label, companyOff: objectOffForCompany(model, key, companyCode), ...allowed };
   });
-  const menu = buildMenu(model, { companyId, ...(grants ? { grants } : {}) }, locale);
-  return { role, companyId, ...(menu ? { menu } : {}), objects };
+  const menu = buildMenu(model, { companyCode, ...(grants ? { grants } : {}) }, locale);
+  return { role, companyCode, ...(menu ? { menu } : {}), objects };
 }

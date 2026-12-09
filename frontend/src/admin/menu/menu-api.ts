@@ -9,11 +9,11 @@ export const MENU = '/api/engine/metadata/menu';
 export const readMenuIndex = () => apiGet<MenuIndex>(MENU);
 export interface PreviewItem { id: string; label: string; to?: string; mobile?: number; children: PreviewItem[] }
 export interface MenuPreview {
-  role: string; companyId: number; menu?: { tree: PreviewItem[]; mobile: PreviewItem[]; more: PreviewItem[] };
+  role: string; companyCode: string; menu?: { tree: PreviewItem[]; mobile: PreviewItem[]; more: PreviewItem[] };
   objects: { object: string; label: string; companyOff: boolean; read: boolean; create: boolean; edit: boolean; delete: boolean }[];
 }
-export const readMenuPreview = (role: string, companyId: number, locale: string) =>
-  apiGet<MenuPreview>(`${MENU}/preview?${new URLSearchParams({ role, companyId: String(companyId), locale })}`);
+export const readMenuPreview = (role: string, companyCode: string, locale: string) =>
+  apiGet<MenuPreview>(`${MENU}/preview?${new URLSearchParams({ role, companyCode, locale })}`);
 
 export async function stageMenu(body: { changes: MenuChange[]; baseVersionId: number; note?: string }): Promise<StageResult> {
   try { return { ok: true, id: (await apiPost<{ id: number }>(MENU, body)).id }; }

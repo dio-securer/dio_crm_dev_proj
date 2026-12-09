@@ -5,7 +5,7 @@ const { m, variant, expectIssue, expectClean, assert } = require('./helpers.cjs'
 const node = (id, extra) => ({ id, parentId: null, labelKey: 'menu.leads', order: 0, ...extra });
 
 test('a node with an engine object, a mobile slot and companies is clean', () => {
-  expectClean(variant(b => { b.menu.nodes.push(node('lead_obj', { object: 'lead', mobile: 1, companyIds: [-1, 7], icon: 'lead' })); }));
+  expectClean(variant(b => { b.menu.nodes.push(node('lead_obj', { object: 'lead', mobile: 1, companyCodes: ['DIO', 'TEST1'], icon: 'lead' })); }));
 });
 
 test('R01 an object that is not an engine object', () => {
@@ -37,10 +37,12 @@ test('an icon outside the shell icons is refused by the schema', () => {
 });
 
 test('menuForCompany: absent or empty companies mean every company', () => {
-  assert.equal(m.menuForCompany({}, 5), true);
-  assert.equal(m.menuForCompany({ companyIds: [] }, 5), true);
-  assert.equal(m.menuForCompany({ companyIds: [-1] }, 5), false);
-  assert.equal(m.menuForCompany({ companyIds: [-1, 5] }, 5), true);
+  assert.equal(m.menuForCompany({}, 'PT'), true);
+  assert.equal(m.menuForCompany({ companyCodes: [] }, 'PT'), true);
+  assert.equal(m.menuForCompany({ companyCodes: ['DIO'] }, 'PT'), false);
+  assert.equal(m.menuForCompany({ companyCodes: ['DIO', 'PT'] }, 'PT'), true);
+  assert.equal(m.menuForCompany({ companyCodes: ['DIO'] }, undefined), false);
+  assert.equal(m.menuForCompany({}, undefined), true);
 });
 
 test('every icon a menu may name is one the app shell draws (frontend/src/ui/AppShell.tsx iconPaths)', () => {
@@ -48,4 +50,16 @@ test('every icon a menu may name is one the app shell draws (frontend/src/ui/App
   const block = text.slice(text.indexOf('const iconPaths'), text.indexOf('};', text.indexOf('const iconPaths')));
   const drawn = new Set([...block.matchAll(/^\s+([a-z0-9]+):/gm)].map(x => x[1]));
   assert.deepEqual(m.MENU_ICONS.filter(i => !drawn.has(i)), []);
+});
+
+test('F13-1: features may be limited to companies by code; a feature not named is off; bad codes refused', () => {
+  const features = { items: [{ key: 'erp_integration', enabled: true, companyCodes: ['DIO'] }, { key: 'lead_workflow', enabled: true }, { key: 'off', enabled: false }] };
+  assert.equal(m.featureOnFor(features, 'erp_integration', 'DIO'), true);
+  assert.equal(m.featureOnFor(features, 'erp_integration', 'PT'), false);
+  assert.equal(m.featureOnFor(features, 'erp_integration', undefined), false);
+  assert.equal(m.featureOnFor(features, 'lead_workflow', 'PT'), true);
+  assert.equal(m.featureOnFor(features, 'off', 'DIO'), false);
+  assert.equal(m.featureOnFor(features, 'missing', 'DIO'), false);
+  assert.equal(m.engineFeaturesSchema.safeParse({ items: [{ key: 'x', enabled: true, companyCodes: ['bad code'] }] }).success, false);
+  assert.equal(m.engineMenuSchema.safeParse({ nodes: [{ id: 'a', parentId: null, labelKey: 'k', companyIds: [1] }] }).success, false);
 });

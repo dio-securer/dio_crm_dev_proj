@@ -7,8 +7,10 @@ import { configDocumentBaseSchema, overrideOpSchema } from '../admin/versions';
 import { orgChartSchema, permissionSetSchema, profileSchema } from './security-schemas';
 import { objectApprovalSchema } from './approval-schemas';
 import { engineMenuSchema } from './menu-schemas';
+import { engineFeaturesSchema } from './company-scope';
 export * from './approval-schemas';
 export * from './menu-schemas';
+export * from './company-scope';
 
 const P = payloadSchemas;
 /** Extension field types of the admin FIELD domain (text, decimal, date, boolean, enum), read from the admin schema. */
@@ -209,7 +211,7 @@ export const metadataBundleSchema = z.object({
   menu: engineMenuSchema.optional(),
   codes: P.CODE.optional(),
   terms: P.TERM.optional(),
-  features: P.FEATURE.optional(),
+  features: engineFeaturesSchema.optional(),
   notifications: P.NOTIFICATION.optional(),
   deprecations: z.array(deprecationRecordSchema).default([]),
   overlays: z.array(overlaySchema).default([]),

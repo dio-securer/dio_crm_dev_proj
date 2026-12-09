@@ -17,7 +17,7 @@ let base = '';
 let jwt: JwtService;
 let versions: MetadataVersions;
 const token = (publicId: string, permissions: string[] = []) =>
-  jwt.sign({ sub: 1, publicId, loginId: publicId, name: publicId, companyId: -1, roles: [], permissions, scope: 'SELF' }, { secret: env.JWT_ACCESS_SECRET });
+  jwt.sign({ sub: 1, publicId, loginId: publicId, name: publicId, companyId: -1, companyCode: 'TEST1', roles: [], permissions, scope: 'SELF' }, { secret: env.JWT_ACCESS_SECRET });
 async function call(method: string, path: string, auth?: string, body?: unknown) {
   const res = await fetch(`${base}${path}`, { method, headers: { 'content-type': 'application/json', ...(auth ? { authorization: `Bearer ${auth}` } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body) });
@@ -46,10 +46,10 @@ describe('menu editor routes (F12-3, F12-4)', () => {
     const idx = await call('GET', M, token('ad', ADMIN));
     expect(idx.status).toBe(200);
     expect(idx.body.nodes.find((n: { id: string }) => n.id === 'lead').object).toBe('lead');
-    const p = await call('GET', `${M}/preview?role=SALES_REP&companyId=-1&locale=en-US`, token('ad', ADMIN));
+    const p = await call('GET', `${M}/preview?role=SALES_REP&companyCode=TEST1&locale=en-US`, token('ad', ADMIN));
     expect(p.status).toBe(200);
     expect(p.body.objects.find((o: { object: string }) => o.object === 'lead').read).toBe(true);
-    expect((await call('GET', `${M}/preview?role=SALES_REP&companyId=x&locale=en-US`, token('ad', ADMIN))).body.error).toBe('BAD_REQUEST');
+    expect((await call('GET', `${M}/preview?role=SALES_REP&companyCode=x!&locale=en-US`, token('ad', ADMIN))).body.error).toBe('BAD_REQUEST');
   });
 
   it('stage, refusals, stale base, changed files; after publish the menu has the change', async () => {
@@ -59,13 +59,13 @@ describe('menu editor routes (F12-3, F12-4)', () => {
     const refused = await call('POST', M, auth, { changes: [{ op: 'set', id: 'nothing' }], baseVersionId });
     expect(refused.status).toBe(422);
     expect(refused.body.details).toEqual([{ path: '[#0]/id', reason: 'NOT_FOUND', detail: 'nothing' }]);
-    const staged = await call('POST', M, auth, { changes: [{ op: 'set', id: 'contact', companyIds: [-2] }], baseVersionId, note: 'contact only in -2' });
+    const staged = await call('POST', M, auth, { changes: [{ op: 'set', id: 'contact', companyCodes: ['TEST2'] }], baseVersionId, note: 'contact only in -2' });
     expect(staged.status).toBe(201);
     expect((await call('GET', `${M}/versions/${staged.body.id}/files`, auth)).body.files.map((f: { path: string }) => f.path)).toEqual(['metadata/menu.json']);
     expect((await call('POST', `${V}/${staged.body.id}/publish`, auth, {})).status).toBeLessThan(300);
     const model = loadRuntimeModel((await versions.published())!.files).model!;
     const ids = (items: { id: string; children: unknown[] }[]): string[] => items.flatMap(i => [i.id, ...ids(i.children as never)]);
-    expect(ids(buildMenu(model, { companyId: -1 }, 'ko-KR')!.tree)).not.toContain('contact');
+    expect(ids(buildMenu(model, { companyCode: 'TEST1' }, 'ko-KR')!.tree)).not.toContain('contact');
     expect((await call('POST', M, auth, { changes: [{ op: 'set', id: 'ops', active: false }], baseVersionId })).status).toBe(409);
   });
 });

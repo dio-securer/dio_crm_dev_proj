@@ -1,8 +1,9 @@
 // The engine menu (F12-1, docs/framework/design/F12-design.md §1): metadata/menu.json. It replaces the admin MENU payload as the
 // schema of that file (the admin MENU payload itself is not changed: the admin configuration domain still uses it). A node
 // is a group (no target), an engine object (`object`, shown with read access) or a fixed address (`route`). Which company
-// uses it is a value (`companyIds`), never a branch in code (G06). Nodes are never removed, only turned off (`active`).
+// uses it is a value (`companyCodes`, F13-1), never a branch in code (G06). Nodes are never removed, only turned off (`active`).
 import { z } from 'zod';
+import { companyCodesSchema, forCompany } from './company-scope';
 
 const key = z.string().min(1).max(100);
 
@@ -27,8 +28,8 @@ export const menuNodeSchema = z.object({
   route: z.string().regex(MENU_ROUTE).optional(),
   /** The place in the mobile bottom bar, 1 to 5. Without one the node goes to "more". */
   mobile: z.number().int().min(1).max(MENU_MOBILE_SLOTS).optional(),
-  /** The companies (crm_company ids) that use it. Absent or empty: every company. */
-  companyIds: z.array(z.number().int()).max(500).optional(),
+  /** The companies (crm_company codes) that use it. Absent or empty: every company. */
+  companyCodes: companyCodesSchema.optional(),
   featureKey: key.optional(),
   permission: key.optional(),
   active: z.boolean().default(true),
@@ -39,5 +40,5 @@ export const engineMenuSchema = z.object({ nodes: z.array(menuNodeSchema).max(30
 export type EngineMenu = z.infer<typeof engineMenuSchema>;
 
 /** Does a node with these companies apply to this company? */
-export const menuForCompany = (node: Pick<MenuNode, 'companyIds'>, companyId: number): boolean =>
-  !node.companyIds || node.companyIds.length === 0 || node.companyIds.includes(companyId);
+export const menuForCompany = (node: Pick<MenuNode, 'companyCodes'>, companyCode: string | undefined): boolean =>
+  forCompany(node, companyCode);

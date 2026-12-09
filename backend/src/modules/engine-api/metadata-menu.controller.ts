@@ -20,10 +20,10 @@ export class MetadataMenuController {
   @Get()
   index(@Req() req: AuthenticatedRequest) { return run(() => this.svc.menu.index(versionActorOf(req.authUser))); }
 
-  /** `?role=SALES_REP&companyId=-1&locale=ko-KR`: what that role sees in that company. Read only. */
+  /** `?role=SALES_REP&companyCode=DIO&locale=ko-KR`: what that role sees in that company. Read only. */
   @Get('preview')
   preview(@Req() req: AuthenticatedRequest, @Query() query: Record<string, unknown>) {
-    return run(() => this.svc.menu.preview({ role: query.role, companyId: query.companyId, locale: query.locale }, versionActorOf(req.authUser)));
+    return run(() => this.svc.menu.preview({ role: query.role, companyCode: query.companyCode, locale: query.locale }, versionActorOf(req.authUser)));
   }
 
   /** Body `{ changes: [{ op: 'set' | 'add', id, … }], baseVersionId, note? }`. 409 STALE_BASE, 422 refusals or load checks. */

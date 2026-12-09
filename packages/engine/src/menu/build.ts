@@ -1,7 +1,7 @@
 // The menu a person sees (F12-2, docs/framework/design/F12-design.md §2): the published menu narrowed by company, feature,
 // permission and object read access, labelled in the asked locale. Pure. Hiding a menu is not access control: the record
 // API checks the same object access itself; this only decides what the shell draws.
-import { REQUIRED_LOCALES, menuForCompany } from '@dio-crm/contracts/metadata';
+import { REQUIRED_LOCALES, featureOnFor, menuForCompany } from '@dio-crm/contracts/metadata';
 import type { MenuNode } from '@dio-crm/contracts/metadata';
 import type { RuntimeModel } from '../model';
 import { canAction, canObject } from '../security/permissions';
@@ -10,7 +10,8 @@ import type { PermissionGrants } from '../security/permissions';
 export const ENGINE_OBJECT_BASE = '/engine';
 
 export interface MenuViewer {
-  companyId: number;
+  /** The viewer's company code (crm_company.company_code); undefined: only menus open to every company. */
+  companyCode?: string;
   /** Grants from the published profiles; undefined when the settings have no profiles (nothing narrowed, as the API). */
   grants?: PermissionGrants;
   /** Permissions of the sign-in token (admin catalog keys such as config.edit). */
@@ -29,13 +30,13 @@ export interface BuiltMenu {
 const labelOf = (model: RuntimeModel, node: MenuNode, locale: string) =>
   model.term(node.labelKey, locale) ?? REQUIRED_LOCALES.map(l => model.term(node.labelKey, l)).find(Boolean) ?? node.id;
 
-function featureOn(model: RuntimeModel, key: string | undefined): boolean {
-  return key === undefined || (model.bundle.features?.items ?? []).some(f => f.key === key && f.enabled);
+function featureOn(model: RuntimeModel, key: string | undefined, companyCode: string | undefined): boolean {
+  return key === undefined || featureOnFor(model.bundle.features, key, companyCode);
 }
 
 /** May this viewer see this node itself (its children aside)? */
 export function nodeVisible(model: RuntimeModel, node: MenuNode, viewer: MenuViewer): boolean {
-  if (!node.active || !menuForCompany(node, viewer.companyId) || !featureOn(model, node.featureKey)) return false;
+  if (!node.active || !menuForCompany(node, viewer.companyCode) || !featureOn(model, node.featureKey, viewer.companyCode)) return false;
   if (node.permission !== undefined && !(viewer.permissions ?? []).includes(node.permission) && viewer.grants && !canAction(viewer.grants, node.permission)) return false;
   if (node.object !== undefined && viewer.grants && !canObject(viewer.grants, node.object, 'read')) return false;
   return true;
@@ -70,7 +71,7 @@ export function buildMenu(model: RuntimeModel, viewer: MenuViewer, locale: strin
  * Is the object turned off for this company by the menu? Only when the menu names the object and every node naming it
  * leaves the company out. An object the menu does not name is not narrowed here (its access is the permission check).
  */
-export function objectOffForCompany(model: RuntimeModel, objectKey: string, companyId: number): boolean {
+export function objectOffForCompany(model: RuntimeModel, objectKey: string, companyCode: string | undefined): boolean {
   const naming = (model.bundle.menu?.nodes ?? []).filter(n => n.object === objectKey);
-  return naming.length > 0 && naming.every(n => !menuForCompany(n, companyId));
+  return naming.length > 0 && naming.every(n => !menuForCompany(n, companyCode));
 }
