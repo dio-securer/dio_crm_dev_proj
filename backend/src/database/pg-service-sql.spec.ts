@@ -13,7 +13,7 @@ const scripts = (dir: string) => readdirSync(join(root, dir)).filter(f => f.ends
 /** Folders whose statements are written for PostgreSQL already. `quoted` folders keep statements in '...' and "..." too. */
 const CONVERTED: { dir: string; quoted: boolean }[] = [{ dir: 'modules', quoted: false }, { dir: 'customization', quoted: true }, { dir: 'integration', quoted: true },
   { dir: 'globalization', quoted: false }, { dir: 'ops', quoted: false }, { dir: 'security', quoted: false }];
-const SKIP = /\.spec\.ts$|^mock\./;
+const SKIP = /\.spec\.ts$|^mock\.|\.tsql\.ts$/; // *.tsql.ts: T-SQL for the ERP relay DB (SQL Server), checked by scripts/erp-relay
 const STATEMENT = /^\s*(SELECT|INSERT|UPDATE|DELETE|MERGE|WITH)\b/;
 /**
  * Tables the configuration layer reads and writes that no script in database/ creates (true before F13a as well).
