@@ -95,6 +95,9 @@
 | 업무 흐름 (도메인) | `WORKFLOW` | 업무 상태의 흐름. | `packages/contracts/src/admin/schemas.ts` |
 | 개체 정의 | `ObjectDef`, `objectDefSchema` | 개체(리드, 거래처 등)의 데이터 정의. 이름, 문구 키, 데이터 필드 목록. | `packages/contracts/src/metadata/schemas.ts` |
 | 필드 정의 | `FieldDef`, `fieldDefSchema` | 개체의 데이터 필드 하나. 종류, 필수, 길이, 코드 그룹, 참조 개체. 화면 표시(`FIELD`)와 다르다. | `packages/contracts/src/metadata/schemas.ts` |
+| 첨부 파일 | `RecordFile`, `files.enabled` | 기록 하나에 붙은 파일. 개체 정의의 `files.enabled` 로 개체마다 켠다. 지우면 숨기고 기록(올림·내려받음·지움)은 남긴다(ADR 0009). | `backend/src/database/crm-record-files.ts` |
+| 파일 저장소 | `FileStorage`, `FILE_STORAGE_DRIVER` | 첨부 파일의 몸통을 두는 곳. 지금은 서버 폴더(`folder`), 배포 때 지역별 클라우드 저장소. | `backend/src/integration/file-storage/file-storage.ts` |
+| 새 개체 만들기 | `applyNewObject`, `pnpm crm new-object` | 새 엔진 개체의 설정 한 벌(필드, 화면, 목록, 권한 범위, 문구, 메뉴)을 `metadata/` 에 만든다. | `packages/engine/src/versions/new-object.ts` |
 | 메타데이터 묶음 | `MetadataBundle` | 검사 단위. 개체 정의와 admin 설정, 덮어쓰기를 모두 담는다. | `packages/contracts/src/metadata/schemas.ts` |
 | 폐기 예정 | `deprecated` | 더 쓰지 않을 필드·개체 표시. 지우지 않는다(ADR 0004). | `packages/contracts/src/metadata/schemas.ts` |
 | 별칭 | `aliases` | 이름을 바꾼 필드·개체의 옛 이름(ADR 0004). | `packages/contracts/src/metadata/schemas.ts` |
