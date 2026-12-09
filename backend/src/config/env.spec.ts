@@ -14,7 +14,7 @@ const production = { NODE_ENV: 'production', JWT_ACCESS_SECRET: 'a'.repeat(40), 
 describe('database settings (F11-8)', () => {
   it('builds in no account or password', () => {
     const env = load({ NODE_ENV: 'test' });
-    expect([env.CRM_DB_SERVER, env.CRM_DB_PORT, env.CRM_DB_DATABASE, env.CRM_DB_USER, env.CRM_DB_PASSWORD]).toEqual(['localhost', 1433, '', '', '']);
+    expect([env.CRM_DB_SERVER, env.CRM_DB_PORT, env.CRM_DB_DATABASE, env.CRM_DB_USER, env.CRM_DB_PASSWORD]).toEqual(['localhost', 5432, '', '', '']);
   });
   it('production starts only with a database, an account and a real password', () => {
     expect(() => load(production)).toThrow(/CRM_DB_PASSWORD/);
