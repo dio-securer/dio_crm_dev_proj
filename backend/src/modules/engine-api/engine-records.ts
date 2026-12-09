@@ -10,7 +10,7 @@ import { createRecord, updateRecord } from './engine-writes';
 import { deleteRecord } from './engine-delete';
 import { referenceLabels, type RecordLabels } from './engine-lookup';
 import { listQuery } from './engine-list-query';
-import { accessPredicate, buildUiModel, canAction, canObject, fieldAccessOf, isUiLocale, matchesPredicate, objectOffForCompany, readableValues, uiForActor, secureActor } from '@dio-crm/engine';
+import { accessPredicate, buildUiModel, canAction, canObject, fieldAccessOf, isUiLocale, matchesPredicate, objectOffForCompany, readableValues, uiForActor, uiForCompany, secureActor } from '@dio-crm/engine';
 import type { Actor, FieldAccessOf, ObjectAction, RecordError, RecordValue, RuntimeModel, AccessPredicate, UiModel } from '@dio-crm/engine';
 import { PublishedCheck } from '../../database/crm-meta-published';
 import { FilterError } from '../../database/crm-obj-filter';
@@ -18,7 +18,8 @@ import type { ObjectShape } from '../../database/crm-obj-schema';
 import { MAX_ACCESS_VALUES, accessValueCount, type ListQuery, type Page, type RecordScope } from '../../database/crm-obj-sql';
 import type { RecordTx, StoredRecord } from '../../database/crm-obj-store';
 
-export interface Caller { actor: Actor; companyId: number }
+/** `companyCode` (F13-1) names the company in settings (menus, features, fields); absent in tokens issued before F13. */
+export interface Caller { actor: Actor; companyId: number; companyCode?: string }
 export interface Published {
   versionId: number;
   model: RuntimeModel;
@@ -75,8 +76,8 @@ function needObject(actor: Actor, objectKey: string, action: ObjectAction): void
   if (actor.grants && !canObject(actor.grants, objectKey, action)) throw new EngineApiError(403, 'OBJECT_ACCESS_DENIED');
 }
 /** F12-2: an object the published menu turns off for the caller's company is closed there, as an object without access. */
-function needCompany(model: RuntimeModel, objectKey: string, companyId: number): void {
-  if (objectOffForCompany(model, objectKey, companyId)) throw new EngineApiError(403, 'OBJECT_ACCESS_DENIED');
+function needCompany(model: RuntimeModel, objectKey: string, companyCode: string | undefined): void {
+  if (objectOffForCompany(model, objectKey, companyCode)) throw new EngineApiError(403, 'OBJECT_ACCESS_DENIED');
 }
 /** What leaves the API: only the fields the actor may read. */
 const shaped = (record: StoredRecord, access: FieldAccessOf | undefined): StoredRecord => ({ id: record.id, values: readableValues(record.values, access) });
@@ -95,7 +96,7 @@ export class EngineRecords {
     const caller = secured(given, current.model, await this.charts?.approved(given.companyId));
     const object = current.model.object(objectKey);
     if (!object) throw new EngineApiError(404, 'OBJECT_NOT_FOUND');
-    needCompany(current.model, object.object.key, caller.companyId);
+    needCompany(current.model, object.object.key, caller.companyCode);
     needObject(caller.actor, object.object.key, 'read');
     if (action !== 'read') needObject(caller.actor, object.object.key, action);
     const access = fieldAccessOf(caller.actor.grants, object.object.key);
@@ -164,9 +165,9 @@ export class EngineRecords {
     if (!isUiLocale(locale)) throw new EngineApiError(400, 'BAD_LOCALE');
     const built = buildUiModel(current.model, objectKey, locale);
     if (!built) throw new EngineApiError(404, 'OBJECT_NOT_FOUND');
-    needCompany(current.model, built.object.key, caller.companyId);
+    needCompany(current.model, built.object.key, caller.companyCode);
     const key = built.object.key, grants = caller.actor.grants;
-    const ui = uiForActor(built, caller.actor, current.model);
+    const ui = uiForCompany(uiForActor(built, caller.actor, current.model), current.model, caller.companyCode);
     const open = accessPredicate(current.model.rowAccess(objectKey), caller.actor).kind !== 'none';
     const may = (a: ObjectAction) => open && (!grants || canObject(grants, key, a));
     const changeOwner = `${key}.owner.change`, ownerChange = may('edit') && (grants ? canAction(grants, changeOwner) : caller.actor.permissions.includes(changeOwner));

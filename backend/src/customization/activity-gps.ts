@@ -3,13 +3,17 @@ import {CompanyConfigurationService,type ConfigActor} from './config-service';im
 import {validateDeviceCapture,requireQueryFields,projectFields,type FieldBinding} from './field-policy';import {enqueueDomainDelivery} from './domain-outbox';
 import {canCheckIn,haversineMeters} from '../modules/activity/activity.rules';import type {AuthenticatedRequest} from '../security/security';
 import {assertDomainMarketFeature} from './domain-market';
+import {ERP_INTEGRATION,companyFeatureOn,featureSource} from '../modules/engine-api/company-features';
 const bind=(id:string,input:string,column:string):FieldBinding=>({fieldId:'activity.'+id,input,column,output:column});
 const gpsBindings=[bind('latitude','latitude','latitude'),bind('longitude','longitude','longitude'),bind('accuracyM','accuracyM','accuracy_m'),bind('isMocked','isMocked','is_mocked')];
 const policyFor=(s:ConfigState,a:ConfigActor):ActorPolicy=>({authenticated:true,companyId:a.companyId,allowed:s.members[a.id].permissions,denied:s.members[a.id].denied});
 type Domain=NonNullable<ConfigTransaction['domain']>;
 export async function queueDirectWorkIfReady(tx:ConfigTransaction,actor:ConfigActor,activityId:number,actionId:string){
  configAssert(tx.domain,503,'SQL_DOMAIN_REQUIRED');const r=await tx.domain.query<{direct_work_id:number;public_id:string;work_type:string;reason:string}>("SELECT d.direct_work_id,CONVERT(varchar(36),d.public_id) public_id,d.work_type,d.reason FROM crm_direct_work d WITH(UPDLOCK,HOLDLOCK) JOIN crm_activity a WITH(HOLDLOCK) ON a.activity_id=d.activity_id AND a.company_id=d.company_id WHERE d.company_id=@companyKey AND d.activity_id=@activityId AND d.status='DIVISION_APPROVED' AND a.status='COMPLETED' AND d.erp_sync_status='NOT_REQUESTED'",{companyKey:tx.domain.companyKey,activityId});if(!r.recordset.length)return;
- const d=r.recordset[0],requestId=await enqueueDomainDelivery(tx,actor,{actionId,interfaceCode:'IF-ERP-012',entityId:d.public_id,sourceFieldIds:['directWork.type','directWork.reason'],payload:{directWorkPublicId:d.public_id,workType:d.work_type,reason:d.reason}});
+ const d=r.recordset[0];
+ // F13-2: a company without the ERP (erp_integration off) ends at the approval; nothing is queued for the ERP.
+ if(!(await companyFeatureOn(featureSource(),tx.domain.query,tx.domain.companyKey,ERP_INTEGRATION))){await tx.domain.query("UPDATE crm_direct_work SET erp_sync_status='NOT_APPLICABLE',updated_at=SYSUTCDATETIME() WHERE company_id=@companyKey AND direct_work_id=@id AND erp_sync_status='NOT_REQUESTED'",{companyKey:tx.domain.companyKey,id:d.direct_work_id});return;}
+ const requestId=await enqueueDomainDelivery(tx,actor,{actionId,interfaceCode:'IF-ERP-012',entityId:d.public_id,sourceFieldIds:['directWork.type','directWork.reason'],payload:{directWorkPublicId:d.public_id,workType:d.work_type,reason:d.reason}});
  const saved=await tx.domain.query("UPDATE crm_direct_work SET erp_sync_status='REQUESTING',erp_request_id=@requestId,updated_at=SYSUTCDATETIME() WHERE company_id=@companyKey AND direct_work_id=@id AND erp_sync_status='NOT_REQUESTED'",{companyKey:tx.domain.companyKey,id:d.direct_work_id,requestId});configAssert(saved.rowsAffected?.[0]===1,409,'DELIVERY_ENTITY_CHANGED');
 }
 export async function executeActivityGps(service:CompanyConfigurationService,req:AuthenticatedRequest,actor:ConfigActor,userKey:number){

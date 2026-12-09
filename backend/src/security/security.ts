@@ -14,6 +14,8 @@ export type JwtPayload = {
   loginId: string;
   name: string;
   companyId: number;
+  /** crm_company.company_code (F13-1): names the company in settings; absent in tokens issued before F13. */
+  companyCode?: string;
   organizationId?: number;
   roles: string[];
   permissions: string[];

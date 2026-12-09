@@ -25,6 +25,9 @@ export function NewFieldForm({ draft, screens, onChange, onRemove }: NewFieldFor
         {LOCALES.map(l => <label key={l}>{t(`fieldEditor.label_${l}`)} <input maxLength={100} value={draft.labels[l]}
           onChange={e => set({ labels: { ...draft.labels, [l]: e.target.value } })} /></label>)}
       </fieldset>
+      <label>{t('fieldEditor.companies')} <input value={draft.companies} maxLength={300} data-field-companies placeholder={t('fieldEditor.companiesAll')}
+        onChange={e => set({ companies: e.target.value })} /></label>
+      <p className="screen-editor-hint">{t('fieldEditor.companiesNewHint')}</p>
       <label><input type="checkbox" checked={draft.required} onChange={e => set({ required: e.target.checked })} /> {t('fieldEditor.required')}</label>
       {draft.required && <p className="screen-editor-hint">{t('fieldEditor.requiredNewHint')}</p>}
       {draft.type === 'text' && <label>{t('fieldEditor.maxLength')} <input inputMode="numeric" value={draft.maxLength} placeholder="4000"

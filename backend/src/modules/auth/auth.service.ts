@@ -12,6 +12,7 @@ type LoginRow = {
   login_id: string;
   user_name: string;
   company_id: number;
+  company_code: string | null;
   organization_id: number | null;
   password_hash: string;
 };
@@ -75,21 +76,21 @@ export class AuthService {
   // always wins over a synthetic one (negative ids, e.g. the virtual ERP organisation), and ties go to the oldest user.
   private async findUserByLogin(loginId: string): Promise<LoginRow | undefined> {
     const result = await this.db.query<LoginRow>(`
-      SELECT TOP 1 user_id, CONVERT(varchar(36), public_id) public_id, login_id,
-             user_name, company_id, organization_id, password_hash
-      FROM crm_user
-      WHERE login_id=@loginId AND is_active=1 AND deleted_yn=0
-      ORDER BY CASE WHEN company_id < 0 THEN 1 ELSE 0 END, user_id
+      SELECT TOP 1 u.user_id, CONVERT(varchar(36), u.public_id) public_id, u.login_id,
+             u.user_name, u.company_id, c.company_code, u.organization_id, u.password_hash
+      FROM crm_user u LEFT JOIN crm_company c ON c.company_id=u.company_id
+      WHERE u.login_id=@loginId AND u.is_active=1 AND u.deleted_yn=0
+      ORDER BY CASE WHEN u.company_id < 0 THEN 1 ELSE 0 END, u.user_id
     `, { loginId });
     return result.recordset[0];
   }
 
   private async findUserById(userId: number): Promise<LoginRow | undefined> {
     const result = await this.db.query<LoginRow>(`
-      SELECT TOP 1 user_id, CONVERT(varchar(36), public_id) public_id, login_id,
-             user_name, company_id, organization_id, password_hash
-      FROM crm_user
-      WHERE user_id=@userId AND is_active=1 AND deleted_yn=0
+      SELECT TOP 1 u.user_id, CONVERT(varchar(36), u.public_id) public_id, u.login_id,
+             u.user_name, u.company_id, c.company_code, u.organization_id, u.password_hash
+      FROM crm_user u LEFT JOIN crm_company c ON c.company_id=u.company_id
+      WHERE u.user_id=@userId AND u.is_active=1 AND u.deleted_yn=0
     `, { userId });
     return result.recordset[0];
   }
@@ -115,6 +116,7 @@ export class AuthService {
       loginId: row.login_id,
       name: row.user_name,
       companyId: Number(row.company_id),
+      ...(row.company_code ? { companyCode: String(row.company_code) } : {}),
       organizationId: row.organization_id == null ? undefined : Number(row.organization_id),
       roles: roleResult.recordset.map(x => x.role_code),
       permissions: permissionResult.recordset.map(x => x.permission_code),

@@ -17,7 +17,7 @@ test('T60 LEGACY HTTP login/refresh/logout preserves numeric claims with SQL stu
  const row={user_id:41,public_id:'20000000-0000-4000-8000-000000000041',login_id:'legacy-demo',user_name:'Legacy Demo',company_id:7,organization_id:8,password_hash:bcrypt.hashSync('fixture-password',4)};
  const tokens=[];
  const db={async query(sql,p){
-  if(sql.includes('FROM crm_user\n'))return {recordset:[row]};
+  if(sql.includes('FROM crm_user u '))return {recordset:[row]};
   if(sql.includes('SELECT r.role_code'))return {recordset:[{role_code:'SALES',data_scope:'SELF'}]};
   if(sql.includes('SELECT DISTINCT p.permission_code'))return {recordset:[{permission_code:'account.read'}]};
   if(sql.includes('INSERT INTO crm_refresh_token')){tokens.push({refresh_token_id:tokens.length+1,hash:p.hash,revoked:false});return {recordset:[]};}

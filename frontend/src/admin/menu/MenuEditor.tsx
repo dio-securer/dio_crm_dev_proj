@@ -18,7 +18,7 @@ import './menu-editor.css';
 export interface MenuEditorProps {
   model: MenuIndex;
   actions: Omit<StageActions, 'stage'> & { stage: (changes: MenuChange[], note: string) => ReturnType<StageActions['stage']> };
-  preview: (role: string, companyId: number) => Promise<MenuPreview>;
+  preview: (role: string, companyCode: string) => Promise<MenuPreview>;
   reload: () => void;
 }
 

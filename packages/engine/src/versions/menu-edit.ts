@@ -1,20 +1,20 @@
 // The menu editor's change list (F12-3, docs/framework/design/F12-design.md §3). Pure: files in, files out, every refusal
 // listed; the caller runs the load checks (R01, R04, R07, R13 …) and the comparison with the published version (ADR 0004).
 // Nodes are never removed: a node is turned off (`active: false`). Names go to the dictionary (metadata/terms/<locale>/).
-import { MENU_ICONS, MENU_ID, MENU_MOBILE_SLOTS, MENU_ROUTE, REQUIRED_LOCALES, canonicalJson, namespaceOf } from '@dio-crm/contracts/metadata';
+import { COMPANY_CODE, MENU_ICONS, MENU_ID, MENU_MOBILE_SLOTS, MENU_ROUTE, REQUIRED_LOCALES, canonicalJson, namespaceOf } from '@dio-crm/contracts/metadata';
 import type { MetadataBundle, MetadataFile } from '@dio-crm/contracts/metadata';
 import { MAX_CHANGES, isPlain, labelsOf } from './field-edit-input';
 import type { FieldRefusal, FieldRefusalReason } from './field-edit-input';
 
 export const MENU_FILE = 'metadata/menu.json';
-const SET_KEYS = new Set(['op', 'id', 'labels', 'parentId', 'order', 'active', 'companyIds', 'mobile', 'icon']);
+const SET_KEYS = new Set(['op', 'id', 'labels', 'parentId', 'order', 'active', 'companyCodes', 'mobile', 'icon']);
 const ADD_KEYS = new Set(['op', 'id', 'labels', 'parentId', 'order', 'object', 'route', 'icon']);
 const isInt = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 /**
  * Applies `changes` to the published files:
- * - `{ op: 'set', id, labels?, parentId?, order?, active?, companyIds?, mobile? (1-5 or null), icon? (or null) }`
+ * - `{ op: 'set', id, labels?, parentId?, order?, active?, companyCodes? (company codes), mobile? (1-5 or null), icon? (or null) }`
  * - `{ op: 'add', id, parentId, labels, object? | route?, icon?, order? }` (neither object nor route: a group)
  */
 export function applyMenuChanges(files: readonly MetadataFile[], bundle: MetadataBundle, changes: unknown): { files: MetadataFile[]; refusals: FieldRefusal[] } {
@@ -79,11 +79,11 @@ export function applyMenuChanges(files: readonly MetadataFile[], bundle: Metadat
     const node = nodes.find(n => n.id === c.id);
     if (!node) return refuse(`${path}/id`, 'NOT_FOUND', c.id);
     if ('active' in c) { if (typeof c.active !== 'boolean') return refuse(`${path}/active`, 'SCHEMA'); node.active = c.active; }
-    if ('companyIds' in c) {
-      const ids = c.companyIds;
-      if (!Array.isArray(ids) || ids.length > 500 || ids.some(x => !isInt(x, -2147483648, 2147483647))) return refuse(`${path}/companyIds`, 'RANGE');
-      const unique = [...new Set(ids as number[])].sort((a, b) => a - b);
-      if (unique.length) node.companyIds = unique; else delete node.companyIds;
+    if ('companyCodes' in c) {
+      const codes = c.companyCodes;
+      if (!Array.isArray(codes) || codes.length > 500 || codes.some(x => typeof x !== 'string' || !COMPANY_CODE.test(x))) return refuse(`${path}/companyCodes`, 'RANGE');
+      const unique = [...new Set(codes as string[])].sort();
+      if (unique.length) node.companyCodes = unique; else delete node.companyCodes;
     }
     if ('mobile' in c) {
       if (c.mobile === null) delete node.mobile;

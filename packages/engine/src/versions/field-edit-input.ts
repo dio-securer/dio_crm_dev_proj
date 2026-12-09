@@ -1,7 +1,7 @@
 // The field editor's change list (F8-1, docs/framework/design/F8-fields.md §2, §5): its shapes, and the checks of one change's
 // own values (keys, labels, choices, lengths). What a change may do to the published field is checked in field-edit.ts.
 // The editor screen and `pnpm crm add-field` send the same list.
-import { FIELD_FORMATS, RANGE_TYPES, REQUIRED_LOCALES } from '@dio-crm/contracts/metadata';
+import { COMPANY_CODE, FIELD_FORMATS, RANGE_TYPES, REQUIRED_LOCALES } from '@dio-crm/contracts/metadata';
 import type { FieldFormat } from '@dio-crm/contracts/metadata';
 
 /** Types a field can be added with. `reference` needs a target and its access checks: not in F8. */
@@ -16,7 +16,8 @@ export const TEXT_MAX = 4000;
 export type Labels = Record<string, string>;
 export interface OptionInput { code: string; labels: Labels; active?: boolean }
 export interface Placement { screen: string; section: string }
-export interface NewField { key: string; type: string; required?: boolean; maxLength?: number; precision?: number; scale?: number; format?: FieldFormat; min?: number; max?: number }
+/** `companyCodes` (F13-3): the companies that use the field; absent: the creating company (the editor), or every company. */
+export interface NewField { key: string; type: string; required?: boolean; maxLength?: number; precision?: number; scale?: number; format?: FieldFormat; min?: number; max?: number; companyCodes?: string[] }
 /** F10-1: the input format and range of a field; null takes it away. Only new saves are checked, so stored values stay valid. */
 export interface CheckInput { format?: FieldFormat | null; min?: number | null; max?: number | null }
 export type FieldChange =
@@ -29,8 +30,10 @@ export type FieldChange =
   | { op: 'show'; key: string }
   | ({ op: 'check'; key: string } & CheckInput)
   /** F10-3: a text field becomes a choice; its stored values must all be codes of the group (checked against the data on stage). */
-  | { op: 'type'; key: string; to: 'enum'; group?: string; options?: OptionInput[] };
-export const FIELD_OPS: readonly string[] = ['add', 'label', 'optional', 'length', 'options', 'hide', 'show', 'check', 'type'];
+  | { op: 'type'; key: string; to: 'enum'; group?: string; options?: OptionInput[] }
+  /** F13-3: the companies that use the field (empty: every company). Only the screens change; stored values stay. */
+  | { op: 'companies'; key: string; companyCodes: string[] };
+export const FIELD_OPS: readonly string[] = ['add', 'label', 'optional', 'length', 'options', 'hide', 'show', 'check', 'type', 'companies'];
 
 export type FieldRefusalReason =
   | 'SCHEMA' | 'NOT_FOUND' | 'KEY' | 'KEY_TAKEN' | 'TYPE' | 'LABEL' | 'TWICE' | 'SYSTEM' | 'NOT_REQUIRED' | 'LENGTH' | 'DECIMAL'
@@ -43,7 +46,9 @@ export type FieldRefusalReason =
   /** A note, not a refusal: the choices belong to a code group other fields use too. */
   | 'SHARED_CODES'
   /** F11-4: a code group the code editor only shows (workflow states, regions, groups below another group). */
-  | 'CODES_READ_ONLY';
+  | 'CODES_READ_ONLY'
+  /** F13-3: a company list that is not a list of company codes. */
+  | 'COMPANIES';
 export interface FieldRefusal { path: string; reason: FieldRefusalReason; detail?: string }
 
 export const isPlain = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -82,7 +87,7 @@ export function optionsOf(v: unknown, path: string, refuse: (path: string, reaso
 /** A new field's own values: key, type, and the options its type allows. */
 export function newFieldOf(v: unknown, path: string, refuse: (path: string, reason: FieldRefusalReason, detail?: string) => void): NewField | undefined {
   if (!isPlain(v)) { refuse(path, 'SCHEMA'); return undefined; }
-  const known = ['key', 'type', 'required', 'maxLength', 'precision', 'scale', 'format', 'min', 'max'];
+  const known = ['key', 'type', 'required', 'maxLength', 'precision', 'scale', 'format', 'min', 'max', 'companyCodes'];
   const extra = Object.keys(v).find(k => !known.includes(k));
   if (extra) { refuse(`${path}/${extra}`, 'SCHEMA'); return undefined; }
   const { key, type, required, maxLength, precision, scale } = v;
@@ -96,11 +101,20 @@ export function newFieldOf(v: unknown, path: string, refuse: (path: string, reas
   }
   const check = checkOf(type as string, v, path, refuse);
   if (!check) ok = false;
+  const companies = v.companyCodes === undefined ? undefined : companiesOf(v.companyCodes);
+  if (v.companyCodes !== undefined && !companies) { refuse(`${path}/companyCodes`, 'COMPANIES'); ok = false; }
   if (!ok || !check) return undefined;
   return { key: key as string, type: type as string, required: required === true,
     ...(check.format ? { format: check.format } : {}), ...(typeof check.min === 'number' ? { min: check.min } : {}), ...(typeof check.max === 'number' ? { max: check.max } : {}),
     ...(maxLength !== undefined ? { maxLength: maxLength as number } : {}),
-    ...(precision !== undefined ? { precision: precision as number } : {}), ...(scale !== undefined ? { scale: scale as number } : {}) };
+    ...(precision !== undefined ? { precision: precision as number } : {}), ...(scale !== undefined ? { scale: scale as number } : {}),
+    ...(companies ? { companyCodes: companies } : {}) };
+}
+
+/** F13-3: company codes, sorted and unique; undefined when not a list of codes. An empty list means every company. */
+export function companiesOf(v: unknown): string[] | undefined {
+  if (!Array.isArray(v) || v.length > 500 || !v.every(c => typeof c === 'string' && COMPANY_CODE.test(c))) return undefined;
+  return [...new Set(v as string[])].sort();
 }
 
 export function lengthOf(v: unknown): number | null | undefined {

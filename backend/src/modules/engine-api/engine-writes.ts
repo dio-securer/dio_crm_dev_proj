@@ -1,7 +1,7 @@
 // Create and update of engine records (F2-4, F3-6): the write checks of the engine, then one transaction in which every
 // reference value is confirmed to point at a record the actor can see (the target's read grant, row access and company,
 // as a get would) before the row is written. On update only the reference fields that change are confirmed again.
-import { flowCreateBody, flowUpdateValues, matchesPredicate, parentMismatches, readableValues, ruleErrors, rulesOf, ruleWriteRefusals, validateWrite, withOwnerDefault } from '@dio-crm/engine';
+import { flowCreateBody, flowUpdateValues, matchesPredicate, parentMismatches, readableValues, ruleErrors, rulesOf, ruleWriteRefusals, unusedFields, validateWrite, withOwnerDefault } from '@dio-crm/engine';
 import type { RecordError, RecordValue, RuntimeModel } from '@dio-crm/engine';
 import { StaleVersionError } from '../../database/crm-meta-published';
 import type { RecordTx, StoredRecord } from '../../database/crm-obj-store';
@@ -16,8 +16,10 @@ import type { Duplicate } from './engine-duplicates';
 const ID = /^[1-9][0-9]{0,17}$/;
 
 /** 400 RULE_REFUSED when an admin rule (F7) refuses this write; each error names the field and the rule. */
-function refuseByRules(model: RuntimeModel, objectKey: string, before: Record<string, unknown>, after: Record<string, unknown>, changed: string[]): void {
-  const refused = ruleWriteRefusals(rulesOf(model, objectKey), before, after, changed);
+function refuseByRules(model: RuntimeModel, objectKey: string, before: Record<string, unknown>, after: Record<string, unknown>, changed: string[], companyCode: string | undefined): void {
+  // F13-3: a rule cannot require a field the caller's company does not use (the field is not on its screens).
+  const unused = unusedFields(model, objectKey, companyCode);
+  const refused = ruleWriteRefusals(rulesOf(model, objectKey), before, after, changed).filter(r => r.effect !== 'required' || !unused.has(r.field));
   if (refused.length) throw new EngineApiError(400, 'RULE_REFUSED', ruleErrors(refused));
 }
 /** 400 INVALID_RECORD (PARENT_MISMATCH) when a linked choice (F10-2) is not under the value of the field above it. */
@@ -51,11 +53,11 @@ export async function createRecord(records: EngineRecords, caller: Caller, objec
   // An active workflow (F4-2): a new record starts in the start state; another state is refused.
   const flow = flowCreateBody(current.model, objectKey, body);
   if (!flow.ok) throw new EngineApiError(400, 'STATE_CHANGE_NEEDS_ACTION', flow.errors);
-  const checked = validateWrite(current.model, objectKey, flow.body, 'create', access);
+  const checked = validateWrite(current.model, objectKey, flow.body, 'create', access, { code: caller.companyCode });
   if (!checked.ok) throw new EngineApiError(400, 'INVALID_RECORD', checked.errors);
   const values = withOwnerDefault(rules, secure.actor, trimAccessValues(rules, checked.values));
   // F7: the admin rules; on create the values sent stand for "before" (a locked field cannot be given a value).
-  refuseByRules(current.model, objectKey, values, values, Object.keys(values).filter(k => values[k] !== null));
+  refuseByRules(current.model, objectKey, values, values, Object.keys(values).filter(k => values[k] !== null), caller.companyCode);
   refuseUnlinked(current.model, objectKey, values, Object.keys(values));
   // The new row must be one the actor can see: nobody creates rows for others or outside their access.
   if (!matchesPredicate(predicate, values)) throw new EngineApiError(403, 'ACCESS_DENIED');
@@ -89,7 +91,7 @@ export async function updateInTx(records: EngineRecords, caller: Caller, opened:
   if (!matchesPredicate(predicate, { ...row.values, ...values })) throw new EngineApiError(403, 'ACCESS_DENIED');
   const changed = Object.fromEntries(Object.entries(values).filter(([k, v]) => row.values[k] !== v));
   // F7: the admin rules against the locked row: read-only on the values before, required on the values after.
-  refuseByRules(current.model, objectKey, row.values, { ...row.values, ...values }, Object.keys(changed));
+  refuseByRules(current.model, objectKey, row.values, { ...row.values, ...values }, Object.keys(changed), caller.companyCode);
   refuseUnlinked(current.model, objectKey, { ...row.values, ...values }, Object.keys(changed));
   await confirmReferences(records, caller, current.model, objectKey, changed, tx);
   await confirmUsers(records.people, current.model, objectKey, caller.companyId, changed);

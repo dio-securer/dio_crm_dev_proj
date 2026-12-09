@@ -9,6 +9,7 @@ import en from '../../i18n/locales/en-US/common.json';
 import { FieldEditor } from './FieldEditor';
 import { FieldPane } from './FieldPane';
 import { NewFieldForm } from './NewFieldForm';
+import { CompanyUsage } from './CompanyUsage';
 import { draftsOf, newField } from './field-model';
 import type { FieldEditorModel } from './field-model';
 
@@ -53,7 +54,16 @@ describe('field editor (F8-3)', () => {
 
   it('a new field form has the key, type, names, places', () => {
     const html = renderToStaticMarkup(<NewFieldForm draft={{ ...newField(), type: 'enum' }} screens={model(true).screens} onChange={() => undefined} onRemove={() => undefined} />);
-    for (const k of ['data-field-key', 'data-field-type', 'data-field-options', 'data-field-place']) expect(html).toContain(k);
+    for (const k of ['data-field-key', 'data-field-type', 'data-field-options', 'data-field-place', 'data-field-companies']) expect(html).toContain(k);
+  });
+
+  it('F13-3: the usage table has a column per company; a field without companies is used by all', () => {
+    const m = { ...model(true), companyCodes: ['DIO', 'PT'], fields: model(true).fields.map(f => (f.key === 'kind' ? { ...f, companyCodes: ['PT'] } : f)) };
+    const html = renderToStaticMarkup(<CompanyUsage model={m} drafts={draftsOf(m)} />);
+    expect(html).toContain('<code>DIO</code>');
+    expect(html).toContain('data-field-usage-row="kind" data-field-usage-count="1"');
+    expect(html).toContain('data-field-usage-row="owner" data-field-usage-count="all"');
+    expect(renderToStaticMarkup(<FieldEditor model={m} actions={actions} reload={() => undefined} />)).toContain('data-field-usage-toggle');
   });
 
   it('every text key the editor uses exists in both languages', () => {

@@ -10,6 +10,7 @@ export { buildUiModel, isUiLocale, UI_TEXT_PREFIX, RELATED_VIEW } from './ui-mod
 export type { UiModel, UiField, UiOption, UiScreen, UiScreenField, UiListView, UiRelated, UiAction, UiActionInput, UiRule, UiRuleEffect, UiStages } from './ui-model';
 export * from './security';
 export { restrictUiModel, uiForActor, viewReadable, filterFields } from './ui-access';
+export { uiForCompany, unusedFields, fieldUsedBy } from './ui-company';
 export * from './approvals';
 export * from './migration';
 export * from './menu';

@@ -11,6 +11,6 @@ export async function myMenu(records: EngineRecords, caller: Caller, locale: unk
   if (!isUiLocale(locale)) throw new EngineApiError(400, 'BAD_LOCALE');
   const model = await records.model();
   const actor = secureActor(caller.actor, model.bundle, caller.companyId);
-  const menu = buildMenu(model, { companyId: caller.companyId, permissions: actor.permissions, ...(actor.grants ? { grants: actor.grants } : {}) }, locale);
+  const menu = buildMenu(model, { ...(caller.companyCode ? { companyCode: caller.companyCode } : {}), permissions: actor.permissions, ...(actor.grants ? { grants: actor.grants } : {}) }, locale);
   return { locale, menu: menu ?? null };
 }

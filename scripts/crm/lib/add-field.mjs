@@ -9,10 +9,10 @@ import { planAddField } from './scaffold.mjs';
 
 export const CHECK_FAILED_EXIT = 1;
 export const USAGE_EXIT = 2;
-const VALUE_FLAGS = ['--label-ko', '--label-en', '--max-length', '--option', '--screen'];
+const VALUE_FLAGS = ['--label-ko', '--label-en', '--max-length', '--option', '--screen', '--companies'];
 const REPEATED = ['--option', '--screen'];
 export const ADD_FIELD_USAGE = '사용법: crm add-field <개체> <필드> <종류> --label-ko <이름> --label-en <이름> [--required] [--max-length N] '
-  + '[--option CODE:한국어:English ...] [--screen 화면:구역 ...] [--dry-run] [--json]';
+  + '[--option CODE:한국어:English ...] [--screen 화면:구역 ...] [--companies 법인코드,법인코드] [--dry-run] [--json]';
 
 /** Positional arguments and options; `{ error }` for anything it does not know. */
 export function parseAddField(args) {
@@ -47,6 +47,9 @@ export function changeOf(rest, flags) {
     if (!code || !ko || !en || more.length) return { error: `--option "${o}" 는 CODE:한국어:English 형식입니다.` };
     options.push({ code, labels: { 'ko-KR': ko, 'en-US': en } });
   }
+  // F13-3: the companies that use the field, by company code; without --companies every company uses it.
+  const companies = flags.companies === undefined ? undefined : flags.companies.split(',').map(c => c.trim()).filter(Boolean);
+  if (companies && (!companies.length || companies.some(c => !/^[A-Za-z0-9_-]{1,30}$/.test(c)))) return { error: '--companies 는 쉼표로 나눈 법인 코드입니다(예: DIO,PT).' };
   const place = [];
   for (const s of flags.screen) {
     const [screen, section, ...more] = s.split(':');
@@ -54,7 +57,8 @@ export function changeOf(rest, flags) {
     place.push({ screen, section });
   }
   return { object, change: {
-    op: 'add', field: { key: field, type, required: flags.required === true, ...(flags.maxLength !== undefined ? { maxLength: Number(flags.maxLength) } : {}) },
+    op: 'add', field: { key: field, type, required: flags.required === true, ...(flags.maxLength !== undefined ? { maxLength: Number(flags.maxLength) } : {}),
+      ...(companies ? { companyCodes: companies } : {}) },
     labels: { 'ko-KR': flags.labelKo, 'en-US': flags.labelEn }, ...(type === 'enum' ? { options } : {}), ...(place.length ? { place } : {}),
   } };
 }

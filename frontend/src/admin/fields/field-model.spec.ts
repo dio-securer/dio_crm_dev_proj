@@ -32,7 +32,7 @@ describe('field editor draft (F8-3)', () => {
     d.old = { ...d.old, hidden: false };
     const add = { ...newField(), key: 'source', type: 'enum', labels: L('s', 'Source'), options: [{ code: 'WEB', labels: L('w', 'Web'), active: true }], place: [{ screen: 'detail', section: 'info' }] };
     expect(changesOf(model, d, [add])).toEqual([
-      { op: 'add', field: { key: 'source', type: 'enum', required: false }, labels: L('s', 'Source'), options: [{ code: 'WEB', labels: L('w', 'Web'), active: true }], place: [{ screen: 'detail', section: 'info' }] },
+      { op: 'add', field: { key: 'source', type: 'enum', required: false, companyCodes: [] }, labels: L('s', 'Source'), options: [{ code: 'WEB', labels: L('w', 'Web'), active: true }], place: [{ screen: 'detail', section: 'info' }] },
       { op: 'label', key: 'name', labels: L('n2', 'Name') }, { op: 'optional', key: 'name' },
       { op: 'hide', key: 'note' },
       { op: 'options', key: 'kind', options: [{ code: 'A', labels: L('a', 'A'), active: true }, { code: 'B', labels: L('b', 'B'), active: true }] },
@@ -68,6 +68,27 @@ describe('field editor draft (F8-3)', () => {
     expect(changesOf(model, d, [])).toEqual([{ op: 'type', key: 'note', to: 'enum', options: [{ code: 'A', labels: L('a', 'A'), active: true }] }]);
     d.note = { ...d.note, maxLength: '', toEnum: [{ code: 'a', labels: L('', 'A'), active: true }] };
     expect(problemsOf(model, d, [])).toEqual([{ key: 'note', problem: 'optionCode' }, { key: 'note', problem: 'label' }]);
+  });
+
+  it('F13-3: a new field starts with the editor\'s company; companies change as one change; bad codes are a hint', () => {
+    expect(newField('PT').companies).toBe('PT');
+    const m: FieldEditorModel = { ...model, fields: model.fields.map(f => (f.key === 'kind' ? { ...f, companyCodes: ['DIO'] } : f)) };
+    const d = draftsOf(m);
+    expect(d.kind.companies).toBe('DIO');
+    expect(changesOf(m, d, [])).toEqual([]);
+    d.kind = { ...d.kind, companies: 'TR, DIO  PT,' };
+    d.note = { ...d.note, companies: 'PT' };
+    d.updated_at = { ...d.updated_at, companies: 'PT' };
+    const add = { ...newField('PT'), key: 'nif', labels: L('n', 'NIF') };
+    expect(changesOf(m, d, [add])).toEqual([
+      { op: 'add', field: { key: 'nif', type: 'text', required: false, companyCodes: ['PT'] }, labels: L('n', 'NIF') },
+      { op: 'companies', key: 'note', companyCodes: ['PT'] },
+      { op: 'companies', key: 'kind', companyCodes: ['DIO', 'PT', 'TR'] },
+    ]);
+    d.kind = { ...d.kind, companies: '' };
+    expect(changesOf(m, d, [])).toContainEqual({ op: 'companies', key: 'kind', companyCodes: [] });
+    d.note = { ...d.note, companies: 'P!' };
+    expect(problemsOf(m, d, [{ ...add, companies: 'a/b' }])).toEqual([{ key: 'nif', problem: 'companies' }, { key: 'note', problem: 'companies' }]);
   });
 
   it('cannot hide system, required or used fields', () => {

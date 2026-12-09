@@ -35,6 +35,9 @@
     },
     {
       "aliases": [],
+      "companyCodes": [
+        "01"
+      ],
       "key": "sido",
       "labelKey": "account.field.sido",
       "required": false,
@@ -43,6 +46,9 @@
     },
     {
       "aliases": [],
+      "companyCodes": [
+        "01"
+      ],
       "key": "sigungu",
       "labelKey": "account.field.sigungu",
       "required": false,
@@ -130,6 +136,9 @@
     },
     {
       "aliases": [],
+      "companyCodes": [
+        "01"
+      ],
       "key": "exclude_from_hira_sync",
       "labelKey": "account.field.exclude_from_hira_sync",
       "required": false,
@@ -189,6 +198,9 @@
     },
     {
       "aliases": [],
+      "companyCodes": [
+        "01"
+      ],
       "key": "institution_code",
       "labelKey": "account.field.institution_code",
       "maxLength": 100,

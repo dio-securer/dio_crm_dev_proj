@@ -3,7 +3,7 @@
 // (config.publish.scope). A staged version has passed the change checks, the load checks and the comparison with the
 // published version (ADR 0004); it names its base (STALE_BASE). Admin links are not in the menu, so no publish can take
 // the editors away from an admin (they show to config.edit whatever the menu says).
-import { MENU_ICONS, MENU_MOBILE_SLOTS, REQUIRED_LOCALES, diffBundles } from '@dio-crm/contracts/metadata';
+import { COMPANY_CODE, MENU_ICONS, MENU_MOBILE_SLOTS, REQUIRED_LOCALES, diffBundles } from '@dio-crm/contracts/metadata';
 import type { MenuNode, MetadataFile } from '@dio-crm/contracts/metadata';
 import { loadRuntimeModel } from '../model';
 import { menuPreview, profileRoles } from '../menu/preview';
@@ -29,7 +29,6 @@ export interface MenuEditorIndex {
 export interface MenuStageInput { changes: unknown; baseVersionId: number; note?: string }
 const ROLE = /^[A-Z][A-Z0-9_]{0,49}$/;
 /** A whole number given as a number or as its decimal text; NaN otherwise. */
-const wholeNumber = (raw: unknown): number => (typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() !== '' && raw.length <= 11 ? Number(raw) : NaN);
 const isMenuFile = (path: string) => path === MENU_FILE || /^metadata\/terms\/[^/]+\/menu\.json$/.test(path);
 
 export class MenuAdmin {
@@ -52,14 +51,14 @@ export class MenuAdmin {
   }
 
   /** F12-4: the menu and object access of one role in one company, from the published settings. Nobody signs in as anyone. */
-  async preview(query: { role?: unknown; companyId?: unknown; locale?: unknown }, actor: VersionActor): Promise<MenuPreview> {
+  async preview(query: { role?: unknown; companyCode?: unknown; locale?: unknown }, actor: VersionActor): Promise<MenuPreview> {
     needEdit(actor);
     const role = typeof query.role === 'string' ? query.role : '';
-    const companyId = wholeNumber(query.companyId);
+    const companyCode = typeof query.companyCode === 'string' && COMPANY_CODE.test(query.companyCode) ? query.companyCode : undefined;
     const locale = typeof query.locale === 'string' && (REQUIRED_LOCALES as readonly string[]).includes(query.locale) ? query.locale : undefined;
-    if (!ROLE.test(role) || !Number.isSafeInteger(companyId) || !locale) throw new VersionError('BAD_REQUEST');
+    if (!ROLE.test(role) || companyCode === undefined || !locale) throw new VersionError('BAD_REQUEST');
     const { model } = await this.model();
-    return menuPreview(model, role, companyId, locale);
+    return menuPreview(model, role, companyCode, locale);
   }
 
   /** Stages the change list. 409 STALE_BASE, 422 FIELD_EDIT_NOT_ALLOWED (refusals), INVALID_METADATA or INCOMPATIBLE. */
