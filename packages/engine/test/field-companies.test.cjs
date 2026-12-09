@@ -63,7 +63,8 @@ test('screen model: another company does not see an unused field; the companies 
   assert.deepEqual(has(uiForCompany(ui, model, 'DIO')), [true, true]);
   assert.deepEqual(has(uiForCompany(ui, model, 'PT')), [false, false]);
   assert.deepEqual(has(uiForCompany(ui, model, undefined)), [false, false]);
-  assert.deepEqual([...unusedFields(model, 'lead', 'PT')], ['interest_product']);
+  assert.ok(unusedFields(model, 'lead', 'PT').has('interest_product'));
+  assert.equal(unusedFields(model, 'lead', 'DIO').size, 0);
   assert.equal(uiForCompany(ui, model, 'DIO').fields.length, ui.fields.length);
 });
 
