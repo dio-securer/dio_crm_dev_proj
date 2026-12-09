@@ -30,11 +30,11 @@ export class OpsService {
     const [db, interfaces, recentAudit] = await Promise.all([
       this.db.diagnostics(),
       this.db.query<any>(`SELECT
-          SUM(CASE WHEN status='FAILED' AND requested_at>=DATEADD(hour,-24,SYSUTCDATETIME()) THEN 1 ELSE 0 END) failed_24h,
-          SUM(CASE WHEN status='REQUESTING' AND requested_at<DATEADD(minute,-15,SYSUTCDATETIME()) THEN 1 ELSE 0 END) stuck_requesting,
-          SUM(CASE WHEN status='SUCCESS' AND requested_at>=DATEADD(hour,-24,SYSUTCDATETIME()) THEN 1 ELSE 0 END) success_24h
+          SUM(CASE WHEN status='FAILED' AND requested_at>=(now() + -24 * interval '1 hour') THEN 1 ELSE 0 END) failed_24h,
+          SUM(CASE WHEN status='REQUESTING' AND requested_at<(now() + -15 * interval '1 minute') THEN 1 ELSE 0 END) stuck_requesting,
+          SUM(CASE WHEN status='SUCCESS' AND requested_at>=(now() + -24 * interval '1 hour') THEN 1 ELSE 0 END) success_24h
         FROM crm_interface_log WHERE company_id=@companyId`, { companyId }),
-      this.db.query<any>(`SELECT COUNT(*) audit_24h FROM crm_audit_log WHERE company_id=@companyId AND created_at>=DATEADD(hour,-24,SYSUTCDATETIME())`, { companyId })
+      this.db.query<any>(`SELECT COUNT(*) audit_24h FROM crm_audit_log WHERE company_id=@companyId AND created_at>=(now() + -24 * interval '1 hour')`, { companyId })
     ]);
     const memory = process.memoryUsage();
     return {

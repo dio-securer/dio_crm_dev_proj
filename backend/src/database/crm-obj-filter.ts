@@ -73,11 +73,11 @@ export function conditionSql(condition: Condition, object: ObjectShape, params: 
   return walk(condition);
 }
 
-/** `ORDER BY` columns of a view's sort, always ending with [id] so pages are stable. */
+/** `ORDER BY` columns of a view's sort, always ending with "id" so pages are stable. */
 export function orderBySql(sort: readonly SortKey[], object: ObjectShape): string {
   const keys = sort.map(s => {
     if (s.direction !== 'ASC' && s.direction !== 'DESC') throw new FilterError('unknown sort direction');
     return `${quote(columnFor(object, fieldByName(object, s.field)))} ${s.direction}`;
   });
-  return [...keys, '[id]'].join(', ');
+  return [...keys, '"id"'].join(', ');
 }

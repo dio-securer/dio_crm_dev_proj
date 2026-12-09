@@ -30,7 +30,7 @@ export class SqlLeadExtensionAtomicPort implements LeadExtensionAtomicPort {
    const publication=await trust.loadPublishedSnapshot(domain,state);
    // A loader must return an immutable snapshot keyed to the active ConfigRelease. The
    // contract checks company, release ID, field versions and actor policy after this call.
-   const leadId=async(recordId:string)=>{const r=await domain.query<{lead_id:number}>('SELECT lead_id FROM dbo.crm_lead WITH(UPDLOCK,HOLDLOCK) WHERE company_id=@companyKey AND public_id=@recordId AND deleted_yn=0',{companyKey:domain.companyKey,recordId});configAssert(r.recordset.length===1,404,'NOT_FOUND');const id=Number(r.recordset[0].lead_id);configAssert(Number.isSafeInteger(id)&&id>0,500,'INVALID_LEAD_KEY');return id;};
+   const leadId=async(recordId:string)=>{const r=await domain.query<{lead_id:number}>('SELECT lead_id FROM crm_lead WHERE company_id=@companyKey AND public_id=@recordId AND deleted_yn=false FOR UPDATE',{companyKey:domain.companyKey,recordId});configAssert(r.recordset.length===1,404,'NOT_FOUND');const id=Number(r.recordset[0].lead_id);configAssert(Number.isSafeInteger(id)&&id>0,500,'INVALID_LEAD_KEY');return id;};
    const tx:LeadExtensionAtomicTransaction={
     state,identityActive:configTx.identityActive,publication,
     assertBaseWrite:(mode,base,row)=>trust.assertBaseWrite(domain,state,actor,mode,base,row),
@@ -40,21 +40,21 @@ export class SqlLeadExtensionAtomicPort implements LeadExtensionAtomicPort {
     writeBase:(mode,base,row)=>trust.writeBase(domain,state,actor,mode,base,row),
     readExtensions:async recordId=>{
      const id=await leadId(recordId);
-     const r=await domain.query<{revision:number;payload_json:string}>('SELECT revision,payload_json FROM dbo.crm_extension_values WITH(UPDLOCK,HOLDLOCK) WHERE company_id=@companyKey AND lead_id=@leadId',{companyKey:domain.companyKey,leadId:id});
+     const r=await domain.query<{revision:number;payload_json:string}>('SELECT revision,payload_json FROM crm_extension_values WHERE company_id=@companyKey AND lead_id=@leadId FOR UPDATE',{companyKey:domain.companyKey,leadId:id});
      configAssert(r.recordset.length<=1,500,'INVALID_EXTENSION_STATE');
      return r.recordset[0]?{revision:Number(r.recordset[0].revision),values:JSON.parse(r.recordset[0].payload_json)}:{revision:0,values:{}};
     },
     writeExtensions:async(recordId,expectedRevision,next)=>{
      const id=await leadId(recordId),params={companyKey:domain.companyKey,leadId:id,expectedRevision,revision:next.revision,payload:JSON.stringify(next.values)};
-     if(expectedRevision===0){const r=await domain.query('INSERT INTO dbo.crm_extension_values(company_id,lead_id,revision,payload_json) VALUES(@companyKey,@leadId,@revision,@payload)',params);configAssert(r.rowsAffected?.[0]===1,409,'RECORD_CONFLICT');}
-     else {const r=await domain.query('UPDATE dbo.crm_extension_values SET revision=@revision,payload_json=@payload WHERE company_id=@companyKey AND lead_id=@leadId AND revision=@expectedRevision',params);configAssert(r.rowsAffected?.[0]===1,409,'RECORD_CONFLICT');}
+     if(expectedRevision===0){const r=await domain.query('INSERT INTO crm_extension_values(company_id,lead_id,revision,payload_json) VALUES(@companyKey,@leadId,@revision,@payload)',params);configAssert(r.rowsAffected?.[0]===1,409,'RECORD_CONFLICT');}
+     else {const r=await domain.query('UPDATE crm_extension_values SET revision=@revision,payload_json=@payload WHERE company_id=@companyKey AND lead_id=@leadId AND revision=@expectedRevision',params);configAssert(r.rowsAffected?.[0]===1,409,'RECORD_CONFLICT');}
     },
     fieldAccess:async(id,fieldId,operation)=>{
      const member=state.members[id];if(!member?.active)return false;
      const permission=`fields.${fieldId}.${operation}`;
      return member.permissions.includes(permission)&&!member.denied.includes(permission)&&await trust.currentFieldGrant(domain,id,fieldId,operation);
     },
-    audit:async(operation,recordId,id)=>{const r=await domain.query('INSERT INTO dbo.crm_extension_audit(company_id,public_id,actor_public_id,operation,target_public_id,occurred_at) VALUES(@companyKey,@id,@actorId,@operation,@targetId,SYSUTCDATETIME())',{companyKey:domain.companyKey,id:randomUUID(),actorId:id,operation,targetId:recordId});configAssert(r.rowsAffected?.[0]===1,500,'EXTENSION_AUDIT_FAILED');}
+    audit:async(operation,recordId,id)=>{const r=await domain.query('INSERT INTO crm_extension_audit(company_id,public_id,actor_public_id,operation,target_public_id,occurred_at) VALUES(@companyKey,@id,@actorId,@operation,@targetId,now())',{companyKey:domain.companyKey,id:randomUUID(),actorId:id,operation,targetId:recordId});configAssert(r.rowsAffected?.[0]===1,500,'EXTENSION_AUDIT_FAILED');}
    };
    return work(tx);
   });

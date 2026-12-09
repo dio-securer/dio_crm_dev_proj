@@ -24,12 +24,13 @@ export class GlobalizationService {
 
   async resolveCompany(companyId: number, userId?: number): Promise<GlobalizationContext> {
     const result = await this.db.query<ContextRow>(`
-      SELECT TOP 1 c.country_code, c.default_locale, c.default_currency, c.default_timezone,
+      SELECT c.country_code, c.default_locale, c.default_currency, c.default_timezone,
              c.market_profile_code, c.workflow_profile_code, c.map_profile_code,
              u.preferred_locale, u.timezone_override
-      FROM dbo.crm_company c
-      LEFT JOIN dbo.crm_user u ON u.company_id=c.company_id AND u.user_id=@userId AND u.is_active=1 AND u.deleted_yn=0
-      WHERE c.company_id=@companyId AND c.is_active=1`,
+      FROM crm_company c
+      LEFT JOIN crm_user u ON u.company_id=c.company_id AND u.user_id=@userId AND u.is_active=true AND u.deleted_yn=false
+      WHERE c.company_id=@companyId AND c.is_active=true
+      LIMIT 1`,
       { userId: userId ?? null, companyId });
     const row = result.recordset[0];
     if (!row) throw new ForbiddenException('COMPANY_CONTEXT_NOT_FOUND');

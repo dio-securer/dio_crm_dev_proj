@@ -1,5 +1,5 @@
 // Physical names of record tables and columns (F2-4, ADR 0004). A table or column gets its name once, when it is first
-// made, and dbo.crm_meta_obj_name remembers it: scope '' maps an object key to its table, scope <table> maps a field key
+// made, and crm_meta_obj_name remembers it: scope '' maps an object key to its table, scope <table> maps a field key
 // to its column. A renamed object or field (the old name kept as an alias) finds the old row and keeps its data; the
 // new name is recorded next to it.
 //
@@ -15,22 +15,20 @@ export interface NameRow { scope: string; name_key: string; physical: string; re
 /** A row to write: a new name (insert) or a retired name taken into use again with a fresh physical name (reuse). */
 export interface NameWrite extends NameRow { reuse: boolean }
 export const NAME_TABLE = 'crm_meta_obj_name';
-export const NAME_TABLE_DDL = `IF OBJECT_ID(N'dbo.${NAME_TABLE}', N'U') IS NULL
-CREATE TABLE dbo.[${NAME_TABLE}] (
-  [scope] NVARCHAR(128) NOT NULL,
-  [name_key] NVARCHAR(100) NOT NULL,
-  [physical] NVARCHAR(128) NOT NULL,
-  [retired] INT NULL,
-  CONSTRAINT [pk_${NAME_TABLE}] PRIMARY KEY ([scope], [name_key])
+export const NAME_TABLE_DDL = `CREATE TABLE IF NOT EXISTS "${NAME_TABLE}" (
+  "scope" VARCHAR(128) NOT NULL,
+  "name_key" VARCHAR(100) NOT NULL,
+  "physical" VARCHAR(128) NOT NULL,
+  "retired" INT NULL,
+  CONSTRAINT "pk_${NAME_TABLE}" PRIMARY KEY ("scope", "name_key")
 )`;
 /** For a name table made before names could retire. */
-export const NAME_RETIRED_DDL = `IF COL_LENGTH(N'dbo.${NAME_TABLE}', N'retired') IS NULL
-ALTER TABLE dbo.[${NAME_TABLE}] ADD [retired] INT NULL`;
-export const NAMES_QUERY = `SELECT [scope], [name_key], [physical], [retired] FROM dbo.[${NAME_TABLE}]`;
-export const NAME_INSERT = `INSERT INTO dbo.[${NAME_TABLE}] ([scope], [name_key], [physical]) VALUES (@scope, @key, @physical)`;
-export const NAME_RETIRE = `UPDATE dbo.[${NAME_TABLE}] SET [retired] = 1 WHERE [scope] = @scope AND [name_key] = @key AND [retired] IS NULL`;
-export const NAME_REUSE = `UPDATE dbo.[${NAME_TABLE}] SET [physical] = @physical, [retired] = NULL WHERE [scope] = @scope AND [name_key] = @key AND [retired] = 1`;
-export const TABLES_QUERY = `SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = N'dbo' AND LEFT(TABLE_NAME, 8) = N'crm_obj_'`;
+export const NAME_RETIRED_DDL = `ALTER TABLE "${NAME_TABLE}" ADD COLUMN IF NOT EXISTS "retired" INT NULL`;
+export const NAMES_QUERY = `SELECT "scope", "name_key", "physical", "retired" FROM "${NAME_TABLE}"`;
+export const NAME_INSERT = `INSERT INTO "${NAME_TABLE}" ("scope", "name_key", "physical") VALUES (@scope, @key, @physical)`;
+export const NAME_RETIRE = `UPDATE "${NAME_TABLE}" SET "retired" = 1 WHERE "scope" = @scope AND "name_key" = @key AND "retired" IS NULL`;
+export const NAME_REUSE = `UPDATE "${NAME_TABLE}" SET "physical" = @physical, "retired" = NULL WHERE "scope" = @scope AND "name_key" = @key AND "retired" = 1`;
+export const TABLES_QUERY = `SELECT table_name AS "TABLE_NAME" FROM information_schema.tables WHERE table_schema = current_schema() AND LEFT(table_name, 8) = 'crm_obj_'`;
 
 export const TABLES = '';
 export const isLive = (row: NameRow) => row.retired === null || row.retired === undefined;

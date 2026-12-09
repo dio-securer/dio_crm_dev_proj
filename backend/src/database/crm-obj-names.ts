@@ -48,21 +48,21 @@ export function columnFor(object: ObjectShape, field: Pick<FieldDef, 'key' | 'sy
   const recorded = object.columns?.[field.key];
   return recorded === undefined ? columnOf(field) : safeColumn(recorded);
 }
-export const quote = (identifier: string) => `[${identifier.replace(/[^a-z0-9_]/g, '')}]`;
+export const quote = (identifier: string) => `"${identifier.replace(/[^a-z0-9_]/g, '')}"`;
 
 export interface SqlType { dataType: string; text: string; length?: number; precision?: number; scale?: number }
 export function sqlTypeOf(field: FieldDef): SqlType {
   switch (field.type) {
-    case 'text': { const length = field.maxLength ?? 4000; return { dataType: 'nvarchar', text: `NVARCHAR(${length})`, length }; }
-    case 'enum': case 'reference': return { dataType: 'nvarchar', text: 'NVARCHAR(100)', length: 100 };
+    case 'text': { const length = field.maxLength ?? 4000; return { dataType: 'character varying', text: `VARCHAR(${length})`, length }; }
+    case 'enum': case 'reference': return { dataType: 'character varying', text: 'VARCHAR(100)', length: 100 };
     case 'integer': return { dataType: 'bigint', text: 'BIGINT' };
     case 'decimal': {
       const precision = field.precision ?? DECIMAL_DEFAULT.precision, scale = field.scale ?? DECIMAL_DEFAULT.scale;
-      return { dataType: 'decimal', text: `DECIMAL(${precision},${scale})`, precision, scale };
+      return { dataType: 'numeric', text: `NUMERIC(${precision},${scale})`, precision, scale };
     }
-    case 'boolean': return { dataType: 'bit', text: 'BIT' };
+    case 'boolean': return { dataType: 'boolean', text: 'BOOLEAN' };
     case 'date': return { dataType: 'date', text: 'DATE' };
-    case 'datetime': return { dataType: 'datetime2', text: 'DATETIME2(3)' };
+    case 'datetime': return { dataType: 'timestamp with time zone', text: 'TIMESTAMPTZ' };
     default: throw new Error(`CRM_OBJ_UNKNOWN_TYPE ${field.type}`);
   }
 }

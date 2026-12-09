@@ -26,8 +26,8 @@ describe('record store', () => {
     const db = recording(text => (text.includes('crm_meta_pointer') ? [{ published_version_id: 3 }] : [{ id: 3, files_json: '[{"path":"a","content":"b"}]' }]));
     expect(await readPublishedId(db)).toBe(3);
     expect(await readPublishedFiles(db, 3)).toEqual({ id: 3, files: [{ path: 'a', content: 'b' }] });
-    expect(db.log.map(l => l.text)).toEqual(['SELECT published_version_id FROM dbo.crm_meta_pointer WHERE id = 1',
-      "SELECT id, files_json FROM dbo.crm_meta_version WHERE id = @id AND status = N'published'"]);
+    expect(db.log.map(l => l.text)).toEqual(['SELECT published_version_id FROM crm_meta_pointer WHERE id = 1',
+      "SELECT id, files_json FROM crm_meta_version WHERE id = @id AND status = 'published'"]);
     expect(db.log[1].params).toEqual({ id: 3 });
     for (const l of db.log) expect(l.text).not.toMatch(/UPDLOCK|HOLDLOCK/);
     const none = recording(() => [{ published_version_id: null }]);
@@ -36,7 +36,7 @@ describe('record store', () => {
     // With the stamp that changes at every publish and rollback (the newest event), still without a lock.
     const stamped = recording(() => [{ published_version_id: 3, stamp: 41 }]);
     expect(await readPublishedPointer(stamped)).toEqual({ id: 3, stamp: '41' });
-    expect(stamped.log.map(l => l.text)).toEqual(['SELECT published_version_id, (SELECT MAX(id) FROM dbo.crm_meta_event) AS stamp FROM dbo.crm_meta_pointer WHERE id = 1']);
+    expect(stamped.log.map(l => l.text)).toEqual(['SELECT published_version_id, (SELECT MAX(id) FROM crm_meta_event) AS stamp FROM crm_meta_pointer WHERE id = 1']);
     expect(await readPublishedPointer(recording(() => [{ published_version_id: null, stamp: 41 }]))).toBeUndefined();
     expect(await readPublishedPointer(recording(() => [{ published_version_id: 2, stamp: null }]))).toEqual({ id: 2, stamp: '' });
   });

@@ -51,7 +51,7 @@ describe('engine API: actions (F3-6 step 3)', () => {
     const { api, db } = await engineFixture(files());
     const lead = await api.create(rep, 'lead', { ...LEAD1, hospital_name: 'x'.repeat(250) });
     await expect(api.action(rep, 'lead', lead.id, 'convert', {})).rejects.toMatchObject({ status: 400, code: 'INVALID_RECORD' });
-    for (const t of db.tables().filter(t => /^crm_obj_(account|contact|opportunity)$/.test(t))) expect(db.raw.prepare(`SELECT COUNT(*) AS n FROM [${t}]`).get()).toEqual({ n: 0 });
+    for (const t of (await db.tables()).filter(t => /^crm_obj_(account|contact|opportunity)$/.test(t))) expect((await db.one(`SELECT COUNT(*) AS n FROM "${t}"`))).toEqual({ n: 0 });
     expect((await api.get(rep, 'lead', lead.id)).values.status).toBe('NEW');
   });
 

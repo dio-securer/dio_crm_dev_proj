@@ -12,9 +12,9 @@ const files = [
 
 describe('menu and dictionary lookup tables (F12)', () => {
   it('creates only crm_meta_menu and crm_meta_term, when missing', () => {
-    expect(MENU_LOOKUP_DDL.startsWith("IF OBJECT_ID(N'dbo.crm_meta_menu', N'U') IS NULL\nCREATE TABLE dbo.crm_meta_menu ")).toBe(true);
-    expect(TERM_LOOKUP_DDL.startsWith("IF OBJECT_ID(N'dbo.crm_meta_term', N'U') IS NULL\nCREATE TABLE dbo.crm_meta_term ")).toBe(true);
-    for (const s of [MENU_LOOKUP_FILL, TERM_LOOKUP_FILL]) expect(s).toContain('OPENJSON(@rows)');
+    expect(MENU_LOOKUP_DDL.startsWith('CREATE TABLE IF NOT EXISTS crm_meta_menu ')).toBe(true);
+    expect(TERM_LOOKUP_DDL.startsWith('CREATE TABLE IF NOT EXISTS crm_meta_term ')).toBe(true);
+    for (const s of [MENU_LOOKUP_FILL, TERM_LOOKUP_FILL]) expect(s).toContain('jsonb_to_recordset(@rows::jsonb)');
   });
 
   it('reads the menu nodes and translations of a version', () => {
@@ -30,7 +30,7 @@ describe('menu and dictionary lookup tables (F12)', () => {
     const log: { text: string; params?: Record<string, unknown> }[] = [];
     const query = async (text: string, params?: Record<string, unknown>) => { log.push({ text, params }); return { recordset: [] }; };
     await syncPublishedLookups(query, 5, files);
-    expect(log.map(l => l.text.split(/\s/).slice(0, 3).join(' '))).toEqual(["IF OBJECT_ID(N'dbo.crm_meta_menu', N'U')", "IF COL_LENGTH(N'dbo.crm_meta_menu', N'company_ids')", "IF OBJECT_ID(N'dbo.crm_meta_term', N'U')", 'DELETE FROM dbo.crm_meta_menu', 'DELETE FROM dbo.crm_meta_term', 'INSERT INTO dbo.crm_meta_menu', 'INSERT INTO dbo.crm_meta_term']);
+    expect(log.map(l => l.text.split(/\s/).slice(0, 3).join(' '))).toEqual(['CREATE TABLE IF', 'DO $do$ BEGIN', 'CREATE TABLE IF', 'DELETE FROM crm_meta_menu', 'DELETE FROM crm_meta_term', 'INSERT INTO crm_meta_menu', 'INSERT INTO crm_meta_term']);
     expect(log[5].params).toMatchObject({ versionId: 5 });
     log.length = 0;
     await syncPublishedLookups(query, undefined, undefined);

@@ -34,11 +34,11 @@ async function main() {
     const query = (text, params = {}) => ctx.db.transaction(q => q(text, params));
 
     await step('the menu lookup table has company_codes and no company_ids', async () => {
-      const r = await query("SELECT COL_LENGTH(N'dbo.crm_meta_menu', N'company_codes') codes, COL_LENGTH(N'dbo.crm_meta_menu', N'company_ids') ids");
+      const r = await query("SELECT (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'crm_meta_menu' AND column_name = 'company_codes') codes, (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'crm_meta_menu' AND column_name = 'company_ids') ids");
       same([r.recordset[0].codes !== null, r.recordset[0].ids], [true, null], 'columns');
     });
     const code = await step('the login join reads the company code of company -1 (crm_company.company_code)', async () => {
-      await query('SELECT TOP 1 u.user_id, c.company_code FROM crm_user u LEFT JOIN crm_company c ON c.company_id=u.company_id');
+      await query('SELECT u.user_id, c.company_code FROM crm_user u LEFT JOIN crm_company c ON c.company_id=u.company_id LIMIT 1');
       return { code: (await ctx.db.transaction(q => companyCodeOf(q, COMPANY))) ?? null };
     });
     await step('the published features turn erp_integration on for the head office (01) only', async () => {

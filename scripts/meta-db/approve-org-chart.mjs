@@ -5,7 +5,7 @@
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { errorLine, transactional, writeResult } from './db.mjs';
+import { errorLine, openPool, transactional, writeResult } from './db.mjs';
 import { secretsOf, settingsFrom } from './settings.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -24,9 +24,8 @@ async function main() {
     let conn;
     cfg = await step('settings', async () => { conn = settingsFrom(process.env); secrets.push(...secretsOf(conn.config)); return conn.summary; });
     const backendRequire = createRequire(path.join(repo, 'backend/package.json'));
-    const sql = backendRequire(conn.driverModule);
-    await step('connect', async () => { pool = await new sql.ConnectionPool(conn.config).connect(); });
-    const db = transactional(sql, pool, backendRequire(path.join(repo, 'backend/dist/src/database/sql-params.js')).bindParams);
+    await step('connect', async () => { pool = await openPool(backendRequire, backendRequire(path.join(repo, 'backend/dist/src/database/pg-sql.js')), conn.config); });
+    const db = transactional(pool, backendRequire(path.join(repo, 'backend/dist/src/database/pg-sql.js')));
     const snaps = new (backendRequire(path.join(repo, 'backend/dist/src/database/org-chart-snapshots.js')).OrgChartSnapshots)(db);
     await step('approve', async () => {
       const s = await snaps.approve(id, 'owner (approve-org-chart.mjs)');

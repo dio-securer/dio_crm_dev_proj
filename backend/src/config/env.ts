@@ -7,7 +7,7 @@ const schema = z.object({
 
   // No built-in address, account or password (F11-8): they come only from the environment, and production refuses to start without them.
   CRM_DB_SERVER: z.string().default('localhost'),
-  CRM_DB_PORT: z.coerce.number().int().min(1).max(65535).default(1433),
+  CRM_DB_PORT: z.coerce.number().int().min(1).max(65535).default(5432),
   CRM_DB_DATABASE: z.string().default(''),
   CRM_DB_USER: z.string().default(''),
   CRM_DB_PASSWORD: z.string().default(''),

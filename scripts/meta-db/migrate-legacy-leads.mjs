@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Moving the old leads of one company (dbo.crm_lead) into the engine lead (F9, docs/framework/design/F9-migration.md).
+// Moving the old leads of one company (crm_lead) into the engine lead (F9, docs/framework/design/F9-migration.md).
 // A dry run by default: it decides every row (new, same, update, conflict, refused, deleted) and writes the report only.
 // --apply writes records, their change rows and the link table; in F9 only the synthetic company -1 may be written (owner
 // decision: a real company is copied only after the owner has read its dry-run report and approved it). The old tables are
@@ -15,8 +15,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { backendRequire, dist, repo } from './check-common.mjs';
-import { errorLine, transactional } from './db.mjs';
-import { MSNODESQLV8_HELP, secretsOf, settingsFrom } from './settings.mjs';
+import { errorLine, openPool, transactional } from './db.mjs';
+import { secretsOf, settingsFrom } from './settings.mjs';
+
+const PG_SQL = () => backendRequire(path.join(repo, 'backend/dist/src/database/pg-sql.js'));
 
 export const APPLY_COMPANIES = [-1];
 export const USAGE = 'usage: migrate-legacy-leads.mjs --company <id> [--apply]';
@@ -67,10 +69,8 @@ async function main() {
   try {
     const conn = settingsFrom(process.env);
     secrets.push(...secretsOf(conn.config));
-    let sql;
-    try { sql = backendRequire(conn.driverModule); } catch (e) { if (conn.driverModule !== 'mssql') console.error(MSNODESQLV8_HELP); throw e; }
-    pool = await new sql.ConnectionPool(conn.config).connect();
-    const db = transactional(sql, pool, dist('database/sql-params.js').bindParams);
+    pool = await openPool(backendRequire, PG_SQL(), conn.config);
+    const db = transactional(pool, PG_SQL());
     const { PublishedModels, sqlPublishedPorts } = dist('modules/engine-api/published-model.js');
     const { runMigration } = dist('database/crm-migration.js');
     const published = new PublishedModels(sqlPublishedPorts(db));

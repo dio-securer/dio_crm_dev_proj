@@ -18,7 +18,7 @@ describe('engine API: records of a published object', () => {
     expect(made.id).toBe('1');
     expect(made.values).toMatchObject({ ...LEAD, phone: '010', owner_name: 'u1', updated_at: NOW.toISOString(), sido: null });
     expect(await api.get(u1, 'lead', '1')).toEqual(made);
-    expect(db.tables()).toEqual(['crm_meta_obj_name', 'crm_obj_lead', 'crm_record_change']);
+    expect((await db.tables())).toEqual(['crm_meta_obj_name', 'crm_obj_lead', 'crm_record_change']);
   });
 
   it('never shows another owner\'s row: list, read and update all behave as if it did not exist', async () => {
@@ -27,7 +27,7 @@ describe('engine API: records of a published object', () => {
     expect((await api.list(u2, 'lead', {})).items).toEqual([]);
     await rejects(api.get(u2, 'lead', '1'), 404, 'RECORD_NOT_FOUND');
     await rejects(api.update(u2, 'lead', '1', { phone: 'x' }), 404, 'RECORD_NOT_FOUND');
-    expect(db.raw.prepare('SELECT f_phone FROM crm_obj_lead').get().f_phone).toBeNull();
+    expect((await db.one('SELECT f_phone FROM crm_obj_lead')).f_phone).toBeNull();
   });
 
   it('shows a member\'s row through the members rule', async () => {
@@ -51,7 +51,7 @@ describe('engine API: records of a published object', () => {
     await rejects(api.create(u1, 'lead', { ...LEAD, owner_name: 'u2' }), 403, 'ACCESS_DENIED');
     await api.create(u1, 'lead', LEAD);
     await rejects(api.update(u1, 'lead', '1', { owner_name: 'u2' }), 403, 'ACCESS_DENIED');
-    expect(db.raw.prepare('SELECT f_owner_name FROM crm_obj_lead').get().f_owner_name).toBe('u1');
+    expect((await db.one('SELECT f_owner_name FROM crm_obj_lead')).f_owner_name).toBe('u1');
     const lead = caller('u1', 1, { memberIds: ['u2'] });
     expect((await api.update(lead, 'lead', '1', { owner_name: 'u2' })).values.owner_name).toBe('u2');
   });
@@ -69,7 +69,7 @@ describe('engine API: records of a published object', () => {
     const e = await rejects(api.create(u1, 'lead', { ...LEAD, updated_at: '2026-01-01T00:00:00Z', phone: '1', status: 'WON', nope: 1 }), 400, 'INVALID_RECORD');
     expect(e.errors).toEqual([{ code: 'BAD_ENUM', field: 'status' }, { code: 'SYSTEM_FIELD', field: 'updated_at' },
       { code: 'READ_ONLY_FIELD', field: 'phone' }, { code: 'UNKNOWN_FIELD', field: 'nope' }]);
-    expect(db.raw.prepare('SELECT COUNT(*) AS n FROM crm_obj_lead').get().n).toBe(0);
+    expect((await db.one('SELECT COUNT(*) AS n FROM crm_obj_lead')).n).toBe(0);
   });
 
   it('pages the list and refuses bad page values', async () => {

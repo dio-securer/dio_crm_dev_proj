@@ -1,5 +1,5 @@
 // The real-database scripts (scripts/meta-db) that can be checked without a database: the synthetic company id is
-// always negative, and every parameter of a script transaction goes through the backend's typed binding.
+// always negative, and every statement of a script goes through the backend's pg-sql.
 import { execFileSync } from 'node:child_process';
 import * as path from 'node:path';
 
@@ -20,17 +20,22 @@ describe('scripts/meta-db', () => {
       '0': 'refused', '1': 'refused', '4242': 'refused', '-0': 'refused', '-2147483648': 'refused', '-1.5': 'refused', abc: 'refused', '-1e3': 'refused', '- 5': 'refused', '--5': 'refused', '-99999999999': 'refused' });
   });
 
-  it('binds every parameter of a script transaction (and of a single query) through the given bindParams, and refuses to run without it', () => {
+  it('runs a script transaction and a single query through the backend pg-sql (@name binding, same result shape), and refuses to run without it', () => {
     const result = run(`import { transactional } from './db.mjs';
-      const calls = [], log = [];
-      const sql = { Transaction: class { async begin() { log.push('begin'); } async commit() { log.push('commit'); } async rollback() { log.push('rollback'); } },
-        Request: class { async query(text) { log.push(text); return { recordset: [] }; } } };
-      const bind = (req, params, types) => calls.push({ isRequest: req instanceof sql.Request, params, sameSql: types === sql });
-      await transactional(sql, {}, bind).transaction(q => q('SELECT 1', { a: 1 }));
-      await transactional(sql, {}, bind).query('SELECT 2', { b: 2 });
-      let refused = ''; try { transactional(sql, {}); } catch (e) { refused = e.message; }
-      console.log(JSON.stringify({ calls, log, refused }));`);
-    expect(result).toEqual({ calls: [{ isRequest: true, params: { a: 1 }, sameSql: true }, { isRequest: true, params: { b: 2 }, sameSql: true }], log: ['begin', 'SELECT 1', 'commit', 'SELECT 2'], refused: 'transactional needs the backend bindParams' });
+      const log = [];
+      const runner = name => ({ async query(text, values) { log.push([name, text, values ?? null]); if (text === 'SELECT fail') throw new Error('boom'); return { rows: [{ n: 1 }], rowCount: 1 }; } });
+      const pool = { ...runner('pool'), async connect() { return { ...runner('client'), release() { log.push(['client', 'release', null]); } }; } };
+      const pgSql = { toPositional: (text, params) => ({ text: text.replace('@a', '$1'), values: Object.values(params) }), toResult: a => ({ recordset: a.rows, rowsAffected: [a.rowCount] }) };
+      const inTx = await transactional(pool, pgSql).transaction(q => q('SELECT @a', { a: 1 }));
+      const alone = await transactional(pool, pgSql).query('SELECT 2');
+      let failed = ''; try { await transactional(pool, pgSql).transaction(q => q('SELECT fail')); } catch (e) { failed = e.message; }
+      let refused = ''; try { transactional(pool); } catch (e) { refused = e.message; }
+      console.log(JSON.stringify({ inTx, alone, failed, refused, log }));`);
+    expect(result).toEqual({
+      inTx: { recordset: [{ n: 1 }], rowsAffected: [1] }, alone: { recordset: [{ n: 1 }], rowsAffected: [1] }, failed: 'boom', refused: 'transactional needs the backend pg-sql',
+      log: [['client', 'BEGIN', null], ['client', 'SELECT $1', [1]], ['client', 'COMMIT', null], ['client', 'release', null], ['pool', 'SELECT 2', []],
+        ['client', 'BEGIN', null], ['client', 'SELECT fail', []], ['client', 'ROLLBACK', null], ['client', 'release', null]],
+    });
   });
 
   it('records a failed step with its code, its message and the driver\'s own message, never the password', () => {
@@ -43,14 +48,14 @@ describe('scripts/meta-db', () => {
         same: errorLine(Object.assign(new Error('boom'), { originalError: new Error('boom') })),
         extra: errorLine(Object.assign(new Error('bad'), { code: 'INVALID_RECORD' }), ' [1]'),
         login: errorLine(login, '', secretsOf({ password: 'hunter2-pw' })),
-        ntlm: secretsOf({ authentication: { options: { password: 'pw-ntlm' } } }), none: secretsOf({ connectionString: 'x' }),
+        none: secretsOf({ connectionString: 'x' }),
         long: errorLine(new Error('x'.repeat(1000))).length, plain: errorLine('text'), empty: errorLine(null),
       }));`);
     expect(result).toEqual({
       wrapped: "EPARAM | Validation failed for parameter 'p0'. Out of range. | Out of range.",
       same: 'boom', extra: 'INVALID_RECORD [1] | bad',
       login: 'ELOGIN | Login failed with *** | inner *** | root cause',
-      ntlm: ['pw-ntlm'], none: [], long: 300, plain: 'text', empty: 'null',
+      none: [], long: 300, plain: 'text', empty: 'null',
     });
   });
   it('reads the declared widenings (P6) from guard-raises.json as { file, to }, and nothing when the file is missing', () => {

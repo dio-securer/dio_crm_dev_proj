@@ -17,8 +17,10 @@
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { declaredWidenings, errorLine, readMetadata, transactional, writeResult } from './db.mjs';
-import { MSNODESQLV8_HELP, secretsOf, settingsFrom } from './settings.mjs';
+import { declaredWidenings, errorLine, openPool, readMetadata, transactional, writeResult } from './db.mjs';
+import { secretsOf, settingsFrom } from './settings.mjs';
+
+const PG_SQL = () => backendRequire(path.join(repo, 'backend/dist/src/database/pg-sql.js'));
 
 const COMPANY = -1;
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -57,9 +59,7 @@ async function main() {
   try {
     let conn;
     cfg = await step('settings', async () => { conn = settingsFrom(process.env); secrets.push(...secretsOf(conn.config)); return { ...conn.summary, company: COMPANY }; });
-    const sql = await step('load driver', async () => {
-      try { return backendRequire(conn.driverModule); } catch (e) { if (conn.driverModule !== 'mssql') console.error(MSNODESQLV8_HELP); throw new Error(`cannot load ${conn.driverModule}: ${e.message.split('\n')[0]}`); }
-    });
+    await step('load driver', async () => { backendRequire(conn.driverModule); });
     delete steps[steps.length - 1].detail;
     const meta = dist('database/crm-meta-version-store.js');
     const { SqlObjectRecords } = dist('database/crm-obj-store.js');
@@ -67,8 +67,8 @@ async function main() {
     const { PublishedModels, sqlPublishedPorts } = dist('modules/engine-api/published-model.js');
     const { OrgChartSnapshots } = dist('database/org-chart-snapshots.js');
     const engine = backendRequire('@dio-crm/engine');
-    await step('connect', async () => { pool = await new sql.ConnectionPool(conn.config).connect(); });
-    db = transactional(sql, pool, dist('database/sql-params.js').bindParams);
+    await step('connect', async () => { pool = await openPool(backendRequire, PG_SQL(), conn.config); });
+    db = transactional(pool, PG_SQL());
     await step('apply crm_meta schema', () => meta.applyCrmMetaSchema(db));
     await step('publish the repository metadata if it is not what is published', async () => {
       const svc = new engine.MetadataVersions(new meta.SqlMetaVersionStore(db)), files = readMetadata(repo), actor = 'f3-real-db-check';
@@ -137,13 +137,13 @@ async function main() {
         let deleted = 0;
         await db.transaction(async q => {
           // The live physical table of each object comes from the name map (a renamed or reused name may be _r2 …).
-          const live = new Map((await q("SELECT [name_key], [physical] FROM dbo.[crm_meta_obj_name] WHERE [scope] = N'' AND [retired] IS NULL", {})).recordset.map(r => [r.name_key, r.physical]));
+          const live = new Map((await q("SELECT name_key, physical FROM crm_meta_obj_name WHERE scope = '' AND retired IS NULL", {})).recordset.map(r => [r.name_key, r.physical]));
           for (const [object, id] of created) {
             const table = live.get(object);
             must(typeof table === 'string' && /^crm_obj_[a-z0-9_]{1,100}$/.test(table), `no live table for ${object}`);
             const p = { company: COMPANY, id: Number(id), table };
-            await q('DELETE FROM dbo.[crm_record_change] WHERE [company_id] = @company AND [record_table] = @table AND [record_id] = @id', p).catch(() => undefined);
-            const r = await q(`DELETE FROM dbo.[${table}] WHERE [company_id] = @company AND [id] = @id`, p);
+            await q('DELETE FROM crm_record_change WHERE company_id = @company AND record_table = @table AND record_id = @id', p).catch(() => undefined);
+            const r = await q(`DELETE FROM "${table}" WHERE company_id = @company AND id = @id`, p);
             deleted += r.rowsAffected?.[0] ?? 0;
           }
         });

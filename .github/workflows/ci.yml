@@ -7,6 +7,18 @@ on:
 jobs:
   build-test:
     runs-on: ubuntu-latest
+    # F13a: a real PostgreSQL 17 for the database checks below. It lives only for this job and holds no real data;
+    # the password is for this throwaway server alone.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: crm_app
+          POSTGRES_PASSWORD: ci-throwaway-only
+          POSTGRES_DB: dio_crm
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U crm_app -d dio_crm" --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -89,6 +101,25 @@ jobs:
         run: git diff -- pnpm-lock.yaml
       - run: pnpm build
       - run: pnpm test
+      # F13a: the tests above run on an in-process PostgreSQL (PGlite). These run on the real server of this job:
+      # the schema scripts (twice: they must be repeatable), the engine checks that write and read real rows, and
+      # the built API server over HTTP. Any step that fails stops the job.
+      - name: Real PostgreSQL 17 - schema, engine checks, server over HTTP
+        env:
+          CRM_META_DB_SERVER: localhost
+          CRM_META_DB_PORT: 5432
+          CRM_META_DB_DATABASE: dio_crm
+          CRM_META_DB_USER: crm_app
+          CRM_META_DB_PASSWORD: ci-throwaway-only
+        run: |
+          set -e
+          node scripts/meta-db/apply-schema.mjs
+          node scripts/meta-db/apply-schema.mjs
+          node scripts/meta-db/seed-virtual-erp-org.mjs
+          node scripts/meta-db/approve-org-chart.mjs 1
+          for check in run-publish-rollback run-f3-check run-f4-check run-f5-check run-f6-check run-f7-check run-f8-check run-f9-check run-f10-check run-f11-check run-f13-check run-server-smoke; do
+            node "scripts/meta-db/$check.mjs"
+          done
       - run: pnpm hq:check
       - run: pnpm hq:http
       # Fast admin suites (node:test / jest / vitest, no browser). They existed but CI never ran them.

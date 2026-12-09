@@ -12,7 +12,7 @@ export async function enqueueDomainDelivery(tx:ConfigTransaction,actor:ConfigAct
  configAssert(resolveActorPolicy(effective,actor.companyId,policy).some(p=>p.id===input.actionId&&p.enabled),403,'ACTION_DENIED');requireQueryFields(effective,actor.companyId,policy,input.sourceFieldIds);
  canonicalConfigJson(input.payload);const id=randomUUID();
  const item:ConfigOutboxRecord={id,type:'DOMAIN_DELIVERY',releaseId:state.activeReleaseId!,status:'PENDING',delivery:{...structuredClone(input),actorId:actor.id,permissionVersion:state.permissionVersion,attempts:0,unknownOutcome:false,lastError:null}};
- await tx.domain.query("INSERT INTO crm_interface_log(company_id,request_id,interface_code,direction,entity_type,entity_id,request_json,status,retry_count,requested_at) VALUES(@companyKey,@id,@code,'OUT','CONFIGURED_DOMAIN',@entityId,@payload,'REQUESTING',0,SYSUTCDATETIME())",{companyKey:tx.domain.companyKey,id,code:input.interfaceCode,entityId:input.entityId,payload:canonicalConfigJson(input.payload)});
+ await tx.domain.query("INSERT INTO crm_interface_log(company_id,request_id,interface_code,direction,entity_type,entity_id,request_json,status,retry_count,requested_at) VALUES(@companyKey,@id,@code,'OUT','CONFIGURED_DOMAIN',@entityId,@payload,'REQUESTING',0,now())",{companyKey:tx.domain.companyKey,id,code:input.interfaceCode,entityId:input.entityId,payload:canonicalConfigJson(input.payload)});
  state.outbox.push(item);state.pendingActions[input.actionId]=(state.pendingActions[input.actionId]??0)+1;return id;
 }
 /** A transport must guarantee durable deduplication by requestId. Never bind a transport
@@ -42,7 +42,7 @@ export async function completeDomainDelivery(tx:ConfigTransaction,actor:ConfigAc
  if(job.completion){configAssert(job.completion.resultHash===resultHash&&job.completion.success===input.success,409,'DELIVERY_RESULT_CONFLICT');return {requestId:item.id,completed:true};}
  configAssert(item.status==='SENT'||(['PENDING','REVIEW_REQUIRED'].includes(item.status)&&job.unknownOutcome&&job.attempts>0),409,'DELIVERY_RESULT_NOT_EXPECTED');
  await apply(job);
- const changed=await tx.domain.query("UPDATE crm_interface_log SET status=@status,response_json=@response,responded_at=SYSUTCDATETIME(),error_message=@error WHERE company_id=@companyKey AND request_id=@id AND interface_code=@code AND entity_id=@entityId",{companyKey:tx.domain.companyKey,id:item.id,code:input.interfaceCode,entityId:input.entityId,status:input.success?'SUCCESS':'FAILED',response:canonicalConfigJson(input.result),error:input.success?null:'ERP_BUSINESS_REJECTED'});configAssert(changed.rowsAffected?.[0]===1,409,'DELIVERY_ENTITY_CHANGED');
+ const changed=await tx.domain.query("UPDATE crm_interface_log SET status=@status,response_json=@response,responded_at=now(),error_message=@error WHERE company_id=@companyKey AND request_id=@id AND interface_code=@code AND entity_id=@entityId",{companyKey:tx.domain.companyKey,id:item.id,code:input.interfaceCode,entityId:input.entityId,status:input.success?'SUCCESS':'FAILED',response:canonicalConfigJson(input.result),error:input.success?null:'ERP_BUSINESS_REJECTED'});configAssert(changed.rowsAffected?.[0]===1,409,'DELIVERY_ENTITY_CHANGED');
  item.status='SENT';job.unknownOutcome=false;job.lastError=null;job.completion={resultHash,success:input.success,at:new Date().toISOString()};
  configAssert((tx.state.pendingActions[job.actionId]??0)>0,409,'DELIVERY_PENDING_COUNT_CONFLICT');tx.state.pendingActions[job.actionId]--;
  return {requestId:item.id,completed:true};
@@ -57,7 +57,7 @@ export async function deliverDomainOutbox(repository:DeliveryRepository,actor:Co
   const hash=()=>createHash('sha256').update(canonicalConfigJson(item)).digest('hex'),beforeHash=hash();
   const audit=(operation:string,reason:string)=>state.events.push({id:randomUUID(),actorId:actor.id,operation:'delivery.'+operation,at:new Date().toISOString(),beforeHash,afterHash:hash(),reason});
   const close=async(status:'CANCELLED'|'REVIEW_REQUIRED',code:string)=>{
-   if(status==='CANCELLED'){await adapter.cancelled(tx,job,id);state.pendingActions[job.actionId]=Math.max(0,(state.pendingActions[job.actionId]??1)-1);await tx.domain!.query("UPDATE crm_interface_log SET status='FAILED',error_message=@code,responded_at=SYSUTCDATETIME() WHERE company_id=@companyKey AND request_id=@id",{companyKey:tx.domain!.companyKey,id,code});}
+   if(status==='CANCELLED'){await adapter.cancelled(tx,job,id);state.pendingActions[job.actionId]=Math.max(0,(state.pendingActions[job.actionId]??1)-1);await tx.domain!.query("UPDATE crm_interface_log SET status='FAILED',error_message=@code,responded_at=now() WHERE company_id=@companyKey AND request_id=@id",{companyKey:tx.domain!.companyKey,id,code});}
    item.status=status;job.lastError=code;audit(status,code);return {id,status,attempts:job.attempts};
   };
   const member=state.members[actor.id],policy:ActorPolicy={authenticated:tx.identityActive,companyId:actor.companyId,allowed:member?.permissions??[],denied:member?.denied??[]};

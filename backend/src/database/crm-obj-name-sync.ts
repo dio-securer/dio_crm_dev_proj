@@ -1,4 +1,4 @@
-// Keeps dbo.crm_meta_obj_name in step with what is published (F2-4, ADR 0004). It runs inside the transaction that
+// Keeps crm_meta_obj_name in step with what is published (F2-4, ADR 0004). It runs inside the transaction that
 // moves the published pointer (every publish and every rollback), so it cannot be skipped and cannot be half done.
 //  1. Carry forward: an object or field of the new version that continues a live name (by key or alias) gets its own
 //     key recorded on the same table or column, even if nobody has used the object since the rename.
@@ -11,9 +11,7 @@ import { fieldColumns } from './crm-obj-names';
 import { NAMES_QUERY, NAME_INSERT, NAME_RETIRE, NAME_RETIRED_DDL, NAME_REUSE, NAME_TABLE_DDL, NameRow, NameWrite, TABLES, isLive, liveColumn, liveTable } from './crm-obj-name-map';
 
 type File = { path: string; content: string };
-export const APPLOCK = `DECLARE @lock INT;
-EXEC @lock = sp_getapplock @Resource = N'crm_obj_schema', @LockMode = N'Exclusive', @LockOwner = N'Transaction', @LockTimeout = 30000;
-IF @lock < 0 THROW 51000, N'CRM_OBJ_SCHEMA_LOCK', 1;`;
+export const APPLOCK = "SELECT pg_advisory_xact_lock(hashtext('crm_obj_schema'))";
 
 export async function writeNames(query: MetaQuery, writes: readonly NameWrite[]): Promise<void> {
   for (const w of writes) await query(w.reuse ? NAME_REUSE : NAME_INSERT, { scope: w.scope, key: w.name_key, physical: w.physical });

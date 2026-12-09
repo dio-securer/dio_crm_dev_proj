@@ -48,7 +48,7 @@ describe('engine API: record names (F11-2)', () => {
     expect(page.labels).toEqual({ account: { [mine.id]: 'Mine' } });
     // A contact of u1's account handed to u2: u2 reads the contact but not the account, so its name is null.
     const cross = await api.create(u1, 'contact', { account: mine.id, surname: 'Park' });
-    db.raw.prepare('UPDATE crm_obj_contact SET f_owner_name = ? WHERE id = ?').run('u2', Number(cross.id));
+    (await db.rows('UPDATE crm_obj_contact SET f_owner_name = ? WHERE id = ?', 'u2', Number(cross.id)));
     expect((await api.get(u2, 'contact', cross.id)).labels).toEqual({ account: { [mine.id]: null } });
   });
 });

@@ -67,18 +67,18 @@ describe('ERP organisation import (F3-1)', () => {
     expect(r.tx()).toBe(1);
     expect(out).toEqual({ units: 3, people: 3, heads: 2, deactivatedUnits: 0, deactivatedPeople: 0 });
     expect(r.log[1].text).toBe(CRM_ORG_HEAD_SCHEMA);
-    const units = r.log.filter(l => l.text.startsWith('MERGE dbo.crm_organization')).map(l => l.params.code);
+    const units = r.log.filter(l => l.text.startsWith('MERGE INTO crm_organization')).map(l => l.params.code);
     expect(units).toEqual(['dom', 'div', 'br_a']);
     const kinds = r.log.map(l => l.text.split(/\s/)[0]);
     const last = (k: string) => kinds.lastIndexOf(k), first = (k: string) => kinds.indexOf(k);
-    expect(last('MERGE')).toBeLessThan(first('UPDATE'));
-    expect(first('DELETE')).toBeGreaterThan(last('UPDATE'));
-    expect(r.log.filter(l => l.text.startsWith('INSERT INTO dbo.crm_org_head')).map(l => [l.params.code, l.params.head])).toEqual([['br_a', 'h-a'], ['dom', 'h-d']]);
-    for (const l of r.log.filter(x => x.text.startsWith('INSERT INTO dbo.crm_org_head'))) expect(l.text).toMatch(/u\.is_active = 1 AND u\.deleted_yn = 0/);
-    for (const l of r.log.slice(1)) if (!l.text.startsWith('IF OBJECT_ID')) expect(l.params.company).toBe(-1);
-    const narrow = r.log.filter(l => l.text.startsWith('UPDATE'));
+    expect(last('MERGE')).toBeLessThan(first('WITH'));
+    expect(first('DELETE')).toBeGreaterThan(last('WITH'));
+    expect(r.log.filter(l => l.text.startsWith('INSERT INTO crm_org_head')).map(l => [l.params.code, l.params.head])).toEqual([['br_a', 'h-a'], ['dom', 'h-d']]);
+    for (const l of r.log.filter(x => x.text.startsWith('INSERT INTO crm_org_head'))) expect(l.text).toMatch(/u\.is_active = true AND u\.deleted_yn = false/);
+    for (const l of r.log.slice(1)) if (!l.text.startsWith('CREATE TABLE IF NOT EXISTS')) expect(l.params.company).toBe(-1);
+    const narrow = r.log.filter(l => l.text.startsWith('WITH gone AS (UPDATE'));
     expect(narrow.map(l => JSON.parse(String(l.params.codes)))).toEqual([['br_a', 'dom', 'div'], ['h-d', 'h-a', 's-1']]);
-    expect(r.log.some(l => /\bDROP\b|\bTRUNCATE\b|DELETE FROM dbo\.crm_(user|organization)/.test(l.text))).toBe(false);
+    expect(r.log.some(l => /\bDROP\b|\bTRUNCATE\b|DELETE FROM crm_(user|organization)/.test(l.text))).toBe(false);
   });
 
   it('builds the virtual feed from the repository chart, only for a negative company', () => {

@@ -41,33 +41,33 @@ export class ActivityService {
     const owner = ownerUserId ?? requesterUserId;
     if (owner !== requesterUserId && !permissions.includes('ACTIVITY.MANAGE')) throw new ForbiddenException('다른 사용자의 일정 조회 권한이 없습니다.');
     const r = await this.db.query(`
-      SELECT e.event_id, CONVERT(varchar(36),e.public_id) event_public_id, e.subject, e.start_at, e.end_at,
-             a.activity_id, CONVERT(varchar(36),a.public_id) activity_public_id, a.status, a.related_type,
+      SELECT e.event_id, e.public_id::text event_public_id, e.subject, e.start_at, e.end_at,
+             a.activity_id, a.public_id::text activity_public_id, a.status, a.related_type,
              a.related_name_snapshot, a.visit_purpose, a.in_at, a.out_at, d.work_type direct_work_type, d.status direct_work_status
       FROM crm_activity_event e
       JOIN crm_activity a ON a.event_id=e.event_id
       LEFT JOIN crm_direct_work d ON d.activity_id=a.activity_id
       WHERE e.company_id=@companyId AND e.owner_user_id=@ownerUserId
-        AND e.start_at >= @from AND e.start_at < DATEADD(day,1,CAST(@to AS date))
+        AND e.start_at >= @from AND e.start_at < (CAST(@to AS date) + 1 * interval '1 day')
       ORDER BY e.start_at`, { companyId, ownerUserId: owner, from, to });
     return r.recordset;
   }
 
   async mapToday(companyId: number, userId: number, date: string, latitude: number, longitude: number, radiusKm = 10) {
     const plans = await this.db.query(`
-      SELECT CONVERT(varchar(36),public_id) public_id, status, planned_at, related_type, related_name_snapshot,
+      SELECT public_id::text public_id, status, planned_at, related_type, related_name_snapshot,
              target_latitude, target_longitude, visit_purpose, in_at, out_at
       FROM crm_activity
       WHERE company_id=@companyId AND owner_user_id=@userId AND planned_date=@date
       ORDER BY planned_at`, { companyId, userId, date });
 
     const hospitals = await this.db.query<any>(`
-      SELECT TOP 500 'LEAD' related_type, lead_id related_id, CONVERT(varchar(36),public_id) public_id,
-             hospital_name name, latitude, longitude, address, status entity_status
-      FROM crm_lead WHERE company_id=@companyId AND deleted_yn=0 AND latitude IS NOT NULL AND longitude IS NOT NULL
+      (SELECT 'LEAD' related_type, lead_id related_id, public_id::text public_id,
+             hospital_name "name", latitude, longitude, address, status entity_status
+      FROM crm_lead WHERE company_id=@companyId AND deleted_yn=false AND latitude IS NOT NULL AND longitude IS NOT NULL LIMIT 500)
       UNION ALL
-      SELECT TOP 500 'ACCOUNT', account_id, CONVERT(varchar(36),public_id), account_name, latitude, longitude, address, account_status
-      FROM crm_account WHERE company_id=@companyId AND deleted_yn=0 AND latitude IS NOT NULL AND longitude IS NOT NULL`, { companyId });
+      (SELECT 'ACCOUNT', account_id, public_id::text, account_name, latitude, longitude, address, account_status
+      FROM crm_account WHERE company_id=@companyId AND deleted_yn=false AND latitude IS NOT NULL AND longitude IS NOT NULL LIMIT 500)`, { companyId });
     const maxM = Math.max(0.1, Math.min(radiusKm, 50)) * 1000;
     const nearbyHospitals = hospitals.recordset
       .map((h: any) => ({ ...h, distance_m: Math.round(haversineMeters(latitude, longitude, Number(h.latitude), Number(h.longitude))) }))
@@ -79,8 +79,8 @@ export class ActivityService {
 
   async checkIn(companyId: number, publicId: string, userId: number, gps: GpsInput) {
     return this.db.transaction(async query => {
-      const ar = await query<any>(`SELECT TOP 1 * FROM crm_activity WITH(UPDLOCK,ROWLOCK)
-        WHERE company_id=@companyId AND public_id=@publicId`, { companyId, publicId });
+      const ar = await query<any>(`SELECT * FROM crm_activity
+        WHERE company_id=@companyId AND public_id=@publicId LIMIT 1 FOR UPDATE`, { companyId, publicId });
       const a = ar.recordset[0];
       if (!a) throw new NotFoundException('활동을 찾을 수 없습니다.');
       if (a.owner_user_id !== userId) throw new ForbiddenException('본인 활동만 IN 할 수 있습니다.');
@@ -92,8 +92,8 @@ export class ActivityService {
       const distanceM = haversineMeters(gps.latitude, gps.longitude, Number(a.target_latitude), Number(a.target_longitude));
       const decision = canCheckIn({ status: a.status, hasOtherOpenActivity: open.recordset[0].cnt > 0, distanceM, allowedDistanceM });
       if (!decision.allowed) throw new BadRequestException(decision.error);
-      await query(`UPDATE crm_activity SET status='IN_PROGRESS', in_at=SYSUTCDATETIME(), in_latitude=@latitude, in_longitude=@longitude,
-        in_accuracy_m=@accuracyM, in_is_mocked=@isMocked, in_distance_m=@distanceM, updated_at=SYSUTCDATETIME(), updated_by=@userId
+      await query(`UPDATE crm_activity SET status='IN_PROGRESS', in_at=now(), in_latitude=@latitude, in_longitude=@longitude,
+        in_accuracy_m=@accuracyM, in_is_mocked=@isMocked, in_distance_m=@distanceM, updated_at=now(), updated_by=@userId
         WHERE activity_id=@activityId`, {
         latitude: gps.latitude, longitude: gps.longitude, accuracyM: gps.accuracyM ?? null, isMocked: gps.isMocked ?? null,
         distanceM: Math.round(distanceM * 100) / 100, userId, activityId: a.activity_id
@@ -104,7 +104,7 @@ export class ActivityService {
 
   async updateActivity(companyId: number, publicId: string, userId: number, input: { visitPurpose?: string; consultationContent?: string }) {
     return this.db.transaction(async query => {
-      const ar = await query<any>(`SELECT TOP 1 * FROM crm_activity WITH(UPDLOCK,ROWLOCK) WHERE company_id=@companyId AND public_id=@publicId`, { companyId, publicId });
+      const ar = await query<any>(`SELECT * FROM crm_activity WHERE company_id=@companyId AND public_id=@publicId LIMIT 1 FOR UPDATE`, { companyId, publicId });
       const a = ar.recordset[0];
       if (!a) throw new NotFoundException('활동을 찾을 수 없습니다.');
       if (a.owner_user_id !== userId) throw new ForbiddenException('본인 활동만 수정할 수 있습니다.');
@@ -114,11 +114,11 @@ export class ActivityService {
       const decision = canEditActivity(a.status, locked.recordset[0].cnt > 0);
       if (!decision.allowed) throw new BadRequestException(decision.error);
       await query(`UPDATE crm_activity SET visit_purpose=COALESCE(@visitPurpose,visit_purpose),
-        consultation_content=COALESCE(@consultationContent,consultation_content), updated_at=SYSUTCDATETIME(), updated_by=@userId
+        consultation_content=COALESCE(@consultationContent,consultation_content), updated_at=now(), updated_by=@userId
         WHERE activity_id=@activityId`, {
         visitPurpose: input.visitPurpose ?? null, consultationContent: input.consultationContent ?? null, userId, activityId: a.activity_id
       });
-      await query(`UPDATE crm_activity_event SET visit_purpose=COALESCE(@visitPurpose,visit_purpose), updated_at=SYSUTCDATETIME(), updated_by=@userId
+      await query(`UPDATE crm_activity_event SET visit_purpose=COALESCE(@visitPurpose,visit_purpose), updated_at=now(), updated_by=@userId
         WHERE event_id=@eventId`, { visitPurpose: input.visitPurpose ?? null, userId, eventId: a.event_id });
       return this.activityById(query, companyId, a.activity_id);
     });
@@ -126,13 +126,13 @@ export class ActivityService {
 
   async checkOut(companyId: number, publicId: string, userId: number, gps: GpsInput) {
     return this.db.transaction(async query => {
-      const ar = await query<any>(`SELECT TOP 1 * FROM crm_activity WITH(UPDLOCK,ROWLOCK) WHERE company_id=@companyId AND public_id=@publicId`, { companyId, publicId });
+      const ar = await query<any>(`SELECT * FROM crm_activity WHERE company_id=@companyId AND public_id=@publicId LIMIT 1 FOR UPDATE`, { companyId, publicId });
       const a = ar.recordset[0];
       if (!a) throw new NotFoundException('활동을 찾을 수 없습니다.');
       if (a.owner_user_id !== userId) throw new ForbiddenException('본인 활동만 OUT 할 수 있습니다.');
       if (a.status !== 'IN_PROGRESS') throw new BadRequestException('IN 진행중인 활동만 OUT 할 수 있습니다.');
-      await query(`UPDATE crm_activity SET status='COMPLETED', out_at=SYSUTCDATETIME(), out_latitude=@latitude, out_longitude=@longitude,
-        out_accuracy_m=@accuracyM, out_is_mocked=@isMocked, updated_at=SYSUTCDATETIME(), updated_by=@userId WHERE activity_id=@activityId`, {
+      await query(`UPDATE crm_activity SET status='COMPLETED', out_at=now(), out_latitude=@latitude, out_longitude=@longitude,
+        out_accuracy_m=@accuracyM, out_is_mocked=@isMocked, updated_at=now(), updated_by=@userId WHERE activity_id=@activityId`, {
         latitude: gps.latitude, longitude: gps.longitude, accuracyM: gps.accuracyM ?? null, isMocked: gps.isMocked ?? null, userId, activityId: a.activity_id
       });
       const dw = await query<{ direct_work_id: number }>(`SELECT direct_work_id FROM crm_direct_work WHERE activity_id=@activityId`, { activityId: a.activity_id });
@@ -143,12 +143,11 @@ export class ActivityService {
 
   async prepareReport(companyId: number, userId: number, reportDate: string) {
     return this.db.transaction(async query => {
-      let rr = await query<any>(`SELECT TOP 1 * FROM crm_activity_report WITH(UPDLOCK,ROWLOCK)
-        WHERE company_id=@companyId AND reporter_user_id=@userId AND report_date=@reportDate`, { companyId, userId, reportDate });
+      let rr = await query<any>(`SELECT * FROM crm_activity_report
+        WHERE company_id=@companyId AND reporter_user_id=@userId AND report_date=@reportDate LIMIT 1 FOR UPDATE`, { companyId, userId, reportDate });
       let report = rr.recordset[0];
       if (!report) {
-        rr = await query<any>(`INSERT INTO crm_activity_report(company_id,reporter_user_id,report_date,status)
-          OUTPUT inserted.* VALUES(@companyId,@userId,@reportDate,'DRAFT')`, { companyId, userId, reportDate });
+        rr = await query<any>(`INSERT INTO crm_activity_report(company_id,reporter_user_id,report_date,status) VALUES(@companyId,@userId,@reportDate,'DRAFT') RETURNING *`, { companyId, userId, reportDate });
         report = rr.recordset[0];
       }
       if (report.status !== 'DRAFT') return this.reportById(query, companyId, report.report_id);
@@ -160,7 +159,7 @@ export class ActivityService {
       await query(`INSERT INTO crm_activity_report_item(report_id,item_type,activity_id,planned_at_snapshot,related_name_snapshot,visit_purpose_snapshot,consultation_snapshot,sort_order)
         SELECT @reportId,'PLAN',activity_id,planned_at,related_name_snapshot,visit_purpose,consultation_content,1000+ROW_NUMBER() OVER(ORDER BY planned_at)
         FROM crm_activity WHERE company_id=@companyId AND owner_user_id=@userId
-          AND planned_date > @reportDate AND planned_date <= DATEADD(day,5,CAST(@reportDate AS date))`,
+          AND planned_date > @reportDate AND planned_date <= (CAST(@reportDate AS date) + 5 * interval '1 day')`,
         { reportId: report.report_id, companyId, userId, reportDate });
       return this.reportById(query, companyId, report.report_id);
     });
@@ -184,8 +183,8 @@ export class ActivityService {
 
   async requestReportApproval(companyId: number, reportPublicId: string, userId: number) {
     return this.db.transaction(async query => {
-      const rr = await query<any>(`SELECT TOP 1 * FROM crm_activity_report WITH(UPDLOCK,ROWLOCK)
-        WHERE company_id=@companyId AND public_id=@reportPublicId`, { companyId, reportPublicId });
+      const rr = await query<any>(`SELECT * FROM crm_activity_report
+        WHERE company_id=@companyId AND public_id=@reportPublicId LIMIT 1 FOR UPDATE`, { companyId, reportPublicId });
       const report = rr.recordset[0];
       if (!report) throw new NotFoundException('활동보고를 찾을 수 없습니다.');
       if (report.reporter_user_id !== userId) throw new ForbiddenException('본인 활동보고만 승인요청할 수 있습니다.');
@@ -196,7 +195,7 @@ export class ActivityService {
       if (open.recordset[0].cnt > 0) throw new BadRequestException('OUT하지 않은 활동이 있어 승인요청할 수 없습니다.');
       const route = await this.approvalRoute(query, companyId, userId, 'ACTIVITY_REPORT');
       await query(`UPDATE crm_activity_report SET status='REQUESTED', branch_approver_user_id=@branchId,
-        division_approver_user_id=@divisionId, requested_at=SYSUTCDATETIME(), updated_at=SYSUTCDATETIME()
+        division_approver_user_id=@divisionId, requested_at=now(), updated_at=now()
         WHERE report_id=@reportId`, { branchId: route.branch_approver_user_id, divisionId: route.division_approver_user_id, reportId: report.report_id });
       await this.notify(query, route.branch_approver_user_id, 'ACTIVITY_REPORT_APPROVAL', '활동보고 승인요청', `${report.report_date} 활동보고 승인요청이 도착했습니다.`);
       return { reportPublicId, status: 'REQUESTED' };
@@ -205,8 +204,8 @@ export class ActivityService {
 
   async approveReport(companyId: number, reportPublicId: string, userId: number, step: 'BRANCH' | 'DIVISION', comment?: string) {
     return this.db.transaction(async query => {
-      const rr = await query<any>(`SELECT TOP 1 * FROM crm_activity_report WITH(UPDLOCK,ROWLOCK)
-        WHERE company_id=@companyId AND public_id=@reportPublicId`, { companyId, reportPublicId });
+      const rr = await query<any>(`SELECT * FROM crm_activity_report
+        WHERE company_id=@companyId AND public_id=@reportPublicId LIMIT 1 FOR UPDATE`, { companyId, reportPublicId });
       const report = rr.recordset[0];
       if (!report) throw new NotFoundException('활동보고를 찾을 수 없습니다.');
       const expected = step === 'BRANCH' ? report.branch_approver_user_id : report.division_approver_user_id;
@@ -218,10 +217,10 @@ export class ActivityService {
         companyId, targetId: report.report_id, step, userId, comment: comment ?? null
       });
       if (step === 'BRANCH') {
-        await query(`UPDATE crm_activity_report SET status='BRANCH_APPROVED', branch_approved_at=SYSUTCDATETIME(), updated_at=SYSUTCDATETIME() WHERE report_id=@reportId`, { reportId: report.report_id });
+        await query(`UPDATE crm_activity_report SET status='BRANCH_APPROVED', branch_approved_at=now(), updated_at=now() WHERE report_id=@reportId`, { reportId: report.report_id });
         await this.notify(query, report.division_approver_user_id, 'ACTIVITY_REPORT_APPROVAL', '활동보고 본부장 승인대기', `${report.report_date} 활동보고가 지점장 승인되었습니다.`);
       } else {
-        await query(`UPDATE crm_activity_report SET status='FINAL_APPROVED', division_approved_at=SYSUTCDATETIME(), final_approved_at=SYSUTCDATETIME(), updated_at=SYSUTCDATETIME() WHERE report_id=@reportId`, { reportId: report.report_id });
+        await query(`UPDATE crm_activity_report SET status='FINAL_APPROVED', division_approved_at=now(), final_approved_at=now(), updated_at=now() WHERE report_id=@reportId`, { reportId: report.report_id });
         await this.notify(query, report.reporter_user_id, 'ACTIVITY_REPORT_APPROVED', '활동보고 최종 승인', `${report.report_date} 활동보고가 최종 승인되었습니다.`);
       }
       return { reportPublicId, status: next };
@@ -230,27 +229,27 @@ export class ActivityService {
 
   async listReports(companyId: number, userId: number, permissions: string[]) {
     const manager = permissions.includes('ACTIVITY.REPORT.APPROVE.BRANCH') || permissions.includes('ACTIVITY.REPORT.APPROVE.DIVISION');
-    const r = await this.db.query(`SELECT TOP 200 CONVERT(varchar(36),public_id) public_id, reporter_user_id, report_date, status,
+    const r = await this.db.query(`SELECT public_id::text public_id, reporter_user_id, report_date, status,
       branch_approver_user_id,division_approver_user_id,requested_at,final_approved_at
       FROM crm_activity_report WHERE company_id=@companyId AND
       (@manager=1 OR reporter_user_id=@userId OR branch_approver_user_id=@userId OR division_approver_user_id=@userId)
-      ORDER BY report_date DESC,report_id DESC`, { companyId, manager: manager ? 1 : 0, userId });
+      ORDER BY report_date DESC,report_id DESC LIMIT 200`, { companyId, manager: manager ? 1 : 0, userId });
     return r.recordset;
   }
 
   async listDirectWorks(companyId: number, userId: number) {
-    const r = await this.db.query(`SELECT TOP 200 CONVERT(varchar(36),d.public_id) public_id,d.work_type,d.reason,d.status,d.approval_round,
+    const r = await this.db.query(`SELECT d.public_id::text public_id,d.work_type,d.reason,d.status,d.approval_round,
       d.owner_user_id,d.branch_approver_user_id,d.division_approver_user_id,d.erp_sync_status,
-      CONVERT(varchar(36),a.public_id) activity_public_id,a.related_name_snapshot,a.planned_at,a.status activity_status
+      a.public_id::text activity_public_id,a.related_name_snapshot,a.planned_at,a.status activity_status
       FROM crm_direct_work d JOIN crm_activity a ON a.activity_id=d.activity_id
       WHERE d.company_id=@companyId AND (d.owner_user_id=@userId OR d.branch_approver_user_id=@userId OR d.division_approver_user_id=@userId)
-      ORDER BY d.direct_work_id DESC`, { companyId, userId });
+      ORDER BY d.direct_work_id DESC LIMIT 200`, { companyId, userId });
     return r.recordset;
   }
 
   async requestDirectWork(companyId: number, publicId: string, userId: number) {
     return this.db.transaction(async query => {
-      const dr = await query<any>(`SELECT TOP 1 * FROM crm_direct_work WITH(UPDLOCK,ROWLOCK) WHERE company_id=@companyId AND public_id=@publicId`, { companyId, publicId });
+      const dr = await query<any>(`SELECT * FROM crm_direct_work WHERE company_id=@companyId AND public_id=@publicId LIMIT 1 FOR UPDATE`, { companyId, publicId });
       const dw = dr.recordset[0];
       if (!dw) throw new NotFoundException('직출/직퇴 건을 찾을 수 없습니다.');
       if (dw.owner_user_id !== userId) throw new ForbiddenException('본인 직출/직퇴 건만 요청할 수 있습니다.');
@@ -259,8 +258,8 @@ export class ActivityService {
       const route = await this.approvalRoute(query, companyId, userId, 'DIRECT_WORK');
       const round = resubmit ? Number(dw.approval_round) + 1 : Number(dw.approval_round);
       await query(`UPDATE crm_direct_work SET status='REQUESTED',approval_round=@round,branch_approver_user_id=@branchId,
-        division_approver_user_id=@divisionId,requested_at=SYSUTCDATETIME(),branch_approved_at=NULL,division_approved_at=NULL,rejected_at=NULL,
-        updated_at=SYSUTCDATETIME(),updated_by=@userId WHERE direct_work_id=@directWorkId`, {
+        division_approver_user_id=@divisionId,requested_at=now(),branch_approved_at=NULL,division_approved_at=NULL,rejected_at=NULL,
+        updated_at=now(),updated_by=@userId WHERE direct_work_id=@directWorkId`, {
         round, branchId: route.branch_approver_user_id, divisionId: route.division_approver_user_id, userId, directWorkId: dw.direct_work_id
       });
       await this.notify(query, route.branch_approver_user_id, 'DIRECT_WORK_APPROVAL', '직출/직퇴 승인요청', '직출/직퇴 승인요청이 도착했습니다.');
@@ -270,7 +269,7 @@ export class ActivityService {
 
   async decideDirectWork(companyId: number, publicId: string, userId: number, step: 'BRANCH' | 'DIVISION', action: 'APPROVE' | 'REJECT', comment?: string) {
     return this.db.transaction(async query => {
-      const dr = await query<any>(`SELECT TOP 1 * FROM crm_direct_work WITH(UPDLOCK,ROWLOCK) WHERE company_id=@companyId AND public_id=@publicId`, { companyId, publicId });
+      const dr = await query<any>(`SELECT * FROM crm_direct_work WHERE company_id=@companyId AND public_id=@publicId LIMIT 1 FOR UPDATE`, { companyId, publicId });
       const dw = dr.recordset[0];
       if (!dw) throw new NotFoundException('직출/직퇴 건을 찾을 수 없습니다.');
       const expected = step === 'BRANCH' ? dw.branch_approver_user_id : dw.division_approver_user_id;
@@ -282,14 +281,14 @@ export class ActivityService {
         companyId, targetId: dw.direct_work_id, round: dw.approval_round, step, userId, action: action === 'APPROVE' ? 'APPROVED' : 'REJECTED', comment: comment ?? null
       });
       if (next === 'BRANCH_APPROVED') {
-        await query(`UPDATE crm_direct_work SET status=@status,branch_approved_at=SYSUTCDATETIME(),updated_at=SYSUTCDATETIME() WHERE direct_work_id=@id`, { status: next, id: dw.direct_work_id });
+        await query(`UPDATE crm_direct_work SET status=@status,branch_approved_at=now(),updated_at=now() WHERE direct_work_id=@id`, { status: next, id: dw.direct_work_id });
         await this.notify(query, dw.division_approver_user_id, 'DIRECT_WORK_APPROVAL', '직출/직퇴 본부장 승인대기', '지점장 승인된 직출/직퇴 건이 있습니다.');
       } else if (next === 'DIVISION_APPROVED') {
-        await query(`UPDATE crm_direct_work SET status=@status,division_approved_at=SYSUTCDATETIME(),updated_at=SYSUTCDATETIME() WHERE direct_work_id=@id`, { status: next, id: dw.direct_work_id });
+        await query(`UPDATE crm_direct_work SET status=@status,division_approved_at=now(),updated_at=now() WHERE direct_work_id=@id`, { status: next, id: dw.direct_work_id });
         await this.queueDirectWorkErpIfReady(query, companyId, dw.direct_work_id);
         await this.notify(query, dw.owner_user_id, 'DIRECT_WORK_APPROVED', '직출/직퇴 승인완료', '직출/직퇴가 본부장 승인되었습니다.');
       } else {
-        await query(`UPDATE crm_direct_work SET status=@status,rejected_at=SYSUTCDATETIME(),updated_at=SYSUTCDATETIME() WHERE direct_work_id=@id`, { status: next, id: dw.direct_work_id });
+        await query(`UPDATE crm_direct_work SET status=@status,rejected_at=now(),updated_at=now() WHERE direct_work_id=@id`, { status: next, id: dw.direct_work_id });
         await this.notify(query, dw.owner_user_id, 'DIRECT_WORK_REJECTED', '직출/직퇴 반려', '직출/직퇴가 반려되었습니다. 사유를 확인 후 재요청할 수 있습니다.');
       }
       return { publicId, status: next, approvalRound: dw.approval_round };
@@ -308,24 +307,21 @@ export class ActivityService {
     if (dup.recordset[0].cnt > 0) throw new ConflictException('동일 Lead/Account/Opportunity의 같은 날짜 활동계획이 이미 있습니다.');
     const subject = input.subject?.trim() || `${target.name} 방문`;
     const er = await query<{ event_id: number; public_id: string }>(`INSERT INTO crm_activity_event(company_id,owner_user_id,subject,start_at,end_at,related_type,related_id,is_activity_plan,visit_purpose,direct_work_type,direct_work_reason,created_by)
-      OUTPUT inserted.event_id,CONVERT(varchar(36),inserted.public_id) public_id
-      VALUES(@companyId,@userId,@subject,@plannedAt,DATEADD(hour,1,@plannedAt),@relatedType,@relatedId,1,@visitPurpose,@directWorkType,@directWorkReason,@userId)`, {
+      VALUES(@companyId,@userId,@subject,@plannedAt::timestamptz,(@plannedAt::timestamptz + interval '1 hour'),@relatedType,@relatedId,true,@visitPurpose,@directWorkType,@directWorkReason,@userId) RETURNING event_id,public_id::text public_id`, {
       companyId, userId, subject, plannedAt: input.plannedAt, relatedType: input.relatedType, relatedId: target.id,
       visitPurpose: input.visitPurpose ?? null, directWorkType: input.directWorkType ?? null, directWorkReason: input.directWorkReason ?? null
     });
     const event = er.recordset[0];
     const ar = await query<{ activity_id: number; public_id: string }>(`INSERT INTO crm_activity(company_id,event_id,owner_user_id,related_type,related_id,related_name_snapshot,target_latitude,target_longitude,
       planned_date,planned_at,visit_purpose,status,created_by)
-      OUTPUT inserted.activity_id,CONVERT(varchar(36),inserted.public_id) public_id
-      VALUES(@companyId,@eventId,@userId,@relatedType,@relatedId,@relatedName,@latitude,@longitude,@plannedDate,@plannedAt,@visitPurpose,'PLANNED',@userId)`, {
+      VALUES(@companyId,@eventId,@userId,@relatedType,@relatedId,@relatedName,@latitude,@longitude,@plannedDate,@plannedAt,@visitPurpose,'PLANNED',@userId) RETURNING activity_id,public_id::text public_id`, {
       companyId, eventId: event.event_id, userId, relatedType: input.relatedType, relatedId: target.id, relatedName: target.name,
       latitude: target.latitude, longitude: target.longitude, plannedDate, plannedAt: input.plannedAt, visitPurpose: input.visitPurpose ?? null
     });
     const activity = ar.recordset[0];
     let directWorkPublicId: string | null = null;
     if (input.directWorkType) {
-      const dr = await query<{ public_id: string }>(`INSERT INTO crm_direct_work(company_id,activity_id,owner_user_id,work_type,reason,status,created_by)
-        OUTPUT CONVERT(varchar(36),inserted.public_id) public_id VALUES(@companyId,@activityId,@userId,@workType,@reason,'DRAFT',@userId)`, {
+      const dr = await query<{ public_id: string }>(`INSERT INTO crm_direct_work(company_id,activity_id,owner_user_id,work_type,reason,status,created_by) VALUES(@companyId,@activityId,@userId,@workType,@reason,'DRAFT',@userId) RETURNING public_id::text public_id`, {
         companyId, activityId: activity.activity_id, userId, workType: input.directWorkType, reason: input.directWorkReason
       });
       directWorkPublicId = dr.recordset[0].public_id;
@@ -335,40 +331,40 @@ export class ActivityService {
 
   private async relatedTarget(query: DbQuery, companyId: number, type: PlanInput['relatedType'], publicId: string) {
     let sql: string;
-    if (type === 'LEAD') sql = `SELECT TOP 1 lead_id id,hospital_name name,latitude,longitude FROM crm_lead WHERE company_id=@companyId AND public_id=@publicId AND deleted_yn=0`;
-    else if (type === 'ACCOUNT') sql = `SELECT TOP 1 account_id id,account_name name,latitude,longitude FROM crm_account WHERE company_id=@companyId AND public_id=@publicId AND deleted_yn=0`;
-    else sql = `SELECT TOP 1 o.opportunity_id id,o.opportunity_name name,a.latitude,a.longitude FROM crm_opportunity o JOIN crm_account a ON a.account_id=o.account_id WHERE o.company_id=@companyId AND o.public_id=@publicId`;
+    if (type === 'LEAD') sql = `SELECT lead_id id,hospital_name name,latitude,longitude FROM crm_lead WHERE company_id=@companyId AND public_id=@publicId AND deleted_yn=false LIMIT 1`;
+    else if (type === 'ACCOUNT') sql = `SELECT account_id id,account_name name,latitude,longitude FROM crm_account WHERE company_id=@companyId AND public_id=@publicId AND deleted_yn=false LIMIT 1`;
+    else sql = `SELECT o.opportunity_id id,o.opportunity_name name,a.latitude,a.longitude FROM crm_opportunity o JOIN crm_account a ON a.account_id=o.account_id WHERE o.company_id=@companyId AND o.public_id=@publicId LIMIT 1`;
     const r = await query<any>(sql, { companyId, publicId });
     if (!r.recordset[0]) throw new NotFoundException('연결할 Lead/Account/Opportunity를 찾을 수 없습니다.');
     return r.recordset[0] as { id: number; name: string; latitude: number | null; longitude: number | null };
   }
 
   private async gpsAllowedDistance(query: DbQuery, companyId: number) {
-    const r = await query<{ setting_value: string }>(`SELECT TOP 1 setting_value FROM crm_system_setting
+    const r = await query<{ setting_value: string }>(`SELECT setting_value FROM crm_system_setting
       WHERE setting_key='ACTIVITY_GPS_IN_DISTANCE_M' AND (company_id=@companyId OR company_id IS NULL)
-      ORDER BY CASE WHEN company_id=@companyId THEN 0 ELSE 1 END`, { companyId });
+      ORDER BY CASE WHEN company_id=@companyId THEN 0 ELSE 1 END LIMIT 1`, { companyId });
     const value = Number(r.recordset[0]?.setting_value ?? '200');
     return Number.isFinite(value) && value > 0 ? value : 200;
   }
 
   private async approvalRoute(query: DbQuery, companyId: number, userId: number, approvalType: 'ACTIVITY_REPORT' | 'DIRECT_WORK') {
-    const r = await query<any>(`SELECT TOP 1 ar.branch_approver_user_id,ar.division_approver_user_id
+    const r = await query<any>(`SELECT ar.branch_approver_user_id,ar.division_approver_user_id
       FROM crm_user u JOIN crm_approval_route ar ON ar.company_id=u.company_id AND ar.organization_id=u.organization_id
-      WHERE u.company_id=@companyId AND u.user_id=@userId AND ar.approval_type=@approvalType AND ar.is_active=1`,
+      WHERE u.company_id=@companyId AND u.user_id=@userId AND ar.approval_type=@approvalType AND ar.is_active=true LIMIT 1`,
       { companyId, userId, approvalType });
     if (!r.recordset[0]) throw new BadRequestException(`${approvalType} 승인경로가 설정되지 않았습니다.`);
     return r.recordset[0];
   }
 
   private async activityById(query: DbQuery, companyId: number, activityId: number) {
-    const r = await query(`SELECT TOP 1 CONVERT(varchar(36),public_id) public_id,status,visit_purpose,consultation_content,in_at,out_at
-      FROM crm_activity WHERE company_id=@companyId AND activity_id=@activityId`, { companyId, activityId });
+    const r = await query(`SELECT public_id::text public_id,status,visit_purpose,consultation_content,in_at,out_at
+      FROM crm_activity WHERE company_id=@companyId AND activity_id=@activityId LIMIT 1`, { companyId, activityId });
     return r.recordset[0];
   }
 
   private async reportById(query: DbQuery, companyId: number, reportId: number) {
-    const rr = await query<any>(`SELECT TOP 1 CONVERT(varchar(36),public_id) public_id,report_date,status,requested_at,final_approved_at
-      FROM crm_activity_report WHERE company_id=@companyId AND report_id=@reportId`, { companyId, reportId });
+    const rr = await query<any>(`SELECT public_id::text public_id,report_date,status,requested_at,final_approved_at
+      FROM crm_activity_report WHERE company_id=@companyId AND report_id=@reportId LIMIT 1`, { companyId, reportId });
     const items = await query(`SELECT report_item_id,item_type,activity_id,planned_at_snapshot,related_name_snapshot,visit_purpose_snapshot,consultation_snapshot
       FROM crm_activity_report_item WHERE report_id=@reportId ORDER BY sort_order,report_item_id`, { reportId });
     return { ...rr.recordset[0], items: items.recordset };

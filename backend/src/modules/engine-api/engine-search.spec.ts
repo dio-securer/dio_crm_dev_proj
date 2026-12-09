@@ -67,7 +67,7 @@ describe('status counts (F3-4)', () => {
   it('keeps the company and access conditions first in the count statement', () => {
     const shape = { key: 'lead', table: 'crm_obj_lead', fields: [{ key: 'status', column: 'status', type: 'enum' }] } as any;
     const s = countStatement(shape, { companyId: CO, actor: 'a' }, { kind: 'anyOf', terms: [{ field: 'status', values: ['x'] }] } as any, 'status');
-    expect(s.text).toMatch(/WHERE \[company_id\] = @company AND \(\[f_status\] COLLATE Latin1_General_100_BIN2 IN \(@p0\)\)/);
-    expect(s.text).toMatch(/GROUP BY \[f_status\]$/);
+    expect(s.text).toMatch(/WHERE "company_id" = @company AND \("f_status" COLLATE "C" IN \(@p0\)\)/);
+    expect(s.text).toMatch(/GROUP BY "f_status"$/);
   });
 });

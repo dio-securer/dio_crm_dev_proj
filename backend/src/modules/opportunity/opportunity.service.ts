@@ -7,30 +7,30 @@ export class OpportunityService {
   constructor(private readonly db: DatabaseService) {}
 
   async list(companyId: number, stage?: string, accountPublicId?: string, search?: string) {
-    const r = await this.db.query(`SELECT TOP 500 o.opportunity_id, CONVERT(varchar(36),o.public_id) public_id,
+    const r = await this.db.query(`SELECT o.opportunity_id, o.public_id::text public_id,
       o.opportunity_name,o.stage,o.record_type,o.amount,o.expected_close_date,o.success_probability,o.forecast_category,
-      o.owner_user_id,u.user_name owner_name,CONVERT(varchar(36),a.public_id) account_public_id,a.account_name,
+      o.owner_user_id,u.user_name owner_name,a.public_id::text account_public_id,a.account_name,
       a.erp_approved_yn,o.contract_created_yn,o.updated_at
       FROM crm_opportunity o
       JOIN crm_account a ON a.account_id=o.account_id
       LEFT JOIN crm_user u ON u.user_id=o.owner_user_id
-      WHERE o.company_id=@companyId AND o.deleted_yn=0
-        AND (@stage IS NULL OR o.stage=@stage)
-        AND (@accountPublicId IS NULL OR a.public_id=@accountPublicId)
-        AND (@search IS NULL OR o.opportunity_name LIKE '%' + @search + '%' OR a.account_name LIKE '%' + @search + '%')
-      ORDER BY o.opportunity_id DESC`, { companyId, stage: stage || null, accountPublicId: accountPublicId || null, search: search?.trim() || null });
+      WHERE o.company_id=@companyId AND o.deleted_yn=false
+        AND (@stage::text IS NULL OR o.stage=@stage)
+        AND (@accountPublicId::uuid IS NULL OR a.public_id=@accountPublicId)
+        AND (@search::text IS NULL OR o.opportunity_name ILIKE '%' || @search || '%' OR a.account_name ILIKE '%' || @search || '%')
+      ORDER BY o.opportunity_id DESC LIMIT 500`, { companyId, stage: stage || null, accountPublicId: accountPublicId || null, search: search?.trim() || null });
     return r.recordset;
   }
 
   async get(companyId: number, publicId: string) {
-    const r = await this.db.query<any>(`SELECT TOP 1 o.*, CONVERT(varchar(36),o.public_id) public_id_text,
-      CONVERT(varchar(36),a.public_id) account_public_id,a.account_name,a.erp_approved_yn,a.integration_status,u.user_name owner_name
+    const r = await this.db.query<any>(`SELECT o.*, o.public_id::text public_id_text,
+      a.public_id::text account_public_id,a.account_name,a.erp_approved_yn,a.integration_status,u.user_name owner_name
       FROM crm_opportunity o JOIN crm_account a ON a.account_id=o.account_id
       LEFT JOIN crm_user u ON u.user_id=o.owner_user_id
-      WHERE o.company_id=@companyId AND o.public_id=@publicId AND o.deleted_yn=0`, { companyId, publicId });
+      WHERE o.company_id=@companyId AND o.public_id=@publicId AND o.deleted_yn=false LIMIT 1`, { companyId, publicId });
     const opportunity = r.recordset[0];
     if (!opportunity) throw new NotFoundException('Opportunity not found');
-    const p = await this.db.query(`SELECT CONVERT(varchar(36),op.public_id) public_id,CONVERT(varchar(36),pp.public_id) package_public_id,
+    const p = await this.db.query(`SELECT op.public_id::text public_id,pp.public_id::text package_public_id,
       pp.item_type,pp.item_name,pp.erp_item_code,op.quantity,op.proposed_unit_price,op.quantity*op.proposed_unit_price line_amount,op.note
       FROM crm_opportunity_product op JOIN crm_product_package pp ON pp.product_package_id=op.product_package_id
       WHERE op.opportunity_id=@opportunityId ORDER BY op.opportunity_product_id`, { opportunityId: opportunity.opportunity_id });
@@ -38,12 +38,11 @@ export class OpportunityService {
   }
 
   async create(companyId: number, input: { accountPublicId: string; opportunityName: string; recordType: string; ownerUserId?: number; expectedCloseDate?: string; interestProduct?: string }, userId: number) {
-    const ar = await this.db.query<any>(`SELECT TOP 1 account_id,owner_user_id FROM crm_account WHERE company_id=@companyId AND public_id=@accountPublicId AND deleted_yn=0`, { companyId, accountPublicId: input.accountPublicId });
+    const ar = await this.db.query<any>(`SELECT account_id,owner_user_id FROM crm_account WHERE company_id=@companyId AND public_id=@accountPublicId AND deleted_yn=false LIMIT 1`, { companyId, accountPublicId: input.accountPublicId });
     const account = ar.recordset[0];
     if (!account) throw new NotFoundException('Account not found');
     const r = await this.db.query<{ public_id: string }>(`INSERT INTO crm_opportunity(company_id,account_id,owner_user_id,opportunity_name,stage,record_type,expected_close_date,interest_product,created_by,updated_by)
-      OUTPUT CONVERT(varchar(36),inserted.public_id) public_id
-      VALUES(@companyId,@accountId,@ownerUserId,@name,'NEEDS_ANALYSIS',@recordType,@expectedCloseDate,@interestProduct,@userId,@userId)`, {
+      VALUES(@companyId,@accountId,@ownerUserId,@name,'NEEDS_ANALYSIS',@recordType,@expectedCloseDate,@interestProduct,@userId,@userId) RETURNING public_id::text public_id`, {
       companyId, accountId: account.account_id, ownerUserId: input.ownerUserId ?? account.owner_user_id ?? userId,
       name: input.opportunityName, recordType: input.recordType, expectedCloseDate: input.expectedCloseDate ?? null,
       interestProduct: input.interestProduct ?? null, userId
@@ -65,8 +64,8 @@ export class OpportunityService {
     const sets = entries.map(([k], i) => `${allowed[k]}=@v${i}`);
     const params: Record<string, unknown> = { companyId, publicId, userId };
     entries.forEach(([, v], i) => params[`v${i}`] = v ?? null);
-    await this.db.query(`UPDATE crm_opportunity SET ${sets.join(',')},updated_at=SYSUTCDATETIME(),updated_by=@userId
-      WHERE company_id=@companyId AND public_id=@publicId AND deleted_yn=0`, params);
+    await this.db.query(`UPDATE crm_opportunity SET ${sets.join(',')},updated_at=now(),updated_by=@userId
+      WHERE company_id=@companyId AND public_id=@publicId AND deleted_yn=false`, params);
     return this.get(companyId, publicId);
   }
 
@@ -74,9 +73,9 @@ export class OpportunityService {
     return this.db.transaction(async query => {
       const opportunity = await this.lockOpportunity(query, companyId, publicId);
       if (opportunity.contract_created_yn) throw new ConflictException('Contract-created opportunity cannot be archived');
-      await query(`UPDATE crm_opportunity SET deleted_yn=1,updated_at=SYSUTCDATETIME(),updated_by=@userId WHERE opportunity_id=@opportunityId`, { opportunityId: opportunity.opportunity_id, userId });
+      await query(`UPDATE crm_opportunity SET deleted_yn=true,updated_at=now(),updated_by=@userId WHERE opportunity_id=@opportunityId`, { opportunityId: opportunity.opportunity_id, userId });
       await query(`INSERT INTO crm_opportunity_stage_history(opportunity_id,from_stage,to_stage,reason,transition_type,changed_by)
-        VALUES(@opportunityId,@stage,@stage,N'Logical archive','ARCHIVE',@userId)`, { opportunityId: opportunity.opportunity_id, stage: opportunity.stage, userId });
+        VALUES(@opportunityId,@stage,@stage,'Logical archive','ARCHIVE',@userId)`, { opportunityId: opportunity.opportunity_id, stage: opportunity.stage, userId });
       return { publicId, archived: true };
     });
   }
@@ -94,8 +93,8 @@ export class OpportunityService {
         if (!account.recordset[0]?.erp_approved_yn) throw new BadRequestException('ERP-approved Account is required before Closed Won');
       }
 
-      await query(`UPDATE crm_opportunity SET stage=@toStage,closed_reason=CASE WHEN @toStage='CLOSED_LOST' THEN @reason ELSE NULL END,
-        updated_at=SYSUTCDATETIME(),updated_by=@userId WHERE opportunity_id=@opportunityId`, {
+      await query(`UPDATE crm_opportunity SET stage=@toStage::text,closed_reason=CASE WHEN @toStage::text='CLOSED_LOST' THEN @reason ELSE NULL END,
+        updated_at=now(),updated_by=@userId WHERE opportunity_id=@opportunityId`, {
         toStage, reason: reason ?? null, userId, opportunityId: opportunity.opportunity_id
       });
       await query(`INSERT INTO crm_opportunity_stage_history(opportunity_id,from_stage,to_stage,reason,transition_type,changed_by)
@@ -111,12 +110,13 @@ export class OpportunityService {
     return this.db.transaction(async query => {
       const opportunity = await this.lockOpportunity(query, companyId, publicId);
       if (opportunity.contract_created_yn) throw new ConflictException('Opportunity products are locked after contract creation');
-      const pr = await query<{ product_package_id: number }>(`SELECT product_package_id FROM crm_product_package WHERE company_id=@companyId AND public_id=@packagePublicId AND is_active=1 AND deleted_yn=0`, { companyId, packagePublicId: input.packagePublicId });
+      const pr = await query<{ product_package_id: number }>(`SELECT product_package_id FROM crm_product_package WHERE company_id=@companyId AND public_id=@packagePublicId AND is_active=true AND deleted_yn=false`, { companyId, packagePublicId: input.packagePublicId });
       const product = pr.recordset[0];
       if (!product) throw new NotFoundException('Product/package not found');
-      await query(`IF EXISTS(SELECT 1 FROM crm_opportunity_product WHERE opportunity_id=@opportunityId AND product_package_id=@productPackageId)
-        UPDATE crm_opportunity_product SET quantity=@quantity,proposed_unit_price=@price,note=@note,updated_at=SYSUTCDATETIME(),updated_by=@userId WHERE opportunity_id=@opportunityId AND product_package_id=@productPackageId
-        ELSE INSERT INTO crm_opportunity_product(opportunity_id,product_package_id,quantity,proposed_unit_price,note,created_by,updated_by)
+      await query(`MERGE INTO crm_opportunity_product AS t USING (SELECT @opportunityId::bigint opportunity_id,@productPackageId::bigint product_package_id) s
+        ON t.opportunity_id=s.opportunity_id AND t.product_package_id=s.product_package_id
+        WHEN MATCHED THEN UPDATE SET quantity=@quantity,proposed_unit_price=@price,note=@note,updated_at=now(),updated_by=@userId
+        WHEN NOT MATCHED THEN INSERT(opportunity_id,product_package_id,quantity,proposed_unit_price,note,created_by,updated_by)
         VALUES(@opportunityId,@productPackageId,@quantity,@price,@note,@userId,@userId)`, {
         opportunityId: opportunity.opportunity_id, productPackageId: product.product_package_id, quantity: input.quantity, price: input.proposedUnitPrice, note: input.note ?? null, userId
       });
@@ -132,7 +132,7 @@ export class OpportunityService {
       const existing = await query<any>(`SELECT op.opportunity_product_id,op.quantity,op.proposed_unit_price,op.note FROM crm_opportunity_product op WHERE op.opportunity_id=@opportunityId AND op.public_id=@productPublicId`, { opportunityId: opportunity.opportunity_id, productPublicId });
       const row = existing.recordset[0];
       if (!row) throw new NotFoundException('Opportunity product not found');
-      await query(`UPDATE crm_opportunity_product SET quantity=@quantity,proposed_unit_price=@price,note=@note,updated_at=SYSUTCDATETIME(),updated_by=@userId WHERE opportunity_product_id=@id`, {
+      await query(`UPDATE crm_opportunity_product SET quantity=@quantity,proposed_unit_price=@price,note=@note,updated_at=now(),updated_by=@userId WHERE opportunity_product_id=@id`, {
         quantity: input.quantity ?? row.quantity, price: input.proposedUnitPrice ?? row.proposed_unit_price, note: input.note === undefined ? row.note : input.note,
         userId, id: row.opportunity_product_id
       });
@@ -153,45 +153,44 @@ export class OpportunityService {
   }
 
   async listCatalog(companyId: number, search?: string, itemType?: string) {
-    const r = await this.db.query(`SELECT CONVERT(varchar(36),public_id) public_id,item_type,item_name,erp_item_code,category,base_price,source_system
-      FROM crm_product_package WHERE company_id=@companyId AND is_active=1 AND deleted_yn=0
-      AND (@itemType IS NULL OR item_type=@itemType) AND (@search IS NULL OR item_name LIKE '%' + @search + '%' OR erp_item_code LIKE '%' + @search + '%')
+    const r = await this.db.query(`SELECT public_id::text public_id,item_type,item_name,erp_item_code,category,base_price,source_system
+      FROM crm_product_package WHERE company_id=@companyId AND is_active=true AND deleted_yn=false
+      AND (@itemType::text IS NULL OR item_type=@itemType) AND (@search::text IS NULL OR item_name ILIKE '%' || @search || '%' OR erp_item_code ILIKE '%' || @search || '%')
       ORDER BY item_type,item_name`, { companyId, itemType: itemType || null, search: search?.trim() || null });
     return r.recordset;
   }
 
   async createCatalog(companyId: number, input: { itemType: string; itemName: string; erpItemCode?: string; category?: string; basePrice?: number }, userId: number) {
-    const r = await this.db.query<{ public_id: string }>(`INSERT INTO crm_product_package(company_id,item_type,item_name,erp_item_code,category,base_price,source_system,created_by,updated_by)
-      OUTPUT CONVERT(varchar(36),inserted.public_id) public_id VALUES(@companyId,@itemType,@itemName,@erpItemCode,@category,@basePrice,'CRM',@userId,@userId)`, {
+    const r = await this.db.query<{ public_id: string }>(`INSERT INTO crm_product_package(company_id,item_type,item_name,erp_item_code,category,base_price,source_system,created_by,updated_by) VALUES(@companyId,@itemType,@itemName,@erpItemCode,@category,@basePrice,'CRM',@userId,@userId) RETURNING public_id::text public_id`, {
       companyId, itemType: input.itemType, itemName: input.itemName, erpItemCode: input.erpItemCode ?? null, category: input.category ?? null, basePrice: input.basePrice ?? 0, userId
     });
     return { publicId: r.recordset[0].public_id };
   }
 
   async pipeline(companyId: number, ownerUserId?: number, from?: string, to?: string) {
-    const byStage = await this.db.query(`SELECT stage,COUNT_BIG(*) opportunity_count,SUM(ISNULL(amount,0)) amount,
-      SUM(ISNULL(amount,0)*ISNULL(success_probability,0)/100.0) weighted_amount
-      FROM crm_opportunity WHERE company_id=@companyId AND deleted_yn=0
-      AND (@ownerUserId IS NULL OR owner_user_id=@ownerUserId)
-      AND (@from IS NULL OR expected_close_date>=@from) AND (@to IS NULL OR expected_close_date<=@to)
+    const byStage = await this.db.query(`SELECT stage,COUNT(*) opportunity_count,SUM(COALESCE(amount,0)) amount,
+      SUM(COALESCE(amount,0)*COALESCE(success_probability,0)/100.0) weighted_amount
+      FROM crm_opportunity WHERE company_id=@companyId AND deleted_yn=false
+      AND (@ownerUserId::bigint IS NULL OR owner_user_id=@ownerUserId)
+      AND (@from::date IS NULL OR expected_close_date>=@from) AND (@to::date IS NULL OR expected_close_date<=@to)
       GROUP BY stage`, { companyId, ownerUserId: ownerUserId ?? null, from: from || null, to: to || null });
-    const forecast = await this.db.query(`SELECT ISNULL(forecast_category,'PIPELINE') forecast_category,COUNT_BIG(*) opportunity_count,SUM(ISNULL(amount,0)) amount
-      FROM crm_opportunity WHERE company_id=@companyId AND deleted_yn=0 AND stage NOT IN('CLOSED_LOST')
-      AND (@ownerUserId IS NULL OR owner_user_id=@ownerUserId)
-      AND (@from IS NULL OR expected_close_date>=@from) AND (@to IS NULL OR expected_close_date<=@to)
-      GROUP BY ISNULL(forecast_category,'PIPELINE')`, { companyId, ownerUserId: ownerUserId ?? null, from: from || null, to: to || null });
+    const forecast = await this.db.query(`SELECT COALESCE(forecast_category,'PIPELINE') forecast_category,COUNT(*) opportunity_count,SUM(COALESCE(amount,0)) amount
+      FROM crm_opportunity WHERE company_id=@companyId AND deleted_yn=false AND stage NOT IN('CLOSED_LOST')
+      AND (@ownerUserId::bigint IS NULL OR owner_user_id=@ownerUserId)
+      AND (@from::date IS NULL OR expected_close_date>=@from) AND (@to::date IS NULL OR expected_close_date<=@to)
+      GROUP BY COALESCE(forecast_category,'PIPELINE')`, { companyId, ownerUserId: ownerUserId ?? null, from: from || null, to: to || null });
     return { byStage: byStage.recordset, forecast: forecast.recordset };
   }
 
   private async lockOpportunity(query: DbQuery, companyId: number, publicId: string): Promise<any> {
-    const r = await query<any>(`SELECT TOP 1 * FROM crm_opportunity WITH(UPDLOCK,ROWLOCK) WHERE company_id=@companyId AND public_id=@publicId AND deleted_yn=0`, { companyId, publicId });
+    const r = await query<any>(`SELECT * FROM crm_opportunity WHERE company_id=@companyId AND public_id=@publicId AND deleted_yn=false LIMIT 1 FOR UPDATE`, { companyId, publicId });
     if (!r.recordset[0]) throw new NotFoundException('Opportunity not found');
     return r.recordset[0];
   }
 
   private async recalculateAmount(query: DbQuery, opportunityId: number, userId: number) {
-    await query(`UPDATE o SET amount=ISNULL(x.amount,0),updated_at=SYSUTCDATETIME(),updated_by=@userId
-      FROM crm_opportunity o OUTER APPLY(SELECT SUM(quantity*proposed_unit_price) amount FROM crm_opportunity_product WHERE opportunity_id=o.opportunity_id) x
+    await query(`UPDATE crm_opportunity o SET amount=COALESCE((SELECT SUM(quantity*proposed_unit_price) FROM crm_opportunity_product WHERE opportunity_id=o.opportunity_id),0),
+      updated_at=now(),updated_by=@userId
       WHERE o.opportunity_id=@opportunityId`, { opportunityId, userId });
   }
 }

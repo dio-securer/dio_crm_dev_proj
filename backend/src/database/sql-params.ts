@@ -7,7 +7,7 @@
 // 9999-12-31T23:59:59.999Z was refused (EPARAM "Out of range.") east of UTC and 0001-01-01 west of it. The text
 // `YYYY-MM-DDTHH:mm:ss.fff` / `YYYY-MM-DD` means the same on every machine, and SQL Server converts it to the column's
 // type (ISO 8601, whatever the session language or date format).
-export type SqlParamKind = 'datetime2' | 'date';
+export type SqlParamKind = 'timestamptz' | 'date';
 export interface TypedParam { readonly sqlParam: SqlParamKind; readonly value: Date | null }
 /** The part of the mssql module bindParams needs. */
 export interface SqlTypes { NVarChar(length: number): unknown }
@@ -20,14 +20,14 @@ const toDate = (value: Date | string): Date => {
 };
 /** A date-time parameter: any year from 0001 to 9999 (UTC), exact milliseconds. */
 export const dateTimeParam = (value: Date | string | null | undefined): TypedParam =>
-  ({ sqlParam: 'datetime2', value: value === null || value === undefined ? null : toDate(value) });
+  ({ sqlParam: 'timestamptz', value: value === null || value === undefined ? null : toDate(value) });
 /** A date parameter from `YYYY-MM-DD` (kept as UTC midnight). */
 export const dateParam = (value: string | null | undefined): TypedParam =>
   ({ sqlParam: 'date', value: value === null || value === undefined ? null : toDate(`${value.slice(0, 10)}T00:00:00.000Z`) });
 
 export const isTypedParam = (value: unknown): value is TypedParam =>
   typeof value === 'object' && value !== null && !(value instanceof Date)
-  && ((value as TypedParam).sqlParam === 'datetime2' || (value as TypedParam).sqlParam === 'date');
+  && ((value as TypedParam).sqlParam === 'timestamptz' || (value as TypedParam).sqlParam === 'date');
 
 const DATE_LENGTH = 10, DATETIME_LENGTH = 23;
 /** The text the driver gets: `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm:ss.fff` (UTC, no zone suffix), or null. */

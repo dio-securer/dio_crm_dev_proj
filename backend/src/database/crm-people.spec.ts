@@ -13,7 +13,7 @@ describe('crm-people', () => {
     const names = await people.names(7, [A, A.toUpperCase(), B, 'v-sales-gangnam-1']);
     expect([...names]).toEqual([[A.toUpperCase(), 'Kim']]);
     expect(calls).toHaveLength(1);
-    expect(calls[0].text).toMatch(/FROM dbo\.crm_user WHERE company_id = @company AND deleted_yn = 0 AND public_id IN \(@p0, @p1\)/);
+    expect(calls[0].text).toMatch(/FROM crm_user WHERE company_id = @company AND deleted_yn = false AND public_id IN \(@p0, @p1\)/);
     expect(calls[0].params).toEqual({ company: 7, p0: A.toUpperCase(), p1: B });
   });
 

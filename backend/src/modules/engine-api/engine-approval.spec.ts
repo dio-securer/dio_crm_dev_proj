@@ -114,8 +114,8 @@ describe('engine API: approval of lead actions (F5-3)', () => {
   it('the last approval checks the locked row: a state moved meanwhile is 409 and nothing is written', async () => {
     const { api, lead, db } = await setup();
     const { approval } = await api.action(rep, 'lead', lead.id, 'exclude', REASON);
-    const col = (db.raw.prepare("SELECT physical FROM crm_meta_obj_name WHERE scope = 'crm_obj_lead' AND name_key = 'status'").get() as any).physical;
-    db.raw.exec(`UPDATE crm_obj_lead SET [${col}] = 'CONVERTED'`);
+    const col = ((await db.one("SELECT physical FROM crm_meta_obj_name WHERE scope = 'crm_obj_lead' AND name_key = 'status'")) as any).physical;
+    await db.exec(`UPDATE crm_obj_lead SET "${col}" = 'CONVERTED'`);
     await expect(decideApproval(api, head, approval.requestId, 'approve', {})).rejects.toMatchObject({ status: 409, code: 'ACTION_CONDITION' });
     expect((await oneApproval(api, head, approval.requestId)).status).toBe('PENDING');
     expect((await decideApproval(api, head, approval.requestId, 'reject', { reason: 'moved' })).request.status).toBe('REJECTED');

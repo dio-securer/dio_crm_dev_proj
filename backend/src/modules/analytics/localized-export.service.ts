@@ -84,11 +84,11 @@ export class LocalizedExportService {
       doc.on('error', reject);
     });
 
-    const account = await this.db.query<{account_id:number}>(`SELECT TOP 1 account_id FROM crm_account WHERE company_id=@companyId AND public_id=@accountPublicId AND deleted_yn=0`, { companyId, accountPublicId });
+    const account = await this.db.query<{account_id:number}>(`SELECT account_id FROM crm_account WHERE company_id=@companyId AND public_id=@accountPublicId AND deleted_yn=false LIMIT 1`, { companyId, accountPublicId });
     const accountId = account.recordset[0]?.account_id;
     let contractId:number|null = null;
     if (data.scope.type === 'CONTRACT' && data.scope.publicId) {
-      const contract = await this.db.query<{contract_id:number}>(`SELECT TOP 1 contract_id FROM crm_contract WHERE company_id=@companyId AND account_id=@accountId AND public_id=@contractPublicId AND deleted_yn=0`, { companyId, accountId, contractPublicId:data.scope.publicId });
+      const contract = await this.db.query<{contract_id:number}>(`SELECT contract_id FROM crm_contract WHERE company_id=@companyId AND account_id=@accountId AND public_id=@contractPublicId AND deleted_yn=false LIMIT 1`, { companyId, accountId, contractPublicId:data.scope.publicId });
       contractId = contract.recordset[0]?.contract_id ?? null;
     }
     if (accountId) {

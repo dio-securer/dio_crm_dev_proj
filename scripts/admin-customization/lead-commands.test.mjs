@@ -18,9 +18,9 @@ function fixture(status='NEW'){
  const memory=new MemoryAdminConfigRepository([state]);
  const repository={transact:(company,user,work)=>memory.transact(company,user,tx=>work({...tx,domain:{companyKey:9,query:async(statement,params={})=>{
   sql.push({statement,params});const f=tx.state.fixture;
-  if(statement.startsWith('SELECT *,CONVERT(varchar(18),row_version,1) version FROM crm_lead'))return {recordset:[structuredClone(f.lead)]};
+  if(statement.startsWith('SELECT *,crm_version_text(row_version) version FROM crm_lead'))return {recordset:[structuredClone(f.lead)]};
   if(statement.includes('SELECT user_id FROM crm_user'))return {recordset:target?[{user_id:params.ownerUserId}]:[]};
-  if(statement.startsWith('SELECT account_id,CONVERT'))return {recordset:[{account_id:4,public_id:resource,owner_user_id:existingOwner}]};
+  if(statement.startsWith('SELECT account_id,public_id::text'))return {recordset:[{account_id:4,public_id:resource,owner_user_id:existingOwner}]};
   if(statement.startsWith('SELECT account_id FROM crm_account'))return {recordset:f.accounts.filter(x=>x.businessNo===params.businessNo)};
   if(fail&&statement.includes(fail))throw Error('injected SQL failure');
   if(staleWrite&&statement.startsWith('UPDATE crm_lead'))return {recordset:[],rowsAffected:[0]};

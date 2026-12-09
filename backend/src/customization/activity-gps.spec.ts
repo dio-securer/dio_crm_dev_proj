@@ -7,7 +7,7 @@ describe('configured GPS activity commands',()=>{
    if(sql.startsWith('SELECT country_code'))return {recordset:[{country_code:f.country??'KR',market_profile_code:null}]};
    if(sql.startsWith('SELECT activity_id,owner'))return {recordset:f.owner===p.userKey?[{activity_id:1,owner_user_id:7,status:f.status,target_latitude:37,target_longitude:127}]:[]};
    if(sql.startsWith('SELECT activity_id FROM'))return {recordset:f.other?[{activity_id:2}]:[]};
-   if(sql.startsWith('SELECT TOP 1 setting'))return {recordset:[{setting_value:'200'}]};
+   if(sql.startsWith('SELECT setting'))return {recordset:[{setting_value:'200'}]};
    if(sql.startsWith('SELECT d.direct_work_id'))return {recordset:f.direct&&!f.queued?[{direct_work_id:1,public_id:id,work_type:'DIRECT_WORK',reason:'Visit'}]:[]};
    f.writes.push(sql);if(sql.startsWith('UPDATE crm_activity'))f.status=p.status;if(sql.startsWith('UPDATE crm_direct_work'))f.queued=true;if(fail&&sql.startsWith('INSERT INTO crm_interface_log'))throw Error('queue failure');return {recordset:[],rowsAffected:[1]};
   }}});state=copy;return r;}};

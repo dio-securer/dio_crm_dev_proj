@@ -16,8 +16,10 @@
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { declaredWidenings, errorLine, readMetadata as readFrom, transactional, writeResult } from './db.mjs';
-import { MSNODESQLV8_HELP, secretsOf, settingsFrom } from './settings.mjs';
+import { declaredWidenings, errorLine, openPool, readMetadata as readFrom, transactional, writeResult } from './db.mjs';
+import { secretsOf, settingsFrom } from './settings.mjs';
+
+const PG_SQL = () => backendRequire(path.join(repo, 'backend/dist/src/database/pg-sql.js'));
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const backendRequire = createRequire(path.join(repo, 'backend/package.json'));
@@ -34,17 +36,12 @@ async function main() {
   try {
     let conn;
     cfg = await step('settings', async () => { conn = settingsFrom(process.env); secrets.push(...secretsOf(conn.config)); return conn.summary; });
-    const sql = await step('load driver', async () => {
-      try { return backendRequire(conn.driverModule); } catch (e) {
-        if (conn.driverModule !== 'mssql') console.error(MSNODESQLV8_HELP);
-        throw new Error(`cannot load ${conn.driverModule}: ${e.message.split('\n')[0]}`);
-      }
-    });
+    await step('load driver', async () => { backendRequire(conn.driverModule); });
     delete steps[steps.length - 1].detail;
     const store = backendRequire(path.join(repo, 'backend/dist/src/database/crm-meta-version-store.js'));
     const engine = createRequire(path.join(repo, 'packages/engine/package.json'))(path.join(repo, 'packages/engine/dist/index.js'));
-    await step('connect', async () => { pool = await new sql.ConnectionPool(conn.config).connect(); });
-    const db = transactional(sql, pool, backendRequire(path.join(repo, 'backend/dist/src/database/sql-params.js')).bindParams);
+    await step('connect', async () => { pool = await openPool(backendRequire, PG_SQL(), conn.config); });
+    const db = transactional(pool, PG_SQL());
     await step('apply crm_meta schema', () => store.applyCrmMetaSchema(db));
     const svc = new engine.MetadataVersions(new store.SqlMetaVersionStore(db));
     const actor = 'f2-3-real-db-check';

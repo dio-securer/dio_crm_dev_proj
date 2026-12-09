@@ -12,7 +12,7 @@ import type { PeopleSource } from '../../src/database/crm-people';
 import { Caller, EngineRecords } from '../../src/modules/engine-api/engine-records';
 import type { OrgChartSource } from '../../src/modules/engine-api/engine-records';
 import { PublishedModels } from '../../src/modules/engine-api/published-model';
-import { sqliteDb } from './sqlite-db';
+import { testDb } from './pglite-db';
 
 type File = { path: string; content: string };
 const repo = path.resolve(__dirname, '../../..');
@@ -84,7 +84,7 @@ export const caller = (userId: string, companyId = 1, more: Partial<Caller['acto
 export const NOW = new Date('2026-11-28T01:02:03.000Z');
 
 export async function engineFixture(files: File[] | null = readMetadata(), charts?: OrgChartSource, people?: PeopleSource) {
-  const db = sqliteDb();
+  const db = testDb();
   // The memory version store, with the same step the SQL store takes when the pointer moves: the names of record
   // tables and columns are synchronised with the newly published files (crm-obj-name-sync.ts).
   const memory = memoryVersionStore();

@@ -31,7 +31,7 @@ describe('engine API: renames with an alias (ADR 0004)', () => {
     expect((await api.update(u1, 'lead', '1', { phone: '011' })).values.phone_number).toBe('011');
     await expect(api.update(u1, 'lead', '1', { owner_name: 'u2' })).rejects.toMatchObject({ status: 403, code: 'ACCESS_DENIED' });
     expect((await api.create(u1, 'lead', { ...LEAD, hospital_name: 'H3' })).values.owner).toBe('u1');
-    const columns = db.raw.prepare('PRAGMA table_info(crm_obj_lead)').all().map((c: any) => c.name);
+    const columns = (await db.columns('crm_obj_lead')).map((c: any) => c.name);
     expect(columns).toContain('f_owner_name');
     expect(columns).not.toContain('f_owner');
     expect(columns).not.toContain('f_phone_number');

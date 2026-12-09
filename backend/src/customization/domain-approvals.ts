@@ -1,7 +1,7 @@
 import {configAssert,type ConfigTransaction} from './config-store';
 type Domain=NonNullable<ConfigTransaction['domain']>;
 export async function approvalRoute(domain:Domain,userKey:number,type:'ACTIVITY_REPORT'|'DIRECT_WORK'){
- const r=await domain.query<{branch_approver_user_id:number;division_approver_user_id:number}>("SELECT ar.branch_approver_user_id,ar.division_approver_user_id FROM crm_user u WITH(HOLDLOCK) JOIN crm_approval_route ar WITH(HOLDLOCK) ON ar.company_id=u.company_id AND ar.organization_id=u.organization_id JOIN crm_user b WITH(HOLDLOCK) ON b.user_id=ar.branch_approver_user_id AND b.company_id=u.company_id AND b.is_active=1 AND b.deleted_yn=0 JOIN crm_user d WITH(HOLDLOCK) ON d.user_id=ar.division_approver_user_id AND d.company_id=u.company_id AND d.is_active=1 AND d.deleted_yn=0 WHERE u.company_id=@companyKey AND u.user_id=@userKey AND u.is_active=1 AND u.deleted_yn=0 AND ar.approval_type=@type AND ar.is_active=1",{companyKey:domain.companyKey,userKey,type});
+ const r=await domain.query<{branch_approver_user_id:number;division_approver_user_id:number}>("SELECT ar.branch_approver_user_id,ar.division_approver_user_id FROM crm_user u JOIN crm_approval_route ar ON ar.company_id=u.company_id AND ar.organization_id=u.organization_id JOIN crm_user b ON b.user_id=ar.branch_approver_user_id AND b.company_id=u.company_id AND b.is_active=true AND b.deleted_yn=false JOIN crm_user d ON d.user_id=ar.division_approver_user_id AND d.company_id=u.company_id AND d.is_active=true AND d.deleted_yn=false WHERE u.company_id=@companyKey AND u.user_id=@userKey AND u.is_active=true AND u.deleted_yn=false AND ar.approval_type=@type AND ar.is_active=true",{companyKey:domain.companyKey,userKey,type});
  configAssert(r.recordset.length===1,409,'APPROVAL_ROUTE_REQUIRED');return r.recordset[0];
 }
 const messages={
@@ -14,7 +14,7 @@ const messages={
 };
 /** Transactional in-app notification only; no email/network dispatch. */
 export async function notifyApproval(domain:Domain,userKey:number,type:keyof typeof messages){
- const r=await domain.query<{locale:string}>('SELECT COALESCE(u.preferred_locale,c.default_locale) locale FROM crm_user u WITH(HOLDLOCK) JOIN crm_company c WITH(HOLDLOCK) ON c.company_id=u.company_id WHERE u.company_id=@companyKey AND u.user_id=@userKey AND u.is_active=1 AND u.deleted_yn=0',{companyKey:domain.companyKey,userKey});configAssert(r.recordset.length===1,409,'APPROVAL_ASSIGNEE_REQUIRED');
+ const r=await domain.query<{locale:string}>('SELECT COALESCE(u.preferred_locale,c.default_locale) locale FROM crm_user u JOIN crm_company c ON c.company_id=u.company_id WHERE u.company_id=@companyKey AND u.user_id=@userKey AND u.is_active=true AND u.deleted_yn=false',{companyKey:domain.companyKey,userKey});configAssert(r.recordset.length===1,409,'APPROVAL_ASSIGNEE_REQUIRED');
  const [title,body]=messages[type][r.recordset[0].locale?.startsWith('ko')?'ko':'en'];
  await domain.query('INSERT INTO crm_notification(user_id,notification_type,title,body) VALUES(@userKey,@type,@title,@body)',{userKey,type,title,body});
 }

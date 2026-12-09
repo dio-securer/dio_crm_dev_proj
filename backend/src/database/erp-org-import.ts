@@ -70,55 +70,54 @@ function parentsFirst(units: ErpUnit[]): ErpUnit[] {
   return out;
 }
 
-export const CRM_ORG_HEAD_SCHEMA = `IF OBJECT_ID(N'dbo.crm_org_head', N'U') IS NULL
-CREATE TABLE dbo.crm_org_head (
+export const CRM_ORG_HEAD_SCHEMA = `CREATE TABLE IF NOT EXISTS crm_org_head (
   organization_id bigint NOT NULL PRIMARY KEY,
   company_id bigint NOT NULL,
   head_user_id bigint NOT NULL,
-  imported_at datetime2(0) NOT NULL DEFAULT SYSUTCDATETIME(),
-  CONSTRAINT FK_org_head_org FOREIGN KEY(organization_id) REFERENCES dbo.crm_organization(organization_id),
-  CONSTRAINT FK_org_head_user FOREIGN KEY(head_user_id) REFERENCES dbo.crm_user(user_id)
+  imported_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT FK_org_head_org FOREIGN KEY(organization_id) REFERENCES crm_organization(organization_id),
+  CONSTRAINT FK_org_head_user FOREIGN KEY(head_user_id) REFERENCES crm_user(user_id)
 )`;
 
-const UNIT_MERGE = `MERGE dbo.crm_organization WITH (HOLDLOCK) AS t
-USING (SELECT @company AS company_id, @code AS organization_code) AS s
+const UNIT_MERGE = `MERGE INTO crm_organization AS t
+USING (SELECT @company::bigint AS company_id, @code::text AS organization_code) AS s
 ON t.company_id = s.company_id AND t.organization_code = s.organization_code
 WHEN MATCHED THEN UPDATE SET organization_name = @name, organization_type = @type, erp_org_code = @code,
-  parent_organization_id = (SELECT p.organization_id FROM dbo.crm_organization p WHERE p.company_id = @company AND p.organization_code = @parent),
-  is_active = 1, deleted_yn = 0, updated_at = SYSUTCDATETIME()
+  parent_organization_id = (SELECT p.organization_id FROM crm_organization p WHERE p.company_id = @company AND p.organization_code = @parent),
+  is_active = true, deleted_yn = false, updated_at = now()
 WHEN NOT MATCHED THEN INSERT (company_id, organization_code, organization_name, organization_type, erp_org_code, parent_organization_id)
   VALUES (@company, @code, @name, @type, @code,
-  (SELECT p.organization_id FROM dbo.crm_organization p WHERE p.company_id = @company AND p.organization_code = @parent));`;
+  (SELECT p.organization_id FROM crm_organization p WHERE p.company_id = @company AND p.organization_code = @parent));`;
 
 // People from the ERP cannot log in with a password: the hash is not a hash any login accepts.
-const PERSON_MERGE = `MERGE dbo.crm_user WITH (HOLDLOCK) AS t
-USING (SELECT @company AS company_id, @login AS login_id) AS s
+const PERSON_MERGE = `MERGE INTO crm_user AS t
+USING (SELECT @company::bigint AS company_id, @login::text AS login_id) AS s
 ON t.company_id = s.company_id AND t.login_id = s.login_id
-WHEN MATCHED THEN UPDATE SET user_name = @name, erp_user_code = @erp, is_active = 1, deleted_yn = 0, updated_at = SYSUTCDATETIME(),
-  organization_id = (SELECT o.organization_id FROM dbo.crm_organization o WHERE o.company_id = @company AND o.organization_code = @org)
+WHEN MATCHED THEN UPDATE SET user_name = @name, erp_user_code = @erp, is_active = true, deleted_yn = false, updated_at = now(),
+  organization_id = (SELECT o.organization_id FROM crm_organization o WHERE o.company_id = @company AND o.organization_code = @org)
 WHEN NOT MATCHED THEN INSERT (company_id, login_id, user_name, password_hash, erp_user_code, organization_id)
   VALUES (@company, @login, @name, '!ERP-NO-LOGIN', @erp,
-  (SELECT o.organization_id FROM dbo.crm_organization o WHERE o.company_id = @company AND o.organization_code = @org));`;
+  (SELECT o.organization_id FROM crm_organization o WHERE o.company_id = @company AND o.organization_code = @org));`;
 
-const DEACTIVATE_UNITS = `UPDATE dbo.crm_organization SET is_active = 0, updated_at = SYSUTCDATETIME()
-WHERE company_id = @company AND erp_org_code IS NOT NULL AND is_active = 1
-  AND organization_code NOT IN (SELECT value FROM OPENJSON(@codes));
-SELECT @@ROWCOUNT AS n;`;
-const DEACTIVATE_PEOPLE = `UPDATE dbo.crm_user SET is_active = 0, updated_at = SYSUTCDATETIME()
-WHERE company_id = @company AND erp_user_code IS NOT NULL AND is_active = 1
-  AND erp_user_code NOT IN (SELECT value FROM OPENJSON(@codes));
-SELECT @@ROWCOUNT AS n;`;
-const HEADS_CLEAR = 'DELETE FROM dbo.crm_org_head WHERE company_id = @company;';
-const HEAD_INSERT = `INSERT INTO dbo.crm_org_head (organization_id, company_id, head_user_id)
-SELECT o.organization_id, @company, u.user_id FROM dbo.crm_organization o
-JOIN dbo.crm_user u ON u.company_id = @company AND u.erp_user_code = @head AND u.is_active = 1 AND u.deleted_yn = 0
+const DEACTIVATE_UNITS = `WITH gone AS (UPDATE crm_organization SET is_active = false, updated_at = now()
+WHERE company_id = @company AND erp_org_code IS NOT NULL AND is_active = true
+  AND organization_code NOT IN (SELECT value FROM jsonb_array_elements_text(@codes::jsonb)) RETURNING 1)
+SELECT count(*)::int AS n FROM gone;`;
+const DEACTIVATE_PEOPLE = `WITH gone AS (UPDATE crm_user SET is_active = false, updated_at = now()
+WHERE company_id = @company AND erp_user_code IS NOT NULL AND is_active = true
+  AND erp_user_code NOT IN (SELECT value FROM jsonb_array_elements_text(@codes::jsonb)) RETURNING 1)
+SELECT count(*)::int AS n FROM gone;`;
+const HEADS_CLEAR = 'DELETE FROM crm_org_head WHERE company_id = @company;';
+const HEAD_INSERT = `INSERT INTO crm_org_head (organization_id, company_id, head_user_id)
+SELECT o.organization_id, @company::bigint, u.user_id FROM crm_organization o
+JOIN crm_user u ON u.company_id = @company AND u.erp_user_code = @head AND u.is_active = true AND u.deleted_yn = false
 WHERE o.company_id = @company AND o.organization_code = @code;`;
 
 const count = (r: { recordset: Record<string, unknown>[] }) => Number(r.recordset?.[0]?.n ?? 0);
 
 async function write(query: MetaQuery, feed: ErpOrgFeed): Promise<ErpImportResult> {
   const company = feed.companyId;
-  const exists = await query('SELECT company_id FROM dbo.crm_company WHERE company_id = @company;', { company });
+  const exists = await query('SELECT company_id FROM crm_company WHERE company_id = @company;', { company });
   if (!exists.recordset.length) throw new ErpFeedError([{ code: 'UNKNOWN_COMPANY', at: 'companyId' }]);
   await query(CRM_ORG_HEAD_SCHEMA);
   for (const u of parentsFirst(feed.units)) {
@@ -144,11 +143,11 @@ export async function importErpOrgFeed(db: MetaTransactional, feed: ErpOrgFeed):
 
 /** The rows orgChartFromRows needs, as the engine API will read them (F3-2). */
 export const ORG_ROWS_SQL = {
-  orgs: `SELECT organization_id, parent_organization_id, erp_org_code, is_active FROM dbo.crm_organization
-WHERE company_id = @company AND deleted_yn = 0;`,
-  users: `SELECT CONVERT(varchar(36), public_id) AS public_id, organization_id, erp_user_code, is_active FROM dbo.crm_user
-WHERE company_id = @company AND deleted_yn = 0;`,
-  heads: `SELECT h.organization_id, CONVERT(varchar(36), u.public_id) AS head_public_id FROM dbo.crm_org_head h
-JOIN dbo.crm_user u ON u.user_id = h.head_user_id AND u.is_active = 1
+  orgs: `SELECT organization_id, parent_organization_id, erp_org_code, is_active FROM crm_organization
+WHERE company_id = @company AND deleted_yn = false;`,
+  users: `SELECT public_id::text AS public_id, organization_id, erp_user_code, is_active FROM crm_user
+WHERE company_id = @company AND deleted_yn = false;`,
+  heads: `SELECT h.organization_id, u.public_id::text AS head_public_id FROM crm_org_head h
+JOIN crm_user u ON u.user_id = h.head_user_id AND u.is_active = true
 WHERE h.company_id = @company;`,
 } as const;

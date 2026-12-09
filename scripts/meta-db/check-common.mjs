@@ -5,8 +5,10 @@
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { declaredWidenings, errorLine, readMetadata, transactional, writeResult } from './db.mjs';
-import { MSNODESQLV8_HELP, secretsOf, settingsFrom } from './settings.mjs';
+import { declaredWidenings, errorLine, openPool, readMetadata, transactional, writeResult } from './db.mjs';
+import { secretsOf, settingsFrom } from './settings.mjs';
+
+const PG_SQL = () => backendRequire(path.join(repo, 'backend/dist/src/database/pg-sql.js'));
 
 export const COMPANY = -1;
 export const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -57,15 +59,13 @@ export function pickApprovalPeople(chart) {
 export async function connectAndPublish(step, secrets, ctx, { actor, note, recover }) {
   let conn;
   ctx.cfg = await step('settings', async () => { conn = settingsFrom(process.env); secrets.push(...secretsOf(conn.config)); return { ...conn.summary, company: COMPANY }; });
-  const sql = await step('load driver', async () => {
-    try { return backendRequire(conn.driverModule); } catch (e) { if (conn.driverModule !== 'mssql') console.error(MSNODESQLV8_HELP); throw new Error(`cannot load ${conn.driverModule}: ${e.message.split('\n')[0]}`); }
-  });
+  await step('load driver', async () => { backendRequire(conn.driverModule); });
   const steps = ctx.steps;
   delete steps[steps.length - 1].detail;
   const meta = dist('database/crm-meta-version-store.js');
   const engine = backendRequire('@dio-crm/engine');
-  await step('connect', async () => { ctx.pool = await new sql.ConnectionPool(conn.config).connect(); });
-  const db = ctx.db = transactional(sql, ctx.pool, dist('database/sql-params.js').bindParams);
+  await step('connect', async () => { ctx.pool = await openPool(backendRequire, PG_SQL(), conn.config); });
+  const db = ctx.db = transactional(ctx.pool, PG_SQL());
   await step('apply crm_meta schema', () => meta.applyCrmMetaSchema(db));
   // A check that stopped before its own rollback may have left its version published (F8 run of 2026-12-02); `recover`
   // returns those versions, and only those, before the repository metadata is compared.
@@ -120,20 +120,22 @@ export async function deleteCreated(step, db, created) {
   return step('delete only what this run created: records, approval requests and steps, notifications, change rows', async () => {
     const counts = { records: 0, requests: 0, steps: 0, notifications: 0, changes: 0 };
     const n = r => r.rowsAffected?.reduce((a, b) => a + b, 0) ?? 0;
-    const ifTable = (table, statement) => `IF OBJECT_ID(N'dbo.${table}', N'U') IS NOT NULL ${statement}`;
-    const byRecord = '[company_id] = @company AND [record_table] = @table AND [record_id] = @id';
+    const present = new Set();
+    const byRecord = 'company_id = @company AND record_table = @table AND record_id = @id';
     await db.transaction(async q => {
       // The live physical table of each object comes from the name map (a renamed or reused name may be _r2 …).
-      const live = new Map((await q("SELECT [name_key], [physical] FROM dbo.[crm_meta_obj_name] WHERE [scope] = N'' AND [retired] IS NULL", {})).recordset.map(r => [r.name_key, r.physical]));
+      const live = new Map((await q("SELECT name_key, physical FROM crm_meta_obj_name WHERE scope = '' AND retired IS NULL", {})).recordset.map(r => [r.name_key, r.physical]));
+      for (const t of ['crm_engine_notification', 'crm_approval_step', 'crm_approval_request', 'crm_record_change']) if ((await q('SELECT to_regclass(@t) IS NOT NULL AS there', { t })).recordset[0].there) present.add(t);
+      const ifTable = async (table, statement, p) => (present.has(table) ? n(await q(statement, p)) : 0);
       for (const [object, id] of created) {
         const table = live.get(object);
         must(typeof table === 'string' && /^crm_obj_[a-z0-9_]{1,100}$/.test(table), `no live table for ${object}`);
         const p = { company: COMPANY, id: Number(id), table };
-        counts.notifications += n(await q(ifTable('crm_engine_notification', `DELETE FROM dbo.[crm_engine_notification] WHERE ${byRecord}`), p));
-        counts.steps += n(await q(ifTable('crm_approval_step', `DELETE FROM dbo.[crm_approval_step] WHERE [company_id] = @company AND [request_id] IN (SELECT [id] FROM dbo.[crm_approval_request] WHERE ${byRecord})`), p));
-        counts.requests += n(await q(ifTable('crm_approval_request', `DELETE FROM dbo.[crm_approval_request] WHERE ${byRecord}`), p));
-        counts.changes += n(await q(ifTable('crm_record_change', `DELETE FROM dbo.[crm_record_change] WHERE ${byRecord}`), p));
-        counts.records += n(await q(`DELETE FROM dbo.[${table}] WHERE [company_id] = @company AND [id] = @id`, p));
+        counts.notifications += await ifTable('crm_engine_notification', `DELETE FROM crm_engine_notification WHERE ${byRecord}`, p);
+        counts.steps += await ifTable('crm_approval_step', `DELETE FROM crm_approval_step WHERE company_id = @company AND request_id IN (SELECT id FROM crm_approval_request WHERE ${byRecord})`, p);
+        counts.requests += await ifTable('crm_approval_request', `DELETE FROM crm_approval_request WHERE ${byRecord}`, p);
+        counts.changes += await ifTable('crm_record_change', `DELETE FROM crm_record_change WHERE ${byRecord}`, p);
+        counts.records += n(await q(`DELETE FROM "${table}" WHERE company_id = @company AND id = @id`, p));
       }
     });
     return { ...counts, created: created.length };

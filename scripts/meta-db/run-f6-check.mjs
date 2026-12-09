@@ -39,7 +39,7 @@ async function main() {
     const repoDetail = await step('the published lead detail screen (its chunk files joined)', async () => detailOf((await versions.published()).files));
     delete steps[steps.length - 1].detail;
     await step('crm_meta_version has the base_id column', async () => {
-      const r = await db.transaction(q => q("SELECT COL_LENGTH(N'dbo.crm_meta_version', N'base_id') AS n", {}));
+      const r = await db.transaction(q => q("SELECT (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'crm_meta_version' AND column_name = 'base_id') AS n", {}));
       must(r.recordset[0].n !== null, 'base_id is missing');
     });
     const model = await step('an admin reads the lead detail screen with its base version', async () => {

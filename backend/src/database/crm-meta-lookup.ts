@@ -8,43 +8,44 @@ import type { MetaQuery } from './crm-meta-version-store';
 
 type File = { path: string; content: string };
 
-export const MENU_LOOKUP_DDL = `IF OBJECT_ID(N'dbo.crm_meta_menu', N'U') IS NULL
-CREATE TABLE dbo.crm_meta_menu (
-  menu_id NVARCHAR(60) NOT NULL CONSTRAINT pk_crm_meta_menu PRIMARY KEY,
+export const MENU_LOOKUP_DDL = `CREATE TABLE IF NOT EXISTS crm_meta_menu (
+  menu_id VARCHAR(60) NOT NULL CONSTRAINT pk_crm_meta_menu PRIMARY KEY,
   version_id INT NOT NULL,
-  parent_id NVARCHAR(60) NULL,
-  label_key NVARCHAR(100) NOT NULL,
+  parent_id VARCHAR(60) NULL,
+  label_key VARCHAR(100) NOT NULL,
   sort_order INT NOT NULL,
-  icon NVARCHAR(40) NULL,
-  object_key NVARCHAR(100) NULL,
-  route NVARCHAR(100) NULL,
+  icon VARCHAR(40) NULL,
+  object_key VARCHAR(100) NULL,
+  route VARCHAR(100) NULL,
   mobile_slot INT NULL,
-  company_codes NVARCHAR(4000) NULL,
-  feature_key NVARCHAR(100) NULL,
-  permission NVARCHAR(100) NULL,
-  is_active BIT NOT NULL
+  company_codes VARCHAR(4000) NULL,
+  feature_key VARCHAR(100) NULL,
+  permission VARCHAR(100) NULL,
+  is_active BOOLEAN NOT NULL
 )`;
-export const TERM_LOOKUP_DDL = `IF OBJECT_ID(N'dbo.crm_meta_term', N'U') IS NULL
-CREATE TABLE dbo.crm_meta_term (
-  term_key NVARCHAR(100) NOT NULL,
-  locale NVARCHAR(10) NOT NULL,
+export const TERM_LOOKUP_DDL = `CREATE TABLE IF NOT EXISTS crm_meta_term (
+  term_key VARCHAR(100) NOT NULL,
+  locale VARCHAR(10) NOT NULL,
   version_id INT NOT NULL,
-  term_text NVARCHAR(2000) NOT NULL,
+  term_text VARCHAR(2000) NOT NULL,
   CONSTRAINT pk_crm_meta_term PRIMARY KEY (term_key, locale)
 )`;
 /** F13-1: a table made by F12 still has the column of company numbers; it now holds company codes. */
-export const MENU_LOOKUP_RENAME = `IF COL_LENGTH(N'dbo.crm_meta_menu', N'company_ids') IS NOT NULL
-EXEC sp_rename N'dbo.crm_meta_menu.company_ids', N'company_codes', N'COLUMN'`;
-export const MENU_LOOKUP_CLEAR = 'DELETE FROM dbo.crm_meta_menu';
-export const TERM_LOOKUP_CLEAR = 'DELETE FROM dbo.crm_meta_term';
+export const MENU_LOOKUP_RENAME = `DO $do$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'crm_meta_menu' AND column_name = 'company_ids') THEN
+    ALTER TABLE crm_meta_menu RENAME COLUMN company_ids TO company_codes;
+  END IF;
+END $do$`;
+export const MENU_LOOKUP_CLEAR = 'DELETE FROM crm_meta_menu';
+export const TERM_LOOKUP_CLEAR = 'DELETE FROM crm_meta_term';
 /** One statement per table: the rows go as one JSON parameter (no SQL is built from values). */
-export const MENU_LOOKUP_FILL = `INSERT INTO dbo.crm_meta_menu (menu_id, version_id, parent_id, label_key, sort_order, icon, object_key, route, mobile_slot, company_codes, feature_key, permission, is_active)
-SELECT r.menu_id, @versionId, r.parent_id, r.label_key, r.sort_order, r.icon, r.object_key, r.route, r.mobile_slot, r.company_codes, r.feature_key, r.permission, r.is_active
-FROM OPENJSON(@rows) WITH (menu_id NVARCHAR(60), parent_id NVARCHAR(60), label_key NVARCHAR(100), sort_order INT, icon NVARCHAR(40), object_key NVARCHAR(100),
-  route NVARCHAR(100), mobile_slot INT, company_codes NVARCHAR(4000), feature_key NVARCHAR(100), permission NVARCHAR(100), is_active BIT) AS r`;
-export const TERM_LOOKUP_FILL = `INSERT INTO dbo.crm_meta_term (term_key, locale, version_id, term_text)
-SELECT r.term_key, r.locale, @versionId, r.term_text
-FROM OPENJSON(@rows) WITH (term_key NVARCHAR(100), locale NVARCHAR(10), term_text NVARCHAR(2000)) AS r`;
+export const MENU_LOOKUP_FILL = `INSERT INTO crm_meta_menu (menu_id, version_id, parent_id, label_key, sort_order, icon, object_key, route, mobile_slot, company_codes, feature_key, permission, is_active)
+SELECT r.menu_id, @versionId::int, r.parent_id, r.label_key, r.sort_order, r.icon, r.object_key, r.route, r.mobile_slot, r.company_codes, r.feature_key, r.permission, r.is_active
+FROM jsonb_to_recordset(@rows::jsonb) AS r(menu_id VARCHAR(60), parent_id VARCHAR(60), label_key VARCHAR(100), sort_order INT, icon VARCHAR(40), object_key VARCHAR(100),
+  route VARCHAR(100), mobile_slot INT, company_codes VARCHAR(4000), feature_key VARCHAR(100), permission VARCHAR(100), is_active BOOLEAN)`;
+export const TERM_LOOKUP_FILL = `INSERT INTO crm_meta_term (term_key, locale, version_id, term_text)
+SELECT r.term_key, r.locale, @versionId::int, r.term_text
+FROM jsonb_to_recordset(@rows::jsonb) AS r(term_key VARCHAR(100), locale VARCHAR(10), term_text VARCHAR(2000))`;
 
 export interface MenuLookupRow {
   menu_id: string; parent_id: string | null; label_key: string; sort_order: number; icon: string | null; object_key: string | null; route: string | null;

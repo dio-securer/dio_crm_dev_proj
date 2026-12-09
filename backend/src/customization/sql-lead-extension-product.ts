@@ -30,9 +30,9 @@ export function makeSqlLeadExtensionPortFactory(repository:AdminConfigRepository
 function makeTrust(actor:LeadExtensionActor,userKey:number,verifyHqRelease:VerifyHqRelease,readCapabilities?:LeadReadCapabilities|null):SqlLeadExtensionTrust {
  const policy=(state:ConfigState)=>{const member=state.members[actor.id];configAssert(member?.active,403,'PERMISSION_DENIED');return {authenticated:true,companyId:actor.companyId,allowed:member.permissions,denied:member.denied};};
  const release=(state:ConfigState)=>{const r=state.activeReleaseId&&state.releases[state.activeReleaseId];configAssert(r&&r.companyId===actor.companyId,409,'NO_ACTIVE_RELEASE');return r;};
- const verifyActor=async(domain:Domain)=>{const q=await domain.query<{user_id:number}>('SELECT user_id FROM dbo.crm_user WITH(HOLDLOCK) WHERE company_id=@companyKey AND public_id=@actorId AND user_id=@userKey AND is_active=1 AND deleted_yn=0',{companyKey:domain.companyKey,actorId:actor.id,userKey});configAssert(q.recordset.length===1,403,'PERMISSION_DENIED');};
+ const verifyActor=async(domain:Domain)=>{const q=await domain.query<{user_id:number}>('SELECT user_id FROM crm_user WHERE company_id=@companyKey AND public_id=@actorId AND user_id=@userKey AND is_active=true AND deleted_yn=false',{companyKey:domain.companyKey,actorId:actor.id,userKey});configAssert(q.recordset.length===1,403,'PERMISSION_DENIED');};
  const load=async(domain:Domain,state:ConfigState,row:LeadExtensionRow,hiraRead=false)=>{
-  const r=await domain.query<Record<string,unknown>>(`SELECT owner_user_id,status,${leadEditMappings.map(([,column])=>column).join(',')}${hiraRead?',hira_sync_exclude_yn':''} FROM dbo.crm_lead WITH(UPDLOCK,HOLDLOCK) WHERE company_id=@companyKey AND public_id=@recordId AND deleted_yn=0`,{companyKey:domain.companyKey,recordId:row.id});
+  const r=await domain.query<Record<string,unknown>>(`SELECT owner_user_id,status,${leadEditMappings.map(([,column])=>column).join(',')}${hiraRead?',hira_sync_exclude_yn':''} FROM crm_lead WHERE company_id=@companyKey AND public_id=@recordId AND deleted_yn=false FOR UPDATE`,{companyKey:domain.companyKey,recordId:row.id});
   configAssert(r.recordset.length===1,404,'NOT_FOUND');const value=r.recordset[0],p=policy(state);
   configAssert(value.owner_user_id===userKey||p.allowed.includes('LEAD.MANAGE')&&!p.denied.includes('LEAD.MANAGE'),404,'NOT_FOUND');return value;
  };
@@ -41,7 +41,7 @@ function makeTrust(actor:LeadExtensionActor,userKey:number,verifyHqRelease:Verif
   if(mode==='create'){
    const input=leadCreateSchema.parse(base),owner=Number(input.ownerUserId??userKey);
    configAssert(owner===userKey||p.allowed.includes('LEAD.MANAGE')&&!p.denied.includes('LEAD.MANAGE'),403,'PERMISSION_DENIED');
-   const found=await domain.query('SELECT user_id FROM crm_user WITH(HOLDLOCK) WHERE company_id=@companyKey AND user_id=@owner AND is_active=1 AND deleted_yn=0',{companyKey:domain.companyKey,owner});configAssert(found.recordset.length===1,422,'OWNER_NOT_FOUND');
+   const found=await domain.query('SELECT user_id FROM crm_user WHERE company_id=@companyKey AND user_id=@owner AND is_active=true AND deleted_yn=false',{companyKey:domain.companyKey,owner});configAssert(found.recordset.length===1,422,'OWNER_NOT_FOUND');
    const ownerBinding={fieldId:'lead.ownerUserId',input:'ownerUserId',column:'owner_user_id',output:'owner_user_id'},all=input.ownerUserId===undefined?leadCreateBindings:[...leadCreateBindings,ownerBinding];
    const fixed={'lead.status':'NEW','lead.leadSource':'CRM',...(input.ownerUserId===undefined?{'lead.ownerUserId':owner}:{})};
    const columns=validateCreation(effective,actor.companyId,p,all,input,fixed,effective.entries.filter(e=>e.id.startsWith('lead.')&&e.bindingKind==='DATA').map(e=>e.id));
@@ -62,11 +62,11 @@ function makeTrust(actor:LeadExtensionActor,userKey:number,verifyHqRelease:Verif
    const {columns,owner}=await prepare(domain,state,mode,base,row);const pairs=Object.entries(columns),params:Record<string,unknown>={companyKey:domain.companyKey,userKey,owner};pairs.forEach(([,value],i)=>params['v'+i]=value);
    let id=row?.id;
    if(mode==='create'){
-    const r=await domain.query<{public_id:string}>(`INSERT INTO crm_lead(company_id,owner_user_id,status,lead_source,created_by,updated_by,${pairs.map(([c])=>c).join(',')}) OUTPUT CONVERT(varchar(36),inserted.public_id) public_id VALUES(@companyKey,@owner,'NEW','CRM',@userKey,@userKey,${pairs.map((_,i)=>'@v'+i).join(',')})`,params);configAssert(r.recordset.length===1,500,'DOMAIN_WRITE_FAILED');id=r.recordset[0].public_id.toLowerCase();
+    const r=await domain.query<{public_id:string}>(`INSERT INTO crm_lead(company_id,owner_user_id,status,lead_source,created_by,updated_by,${pairs.map(([c])=>c).join(',')}) VALUES(@companyKey,@owner,'NEW','CRM',@userKey,@userKey,${pairs.map((_,i)=>'@v'+i).join(',')}) RETURNING public_id::text public_id`,params);configAssert(r.recordset.length===1,500,'DOMAIN_WRITE_FAILED');id=r.recordset[0].public_id.toLowerCase();
    } else if(pairs.length){
     configAssert(row,404,'NOT_FOUND');params.recordId=row.id;params.expectedVersion=row.version;
     const exclusionChange=await prepareLeadExclusionChange(domain,row.id,columns);
-    const r=await domain.query(`UPDATE crm_lead SET ${pairs.map(([column],i)=>column+'=@v'+i).join(',')},updated_at=SYSUTCDATETIME(),updated_by=@userKey WHERE company_id=@companyKey AND public_id=@recordId AND deleted_yn=0 AND status<>'CONVERTED' AND row_version=CONVERT(binary(8),@expectedVersion,1)`,params);configAssert(r.rowsAffected?.[0]===1,409,'LEAD_CHANGED');
+    const r=await domain.query(`UPDATE crm_lead SET ${pairs.map(([column],i)=>column+'=@v'+i).join(',')},updated_at=now(),updated_by=@userKey WHERE company_id=@companyKey AND public_id=@recordId AND deleted_yn=false AND status<>'CONVERTED' AND row_version=crm_version_value(@expectedVersion)`,params);configAssert(r.rowsAffected?.[0]===1,409,'LEAD_CHANGED');
     await auditLeadExclusionChange(domain,row.id,userKey,exclusionChange);
    }
    configAssert(id,500,'BASE_WRITE_INVALID');const saved=await incompleteSqlLeadExtensionTrust.loadLead(domain,id);configAssert(saved,500,'BASE_WRITE_INVALID');return saved;
