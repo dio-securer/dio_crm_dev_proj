@@ -14,7 +14,9 @@ function asDocumented(): RelayColumn[] {
     return { table, column: c.name, type: c.type, length: null, precision: null, scale: null, nullable: c.nullable };
   }));
 }
-const db = (columns: RelayColumn[], permissions = readOnly) => ({ permissions: async () => permissions, server: async () => server, columns: async () => columns });
+const keys = Object.keys(expectedRelayTables()).map(table => ({ table, name: `pk_${table}`, primary: true, columns: ['co_cd'] }));
+const db = (columns: RelayColumn[], permissions = readOnly, k = keys) => ({ permissions: async () => permissions, server: async () => server,
+  columns: async () => columns, keys: async () => k });
 
 describe('the relay structure check (F13b-1)', () => {
   it('passes a read-only account on tables as documented', async () => {
@@ -30,6 +32,13 @@ describe('the relay structure check (F13b-1)', () => {
     expect(r.schema.missingColumns).toEqual(['DMA100_CRM.intg_com']);
     expect(r.readOnly).toBe(false);
     expect(r.notes.join(' ')).toMatch(/can write/);
+  });
+  it('lists the keys of each table and the tables without one (a note, not a failure)', async () => {
+    const r = await checkRelay(db(asDocumented(), readOnly, keys.filter(k => k.table !== 'SDE100_CRM')));
+    expect(r.verdict).toBe('PASS');
+    expect(r.keys.DMA100_CRM).toEqual([{ table: 'DMA100_CRM', name: 'pk_DMA100_CRM', primary: true, columns: ['co_cd'] }]);
+    expect(r.withoutKey).toEqual(['SDE100_CRM']);
+    expect(r.notes.join(' ')).toMatch(/no primary or unique key/);
   });
   it('fails when the account cannot read', async () => {
     expect((await checkRelay(db(asDocumented(), { ...readOnly, select: false }))).verdict).toBe('FAIL');

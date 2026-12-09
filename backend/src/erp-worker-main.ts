@@ -22,6 +22,8 @@ export function summaryOf(r: RelayCheckReport): string[] {
       `extra columns ${r.schema.extraColumns.length}, other types ${r.schema.typeDiffs.length}, other NULL rules ${r.schema.nullDiffs.length}`,
     ...list(r.schema.missingTables).map(t => `  missing table ${t}`),
     ...list(r.schema.missingColumns).map(c => `  missing column ${c}`),
+    ...Object.entries(r.keys).map(([t, ks]) => `  key ${t}: ${ks.map(k => `${k.primary ? 'PK' : 'UQ'}(${k.columns.join(',')})`).join(' ')}`),
+    ...list(r.withoutKey).map(t => `  no key ${t}`),
     ...list(r.schema.typeDiffs.map(d => `${d.column}: ${d.expected} -> ${d.actual}`)).map(t => `  type ${t}`),
     ...r.notes.map(n => `  note: ${n}`),
   ];

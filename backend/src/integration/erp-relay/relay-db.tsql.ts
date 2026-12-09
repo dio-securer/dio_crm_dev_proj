@@ -21,6 +21,14 @@ const COLUMNS = `SELECT TABLE_NAME AS table_name, COLUMN_NAME AS column_name, DA
   CASE WHEN IS_NULLABLE = 'YES' THEN 1 ELSE 0 END AS is_nullable
   FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @schema ORDER BY TABLE_NAME, ORDINAL_POSITION`;
 
+const KEYS = `SELECT t.name AS table_name, i.name AS index_name, CONVERT(int, i.is_primary_key) AS is_primary, c.name AS column_name, ic.key_ordinal AS ordinal
+  FROM sys.indexes i JOIN sys.tables t ON t.object_id = i.object_id JOIN sys.schemas s ON s.schema_id = t.schema_id
+  JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id AND ic.key_ordinal > 0
+  JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+  WHERE s.name = @schema AND i.is_unique = 1 ORDER BY t.name, i.is_primary_key DESC, i.name, ic.key_ordinal`;
+/** A unique key of a relay table (the primary key first). */
+export interface RelayKey { table: string; name: string; primary: boolean; columns: string[] }
+
 const bool = (v: unknown) => v === 1 || v === true;
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 
@@ -60,6 +68,17 @@ export class RelayDb {
       table: String(c.table_name), column: String(c.column_name), type: String(c.data_type),
       length: num(c.char_length), precision: num(c.num_precision), scale: num(c.num_scale), nullable: bool(c.is_nullable),
     }));
+  }
+
+  async keys(): Promise<RelayKey[]> {
+    const keys = new Map<string, RelayKey>();
+    for (const r of await this.read(KEYS, { schema: this.settings.schema })) {
+      const id = `${r.table_name}\u0000${r.index_name}`;
+      const k = keys.get(id) ?? { table: String(r.table_name), name: String(r.index_name), primary: bool(r.is_primary), columns: [] };
+      k.columns.push(String(r.column_name));
+      keys.set(id, k);
+    }
+    return [...keys.values()];
   }
 
   async close(): Promise<void> { await this.pool.close(); }
