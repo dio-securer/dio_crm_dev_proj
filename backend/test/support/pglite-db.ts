@@ -1,6 +1,20 @@
 // A real PostgreSQL in memory for tests (F13a-1): PGlite runs the PostgreSQL engine inside the test process, so the SQL
 // the services send is really parsed and executed. Statements go through the same pg-sql.ts as on the server.
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite as PGliteEngine } from '@electric-sql/pglite';
+// Loaded with Node's own require, not the test runner's: the engine imports its files at run time, which the runner's
+// module sandbox only allows with an extra Node flag. This keeps the test command a plain `jest --runInBand`.
+const nodeRequire = (process as any).getBuiltinModule('node:module').createRequire(__filename); // eslint-disable-line @typescript-eslint/no-explicit-any
+const { PGlite } = nodeRequire('@electric-sql/pglite') as typeof import('@electric-sql/pglite');
+type PGlite = PGliteEngine;
+type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+// The engine lives outside the runner's sandbox, where a test's Date is not its Date: hand dates over as ISO text.
+const plain = (values: unknown[] = []) => values.map(v => (Object.prototype.toString.call(v) === '[object Date]' ? (v as Date).toISOString() : v));
+const isDate = (v: unknown) => Object.prototype.toString.call(v) === '[object Date]' && !(v instanceof Date);
+/** The other way round: a Date the engine made becomes a Date of the test's own kind. */
+const local = <A extends { rows?: unknown[] }>(answer: A): A => {
+  for (const row of (answer.rows ?? []) as Row[]) for (const k of Object.keys(row)) if (isDate(row[k])) row[k] = new Date(row[k].getTime());
+  return answer;
+};
 import { pgParsers, toPositional, toResult } from '../../src/database/pg-sql';
 import type { DbResult } from '../../src/database/pg-sql';
 
@@ -17,7 +31,7 @@ export async function pgliteDb(): Promise<TestDb> {
   const pg = await PGlite.create({ parsers: pgParsers });
   const run = (target: Runner): TestDb['query'] => async <T>(text: string, params: Record<string, unknown> = {}) => {
     const st = toPositional(text, params);
-    return toResult<T>(await target.query(st.text, st.values));
+    return toResult<T>(local(await target.query(st.text, plain(st.values))));
   };
   return {
     query: run(pg as unknown as Runner),
@@ -28,7 +42,6 @@ export async function pgliteDb(): Promise<TestDb> {
 }
 
 export interface LoggedStatement { text: string; params: Record<string, unknown> }
-type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 let shared: PGlite | undefined;
 let turn: Promise<unknown> = Promise.resolve();
 // The engine is closed when the test file ends, so the test process can exit.
@@ -48,10 +61,10 @@ export function testDb() {
     log.push({ text, params });
     await ready;
     const st = toPositional(text, params);
-    return toResult<Row>(await pg.query(st.text, st.values));
+    return toResult<Row>(local(await pg.query(st.text, plain(st.values))));
   };
   /** Test set-up and inspection: plain SQL with ? placeholders. */
-  const rows = async (text: string, ...values: unknown[]): Promise<Row[]> => { await ready; return (await pg.query(numbered(text), values)).rows as Row[]; };
+  const rows = async (text: string, ...values: unknown[]): Promise<Row[]> => { await ready; return local(await pg.query(numbered(text), plain(values))).rows as Row[]; };
   return {
     log,
     query,

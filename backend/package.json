@@ -6,7 +6,7 @@
     "build": "nest build",
     "start": "node dist/main.js",
     "start:dev": "nest start --watch",
-    "test": "node --experimental-vm-modules --disable-warning=ExperimentalWarning node_modules/jest/bin/jest.js --runInBand"
+    "test": "jest --runInBand"
   },
   "dependencies": {
     "@dio-crm/contracts": "workspace:*",
