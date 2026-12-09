@@ -44,12 +44,12 @@ function toRecord(r: Row): MetaVersionRecord {
 export function metaVersionTx(query: MetaQuery): MetaVersionTx {
   const tx: MetaVersionTx = {
     async lockPointer() {
-      const r = await query('SELECT published_version_id FROM dbo.crm_meta_pointer WITH (UPDLOCK, HOLDLOCK) WHERE id = 1');
+      const r = await query('SELECT published_version_id FROM crm_meta_pointer WHERE id = 1 FOR UPDATE');
       if (!r.recordset.length) throw new Error('CRM_META_SCHEMA_MISSING');
       return num(r.recordset[0].published_version_id);
     },
     async setPointer(id) {
-      await query('UPDATE dbo.crm_meta_pointer SET published_version_id = @id WHERE id = 1', { id: id ?? null });
+      await query('UPDATE crm_meta_pointer SET published_version_id = @id WHERE id = 1', { id: id ?? null });
       // The names of record tables and columns follow the pointer in the same transaction: what the new version no
       // longer has is retired, so a later object or field of that name cannot reach the old rows (crm-obj-name-sync.ts).
       const files = id === undefined ? undefined : (await tx.get(id))?.files ?? [];
@@ -58,13 +58,13 @@ export function metaVersionTx(query: MetaQuery): MetaVersionTx {
       await syncPublishedLookups(query, id, files);
     },
     async get(id) {
-      const r = await query('SELECT id, status, files_json, created_by, created_at, published_at, previous_id, note, base_id FROM dbo.crm_meta_version WHERE id = @id', { id });
+      const r = await query('SELECT id, status, files_json, created_by, created_at, published_at, previous_id, note, base_id FROM crm_meta_version WHERE id = @id', { id });
       return r.recordset.length ? toRecord(r.recordset[0]) : undefined;
     },
     async insert(v) {
       const r = await query(
-        `INSERT INTO dbo.crm_meta_version (status, files_json, created_by, created_at, published_at, previous_id, note, base_id)
-OUTPUT INSERTED.id VALUES (@status, @files, @createdBy, @createdAt, @publishedAt, @previousId, @note, @baseId)`,
+        `INSERT INTO crm_meta_version (status, files_json, created_by, created_at, published_at, previous_id, note, base_id)
+VALUES (@status, @files, @createdBy, @createdAt, @publishedAt, @previousId, @note, @baseId) RETURNING id`,
         { status: v.status, files: JSON.stringify(v.files), createdBy: v.createdBy, createdAt: date(v.createdAt), publishedAt: date(v.publishedAt), previousId: v.previousId ?? null, note: v.note ?? null, baseId: v.baseId ?? null });
       return Number(r.recordset[0].id);
     },
@@ -73,16 +73,16 @@ OUTPUT INSERTED.id VALUES (@status, @files, @createdBy, @createdAt, @publishedAt
       if (!keys.length) return;
       const params: Record<string, unknown> = { id };
       for (const k of keys) params[k] = k === 'publishedAt' ? date(change.publishedAt) : change[k] ?? null;
-      await query(`UPDATE dbo.crm_meta_version SET ${keys.map(k => `${UPDATABLE[k]} = @${k}`).join(', ')} WHERE id = @id`, params);
+      await query(`UPDATE crm_meta_version SET ${keys.map(k => `${UPDATABLE[k]} = @${k}`).join(', ')} WHERE id = @id`, params);
     },
     /** F11-5: newest first, without the files. */
     async list(limit, before) {
-      const r = await query(`SELECT id, status, created_by, created_at, published_at, previous_id, note, base_id FROM dbo.crm_meta_version
-WHERE (@before IS NULL OR id < @before) ORDER BY id DESC OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`, { before: before ?? null, offset: 0, limit });
+      const r = await query(`SELECT id, status, created_by, created_at, published_at, previous_id, note, base_id FROM crm_meta_version
+WHERE (@before::int IS NULL OR id < @before) ORDER BY id DESC OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`, { before: before ?? null, offset: 0, limit });
       return r.recordset.map(row => { const { files: _files, ...rest } = toRecord({ ...row, files_json: '[]' }); return rest; });
     },
     async addEvent(e) {
-      await query('INSERT INTO dbo.crm_meta_event (version_id, action, actor, at, from_version_id, acknowledged_json) VALUES (@versionId, @action, @actor, @at, @fromVersionId, @acknowledged)',
+      await query('INSERT INTO crm_meta_event (version_id, action, actor, at, from_version_id, acknowledged_json) VALUES (@versionId, @action, @actor, @at, @fromVersionId, @acknowledged)',
         { versionId: e.versionId, action: e.action, actor: e.actor, at: date(e.at), fromVersionId: e.fromVersionId ?? null, acknowledged: e.acknowledged?.length ? JSON.stringify(e.acknowledged) : null });
     },
   };

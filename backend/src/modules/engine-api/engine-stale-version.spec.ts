@@ -19,8 +19,8 @@ const visit = (rules: unknown[], more: Record<string, unknown> = {}, fields = [t
 const OWN = [{ kind: 'own', ownerField: 'owner' }], ALL = [{ kind: 'all' }];
 const STALE = { status: 503, code: 'PUBLISHED_METADATA_CHANGED' };
 type Fixture = Awaited<ReturnType<typeof engineFixture>>;
-const liveNames = (f: Fixture) => f.db.raw.prepare("SELECT scope, name_key FROM crm_meta_obj_name WHERE retired IS NULL AND (name_key = 'visit' OR scope LIKE 'crm_obj_visit%')").all().map((r: any) => `${r.scope}/${r.name_key}`);
-const rowsIn = (f: Fixture, table: string) => f.db.raw.prepare(`SELECT f_memo FROM ${table} ORDER BY id`).all().map((r: any) => r.f_memo);
+const liveNames = async (f: Fixture) => (await f.db.rows("SELECT scope, name_key FROM crm_meta_obj_name WHERE retired IS NULL AND (name_key = 'visit' OR scope LIKE 'crm_obj_visit%')")).map((r: any) => `${r.scope}/${r.name_key}`);
+const rowsIn = async (f: Fixture, table: string) => (await f.db.rows(`SELECT f_memo FROM ${table} ORDER BY id`)).map((r: any) => r.f_memo);
 const memos = async (f: Fixture, who: typeof u1) => (await f.api.list(who, 'visit', {})).items.map(r => r.values.memo);
 
 describe('engine API: a request that holds an older version', () => {
@@ -31,14 +31,14 @@ describe('engine API: a request that holds an older version', () => {
     const held = (await new PublishedModels(f.ports).current())!;
     await f.publish([...readMetadata(), ...visit(OWN, { deprecated: { since: '2026-11' } })]);
     await f.publish(readMetadata());
-    expect(liveNames(f)).toEqual([]);
+    expect(await liveNames(f)).toEqual([]);
     // Its request goes on with version 1: it is refused, and nothing is recorded or made.
     await expect(held.shape('visit')).rejects.toMatchObject(STALE);
-    expect(liveNames(f)).toEqual([]);
+    expect(await liveNames(f)).toEqual([]);
     await f.publish([...readMetadata(), ...visit(ALL)]);
     expect(await memos(f, u2)).toEqual([]);
-    expect(f.db.tables().filter(t => t.startsWith('crm_obj_visit'))).toEqual(['crm_obj_visit', 'crm_obj_visit_r2']);
-    expect(rowsIn(f, 'crm_obj_visit')).toEqual(['private']);
+    expect((await f.db.tables()).filter(t => t.startsWith('crm_obj_visit'))).toEqual(['crm_obj_visit', 'crm_obj_visit_r2']);
+    expect(await rowsIn(f, 'crm_obj_visit')).toEqual(['private']);
     // Still stale after the object is back: version 1 is not what is published.
     await expect(held.shape('visit')).rejects.toMatchObject(STALE);
   });
@@ -54,7 +54,7 @@ describe('engine API: a request that holds an older version', () => {
     await f.publish([...readMetadata(), ...visit([{ kind: 'none' }])]);
     await expect(frozen.create(u1, 'visit', { memo: 'too late' })).rejects.toMatchObject(STALE);
     await expect(frozen.update(u1, 'visit', '1', { memo: 'too late' })).rejects.toMatchObject(STALE);
-    expect(rowsIn(f, 'crm_obj_visit')).toEqual(['first', 'in time']);
+    expect(await rowsIn(f, 'crm_obj_visit')).toEqual(['first', 'in time']);
     // The current version (closed to everyone) answers as itself.
     await expect(f.api.create(u1, 'visit', { memo: 'x' })).rejects.toMatchObject({ status: 403 });
   });
@@ -75,11 +75,11 @@ describe('the checks inside the transactions', () => {
   it('the schema step records nothing for an object or a field that the published version does not have', async () => {
     const f = await engineFixture([...readMetadata(), ...visit(OWN)]);
     const check = f.ports.check((await f.ports.readPointer())!);
-    const before = f.db.tables();
+    const before = (await f.db.tables());
     await expect(applyObjectSchema(f.db, [{ key: 'ghost', aliases: [], fields: [field('a')] }], check)).rejects.toThrow('CRM_PUBLISHED_VERSION_CHANGED not published: ghost');
     await expect(applyObjectSchema(f.db, [{ key: 'visit', aliases: [], fields: [field('owner'), field('sneaked')] }], check)).rejects.toThrow('CRM_PUBLISHED_VERSION_CHANGED not published: visit.sneaked');
-    expect(f.db.tables()).toEqual(before);
-    expect(liveNames(f)).toEqual([]);
+    expect((await f.db.tables())).toEqual(before);
+    expect(await liveNames(f)).toEqual([]);
     expect((await applyObjectSchema(f.db, [{ key: 'visit', aliases: [], fields: [field('owner'), field('memo')] }], check))[0].table).toBe('crm_obj_visit');
     // Another stamp or another id: refused before anything else is sent.
     for (const expected of [{ id: check.expected.id, stamp: 'x' }, { id: check.expected.id + 1, stamp: check.expected.stamp }]) {
@@ -90,8 +90,8 @@ describe('the checks inside the transactions', () => {
   });
 
   it('SQL: the pointer is read with a lock held to the end of the transaction, before the application lock; shared for writes, update for the schema step', async () => {
-    expect(pointerQuery('shared')).toBe('SELECT published_version_id, (SELECT MAX(id) FROM dbo.crm_meta_event) AS stamp FROM dbo.crm_meta_pointer WITH (HOLDLOCK) WHERE id = 1');
-    expect(pointerQuery('update')).toBe('SELECT published_version_id, (SELECT MAX(id) FROM dbo.crm_meta_event) AS stamp FROM dbo.crm_meta_pointer WITH (UPDLOCK, HOLDLOCK) WHERE id = 1');
+    expect(pointerQuery('shared')).toBe('SELECT published_version_id, (SELECT MAX(id) FROM crm_meta_event) AS stamp FROM crm_meta_pointer WHERE id = 1 FOR SHARE');
+    expect(pointerQuery('update')).toBe('SELECT published_version_id, (SELECT MAX(id) FROM crm_meta_event) AS stamp FROM crm_meta_pointer WHERE id = 1 FOR UPDATE');
     const log: string[] = [];
     const answer = (row: Record<string, unknown> | undefined) => async (sql: string) => { log.push(sql); return { recordset: row ? [row] : [] }; };
     const check = sqlPublishedCheck({ id: 3, stamp: '41' });
@@ -103,12 +103,12 @@ describe('the checks inside the transactions', () => {
     expect(log[1]).toBe(pointerQuery('update'));
     expect(await check.files(answer({ id: 3, files_json: '[{"path":"a","content":"b"}]' }), 3)).toEqual([{ path: 'a', content: 'b' }]);
     expect(await check.files(answer(undefined), 3)).toBeUndefined();
-    expect(log[log.length - 1]).toBe("SELECT id, files_json FROM dbo.crm_meta_version WHERE id = @id AND status = N'published'");
+    expect(log[log.length - 1]).toBe("SELECT id, files_json FROM crm_meta_version WHERE id = @id AND status = 'published'");
     // Order in the schema step and in a write: the pointer first.
     const order: string[] = [];
     const db = { transaction: async (work: any) => work(async (sql: string) => { order.push(sql.split('\n')[0].slice(0, 30)); if (sql.includes('crm_meta_pointer')) return { recordset: [{ published_version_id: 9, stamp: 1 }] }; throw new Error('stop'); }) };
     await expect(applyObjectSchema(db, [], sqlPublishedCheck({ id: 9, stamp: '1' }))).rejects.toThrow('stop');
-    expect(order).toEqual(['SELECT published_version_id, (', 'DECLARE @lock INT;']);
+    expect(order).toEqual(['SELECT published_version_id, (', 'SELECT pg_advisory_xact_lock(h']);
     order.length = 0;
     await expect(new SqlObjectRecords(db).insert({ key: 'visit', fields: [] }, { companyId: 1, actor: 'u' }, {}, new Date(0), sqlPublishedCheck({ id: 8, stamp: '1' }))).rejects.toBeInstanceOf(StaleVersionError);
     await expect(new SqlObjectRecords(db).update({ key: 'visit', fields: [] }, { companyId: 1, actor: 'u' }, { kind: 'all' }, 1, () => ({}), new Date(0), sqlPublishedCheck({ id: 8, stamp: '1' }))).rejects.toBeInstanceOf(StaleVersionError);

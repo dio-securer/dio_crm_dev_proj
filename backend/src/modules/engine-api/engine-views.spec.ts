@@ -64,7 +64,7 @@ describe('engine API: rows that refer to a record (related lists)', () => {
       { 'ref.lead_ref': '1', 'ref.memo': 'a' }, { 'ref.lead_ref': '1', 'ref.second_ref': '1' }, { 'ref.': '1' }, { 'ref.lead_ref]; DROP TABLE crm_obj_visit; --': '1' }]) {
       await expect(api.list(u1, 'visit', query)).rejects.toMatchObject({ status: 400, code: 'BAD_FILTER' });
     }
-    expect(db.tables()).toContain('crm_obj_visit');
+    expect((await db.tables())).toContain('crm_obj_visit');
   });
 });
 

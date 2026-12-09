@@ -13,7 +13,7 @@ export interface Page { limit: number; offset: number }
 export interface ListQuery { filter?: Condition; sort?: readonly SortKey[]; equals?: { field: string; value: string }; search?: { fields: readonly string[]; text: string }; ids?: readonly number[] }
 /** LIKE pattern for a free-text search (F3-4): the text is matched literally (%, _ and [ escaped), anywhere in the value. */
 export const likeOf = (text: string) => `%${text.replace(/[\\%_[]/g, c => `\\${c}`)}%`;
-/** SQL Server takes at most 2100 parameters; an actor whose rules expand past this many values is refused. */
+/** A statement stays small: an actor whose rules expand past this many values is refused. */
 export const MAX_ACCESS_VALUES = 1000;
 export class AccessTooWideError extends Error {
   readonly code = 'ACCESS_TOO_WIDE';
@@ -24,7 +24,7 @@ export function assertAccessWidth(predicate: AccessPredicate): void {
   if (accessValueCount(predicate) > MAX_ACCESS_VALUES) throw new AccessTooWideError();
 }
 /** Owner and unit ids are compared exactly (case-sensitive), as the engine compares them, whatever the database collation. */
-export const EXACT = 'Latin1_General_100_BIN2';
+export const EXACT = '"C"';
 
 class Params {
   private next = 0;
@@ -49,13 +49,13 @@ function accessCondition(predicate: AccessPredicate, object: ObjectShape, params
   return parts.length ? `(${parts.join(' OR ')})` : '1 = 0';
 }
 
-/** [id] and one column per field, each field's column once. */
+/** "id" and one column per field, each field's column once. */
 export function selectList(object: ObjectShape): string {
   const columns = ['id', ...new Set(object.fields.map(f => columnFor(object, f)))];
   return columns.map(quote).join(', ');
 }
 
-/** Dates and date-times travel with an explicit SQL type (DATE, DATETIME2(3)); see sql-params.ts. */
+/** Dates and date-times travel with an explicit SQL type (DATE, TIMESTAMPTZ); see sql-params.ts. */
 function toParam(object: ObjectShape, key: string, value: RecordValue): unknown {
   const type = fieldOf(object, key).type;
   if (type === 'datetime') return dateTimeParam(value === null ? null : String(value));
@@ -67,11 +67,11 @@ function toParam(object: ObjectShape, key: string, value: RecordValue): unknown 
 function whereOf(object: ObjectShape, predicate: AccessPredicate, query: ListQuery, params: Params): string[] {
   const where = [accessCondition(predicate, object, params)];
   if (query.equals) where.push(`${quote(columnFor(object, fieldOf(object, query.equals.field)))} COLLATE ${EXACT} = ${params.add(String(query.equals.value))}`);
-  if (query.ids) where.push(query.ids.length ? `[id] IN (${query.ids.map(id => params.add(id)).join(', ')})` : '1 = 0');
+  if (query.ids) where.push(query.ids.length ? `"id" IN (${query.ids.map(id => params.add(id)).join(', ')})` : '1 = 0');
   if (query.filter) where.push(conditionSql(query.filter, object, params));
   if (query.search) {
     const like = params.add(likeOf(query.search.text));
-    const cols = query.search.fields.map(f => `${quote(columnFor(object, fieldOf(object, f)))} LIKE ${like} ESCAPE '\\'`);
+    const cols = query.search.fields.map(f => `${quote(columnFor(object, fieldOf(object, f)))} ILIKE ${like} ESCAPE '\\'`);
     where.push(cols.length ? `(${cols.join(' OR ')})` : '1 = 0');
   }
   return where;
@@ -82,13 +82,13 @@ export function countStatement(object: ObjectShape, scope: RecordScope, predicat
   const params = new Params({ company: scope.companyId });
   const col = quote(columnFor(object, fieldOf(object, field)));
   const where = whereOf(object, predicate, { ...query, sort: undefined }, params);
-  return { text: `SELECT ${col} AS [value], COUNT(*) AS [n] FROM dbo.${quote(tableOf(object))} WHERE [company_id] = @company AND ${where.join(' AND ')} GROUP BY ${col}`, params: params.values };
+  return { text: `SELECT ${col} AS "value", COUNT(*) AS "n" FROM ${quote(tableOf(object))} WHERE "company_id" = @company AND ${where.join(' AND ')} GROUP BY ${col}`, params: params.values };
 }
 
 export function listStatement(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, page: Page, query: ListQuery = {}): Statement {
   const params = new Params({ company: scope.companyId, offset: page.offset, limit: page.limit });
   const where = whereOf(object, predicate, query, params);
-  const text = `SELECT ${selectList(object)} FROM dbo.${quote(tableOf(object))} WHERE [company_id] = @company AND ${where.join(' AND ')}
+  const text = `SELECT ${selectList(object)} FROM ${quote(tableOf(object))} WHERE "company_id" = @company AND ${where.join(' AND ')}
 ORDER BY ${orderBySql(query.sort ?? [], object)} OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`;
   return { text, params: params.values };
 }
@@ -96,8 +96,7 @@ ORDER BY ${orderBySql(query.sort ?? [], object)} OFFSET @offset ROWS FETCH NEXT 
 export function getStatement(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, id: number, lock: boolean): Statement {
   const params = new Params({ company: scope.companyId, id });
   const where = accessCondition(predicate, object, params);
-  const hint = lock ? ' WITH (UPDLOCK, ROWLOCK)' : '';
-  const text = `SELECT ${selectList(object)} FROM dbo.${quote(tableOf(object))}${hint} WHERE [id] = @id AND [company_id] = @company AND ${where}`;
+  const text = `SELECT ${selectList(object)} FROM ${quote(tableOf(object))} WHERE "id" = @id AND "company_id" = @company AND ${where}${lock ? ' FOR UPDATE' : ''}`;
   return { text, params: params.values };
 }
 
@@ -111,21 +110,21 @@ function writable(object: ObjectShape, values: Record<string, RecordValue>): [st
 
 export function insertStatement(object: ObjectShape, scope: RecordScope, values: Record<string, RecordValue>, at: Date): Statement {
   const params = new Params({ company: scope.companyId, at: dateTimeParam(at), by: scope.actor });
-  const columns = ['[company_id]', '[created_at]', '[created_by]', '[updated_at]', '[updated_by]'];
+  const columns = ['"company_id"', '"created_at"', '"created_by"', '"updated_at"', '"updated_by"'];
   const slots = ['@company', '@at', '@by', '@at', '@by'];
   for (const [key, value] of writable(object, values)) {
     columns.push(quote(columnFor(object, fieldOf(object, key))));
     slots.push(params.add(toParam(object, key, value)));
   }
-  const text = `INSERT INTO dbo.${quote(tableOf(object))} (${columns.join(', ')}) OUTPUT INSERTED.[id] VALUES (${slots.join(', ')})`;
+  const text = `INSERT INTO ${quote(tableOf(object))} (${columns.join(', ')}) VALUES (${slots.join(', ')}) RETURNING "id"`;
   return { text, params: params.values };
 }
 
 export function updateStatement(object: ObjectShape, scope: RecordScope, id: number, values: Record<string, RecordValue>, at: Date): Statement {
   const params = new Params({ company: scope.companyId, id, at: dateTimeParam(at), by: scope.actor });
   const sets = writable(object, values).map(([key, value]) => `${quote(columnFor(object, fieldOf(object, key)))} = ${params.add(toParam(object, key, value))}`);
-  sets.push('[updated_at] = @at', '[updated_by] = @by');
-  const text = `UPDATE dbo.${quote(tableOf(object))} SET ${sets.join(', ')} WHERE [id] = @id AND [company_id] = @company`;
+  sets.push('"updated_at" = @at', '"updated_by" = @by');
+  const text = `UPDATE ${quote(tableOf(object))} SET ${sets.join(', ')} WHERE "id" = @id AND "company_id" = @company`;
   return { text, params: params.values };
 }
 
@@ -133,10 +132,10 @@ export function updateStatement(object: ObjectShape, scope: RecordScope, id: num
 export function referencedStatement(object: ObjectShape, scope: RecordScope, field: string, id: number): Statement {
   const params = new Params({ company: scope.companyId, ref: String(id) });
   const col = quote(columnFor(object, fieldOf(object, field)));
-  return { text: `SELECT TOP 1 [id] FROM dbo.${quote(tableOf(object))} WHERE [company_id] = @company AND ${col} COLLATE ${EXACT} = @ref`, params: params.values };
+  return { text: `SELECT "id" FROM ${quote(tableOf(object))} WHERE "company_id" = @company AND ${col} COLLATE ${EXACT} = @ref LIMIT 1`, params: params.values };
 }
 
 /** F11: deletes one row of the company; the engine API has locked and checked it first. */
 export function deleteStatement(object: ObjectShape, scope: RecordScope, id: number): Statement {
-  return { text: `DELETE FROM dbo.${quote(tableOf(object))} WHERE [id] = @id AND [company_id] = @company`, params: { company: scope.companyId, id } };
+  return { text: `DELETE FROM ${quote(tableOf(object))} WHERE "id" = @id AND "company_id" = @company`, params: { company: scope.companyId, id } };
 }

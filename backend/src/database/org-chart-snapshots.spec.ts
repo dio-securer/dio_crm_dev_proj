@@ -15,21 +15,21 @@ function fake() {
     snaps: [] as Row[], table: false,
   };
   const query: MetaQuery = async (text, p: Row = {}) => {
-    if (text.startsWith("IF OBJECT_ID(N'dbo.crm_org_chart_snapshot'")) { t.table = true; return { recordset: [] }; }
-    if (text.startsWith('DECLARE @r INT')) return { recordset: [] };
-    if (text.startsWith("SELECT OBJECT_ID(N'dbo.crm_org_chart_snapshot'")) return { recordset: [{ t: t.table ? 1 : null }] };
+    if (text.startsWith('CREATE TABLE IF NOT EXISTS crm_org_chart_snapshot')) { t.table = true; return { recordset: [] }; }
+    if (text.startsWith('SELECT pg_advisory_xact_lock(')) return { recordset: [] };
+    if (text.startsWith("SELECT to_regclass('crm_org_chart_snapshot')")) return { recordset: [{ t: t.table ? 'crm_org_chart_snapshot' : null }] };
     if (text.startsWith('SELECT organization_id, parent_organization_id')) return { recordset: t.orgs };
-    if (text.startsWith('SELECT CONVERT(varchar(36), public_id)')) return { recordset: t.users };
+    if (text.startsWith('SELECT public_id::text')) return { recordset: t.users };
     if (text.startsWith('SELECT h.organization_id')) return { recordset: t.heads };
-    if (text.startsWith('SELECT TOP 1 snapshot_id, chart_json')) return { recordset: t.snaps.filter(s => s.company_id === p.company && s.status === 'APPROVED').slice(-1) };
-    if (text.startsWith("UPDATE dbo.crm_org_chart_snapshot SET status = 'SUPERSEDED'")) { t.snaps.filter(s => s.company_id === p.company && s.status === 'PENDING').forEach(s => { s.status = 'SUPERSEDED'; }); return { recordset: [] }; }
-    if (text.startsWith('INSERT INTO dbo.crm_org_chart_snapshot')) {
+    if (text.startsWith('SELECT snapshot_id, chart_json')) return { recordset: t.snaps.filter(s => s.company_id === p.company && s.status === 'APPROVED').slice(-1) };
+    if (text.startsWith("UPDATE crm_org_chart_snapshot SET status = 'SUPERSEDED'")) { t.snaps.filter(s => s.company_id === p.company && s.status === 'PENDING').forEach(s => { s.status = 'SUPERSEDED'; }); return { recordset: [] }; }
+    if (text.startsWith('INSERT INTO crm_org_chart_snapshot')) {
       const row = { snapshot_id: t.snaps.length + 1, company_id: p.company, status: p.status, chart_json: p.chart, widenings_json: p.widenings, taken_by: p.by, approved_by: p.status === 'APPROVED' ? 'auto: no widening' : null };
       t.snaps.push(row); return { recordset: [row] };
     }
     if (text.startsWith('SELECT snapshot_id, company_id, status FROM')) return { recordset: t.snaps.filter(s => s.snapshot_id === p.id) };
     if (text.startsWith('SELECT MAX(snapshot_id)')) return { recordset: [{ id: Math.max(0, ...t.snaps.filter(s => s.company_id === p.company).map(s => s.snapshot_id)) }] };
-    if (text.startsWith("UPDATE dbo.crm_org_chart_snapshot SET status = 'APPROVED'")) {
+    if (text.startsWith("UPDATE crm_org_chart_snapshot SET status = 'APPROVED'")) {
       const s = t.snaps.find(x => x.snapshot_id === p.id && x.status === 'PENDING')!; s.status = 'APPROVED'; s.approved_by = p.by; return { recordset: [s] };
     }
     if (text.startsWith('SELECT snapshot_id, company_id, status, widenings_json')) return { recordset: t.snaps.filter(s => s.company_id === p.company && s.status === 'PENDING') };

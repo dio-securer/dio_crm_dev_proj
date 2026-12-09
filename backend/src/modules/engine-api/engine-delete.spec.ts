@@ -18,7 +18,7 @@ describe('engine API: delete (F11)', () => {
     const acc = await api.create(u1, 'account', { name: 'Seoul Hospital' });
     expect(await api.remove(u1, 'account', acc.id)).toEqual({ id: acc.id, deleted: true });
     await rejects(api.get(u1, 'account', acc.id), 404, 'RECORD_NOT_FOUND');
-    const log = db.raw.prepare("SELECT old_value, new_value FROM crm_record_change WHERE record_table = 'crm_obj_account' AND old_value LIKE '%Seoul Hospital%'").all();
+    const log = (await db.rows("SELECT old_value, new_value FROM crm_record_change WHERE record_table = 'crm_obj_account' AND old_value LIKE '%Seoul Hospital%'"));
     expect(log).toHaveLength(1);
     expect(log[0].new_value).toBeNull();
   });

@@ -26,3 +26,46 @@ export async function pgliteDb(): Promise<TestDb> {
     close: () => pg.close(),
   };
 }
+
+export interface LoggedStatement { text: string; params: Record<string, unknown> }
+type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+let shared: PGlite | undefined;
+let turn: Promise<unknown> = Promise.resolve();
+// The engine is closed when the test file ends, so the test process can exit.
+if (typeof afterAll === 'function') afterAll(async () => { const pg = shared; shared = undefined; turn = Promise.resolve(); await pg?.close(); });
+const numbered = (text: string) => { let n = 0; return text.replace(/\?/g, () => `$${++n}`); };
+
+/**
+ * The database of the engine tests: one PostgreSQL engine per test file, emptied on every call (starting an engine
+ * takes over a second). The record layer's real SQL runs on it unchanged. Only the newest database of a file is usable.
+ */
+export function testDb() {
+  const pg = (shared ??= new PGlite({ parsers: pgParsers }));
+  const ready = (turn = turn.then(() => pg.exec('ROLLBACK; DROP SCHEMA public CASCADE; CREATE SCHEMA public;')));
+  const log: LoggedStatement[] = [];
+  let inTx = false;
+  const query = async (text: string, params: Record<string, unknown> = {}): Promise<DbResult<Row>> => {
+    log.push({ text, params });
+    await ready;
+    const st = toPositional(text, params);
+    return toResult<Row>(await pg.query(st.text, st.values));
+  };
+  /** Test set-up and inspection: plain SQL with ? placeholders. */
+  const rows = async (text: string, ...values: unknown[]): Promise<Row[]> => { await ready; return (await pg.query(numbered(text), values)).rows as Row[]; };
+  return {
+    log,
+    query,
+    rows,
+    one: async (text: string, ...values: unknown[]): Promise<Row> => (await rows(text, ...values))[0],
+    exec: async (text: string): Promise<void> => { await ready; await pg.exec(text); },
+    columns: (table: string) => rows("SELECT column_name AS name, is_nullable = 'NO' AS notnull FROM information_schema.columns WHERE table_schema = 'public' AND table_name = ? ORDER BY ordinal_position", table),
+    tables: async () => (await rows("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name")).map(r => String(r.table_name)),
+    async transaction<T>(work: (q: typeof query) => Promise<T>): Promise<T> {
+      if (inTx) throw new Error('test db: nested transaction');
+      inTx = true;
+      await ready;
+      await pg.exec('BEGIN');
+      try { const r = await work(query); await pg.exec('COMMIT'); return r; } catch (e) { await pg.exec('ROLLBACK'); throw e; } finally { inTx = false; }
+    },
+  };
+}

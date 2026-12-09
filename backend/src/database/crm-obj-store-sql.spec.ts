@@ -1,7 +1,7 @@
 // The record store alone on the SQLite fake (F2-4): the SQL condition by itself keeps other owners' and other
 // companies' rows out, without the engine's second check in the API layer.
 import type { FieldDef } from '@dio-crm/contracts/metadata';
-import { sqliteDb } from '../../test/support/sqlite-db';
+import { testDb } from '../../test/support/pglite-db';
 import { applyObjectSchema } from './crm-obj-schema';
 import { SqlObjectRecords } from './crm-obj-store';
 
@@ -11,7 +11,7 @@ const page = { limit: 50, offset: 0 };
 const at = new Date('2026-11-28T00:00:00Z');
 
 async function seeded() {
-  const db = sqliteDb();
+  const db = testDb();
   await applyObjectSchema(db, [lead]);
   const store = new SqlObjectRecords(db);
   const add = (companyId: number, owner: string, sido: string) => store.insert(lead, { companyId, actor: owner }, { hospital_name: `${owner}-${companyId}`, owner_name: owner, sido }, at);
@@ -47,7 +47,7 @@ describe('record store SQL on its own', () => {
     expect(await store.update(lead, s1, own, 2, () => { asked++; return { sido: 'Z' }; }, at)).toBeUndefined();
     expect(await store.update(lead, s1, { kind: 'all' }, 4, () => { asked++; return { sido: 'Z' }; }, at)).toBeUndefined();
     expect(asked).toBe(0);
-    expect(db.raw.prepare("SELECT COUNT(*) AS n FROM crm_obj_lead WHERE f_sido = 'Z'").get().n).toBe(0);
+    expect((await db.one("SELECT COUNT(*) AS n FROM crm_obj_lead WHERE f_sido = 'Z'")).n).toBe(0);
     expect((await store.update(lead, s1, own, 1, () => ({ sido: 'Z' }), at))?.values.sido).toBe('Z');
   });
 
@@ -57,17 +57,17 @@ describe('record store SQL on its own', () => {
     const start = db.log.length;
     await store.update(lead, s1, own, 1, () => ({ sido: 'Z' }), at);
     const [read, write, after] = db.log.slice(start).map(l => l.text);
-    expect(read).toBe('SELECT [id], [f_hospital_name], [f_owner_name], [f_sido] FROM dbo.[crm_obj_lead] WITH (UPDLOCK, ROWLOCK) '
-      + 'WHERE [id] = @id AND [company_id] = @company AND ([f_owner_name] COLLATE Latin1_General_100_BIN2 IN (@p0))');
-    expect(write).toMatch(/^UPDATE dbo\.\[crm_obj_lead\] SET /);
-    expect(after).not.toMatch(/UPDLOCK|ROWLOCK/);
+    expect(read).toBe('SELECT "id", "f_hospital_name", "f_owner_name", "f_sido" FROM "crm_obj_lead" '
+      + 'WHERE "id" = @id AND "company_id" = @company AND ("f_owner_name" COLLATE "C" IN (@p0)) FOR UPDATE');
+    expect(write).toMatch(/^UPDATE "crm_obj_lead" SET /);
+    expect(after).not.toMatch(/FOR UPDATE/);
     await store.get(lead, s1, own, 1);
     await store.list(lead, s1, own, page);
-    for (const l of db.log.slice(start + 3)) expect(l.text).not.toMatch(/UPDLOCK|ROWLOCK/);
+    for (const l of db.log.slice(start + 3)) expect(l.text).not.toMatch(/FOR UPDATE/);
   });
 
   it('round-trips the dates the real-database script writes (year 1000 with .001 ms, 0001-01-01, typed nulls, exact updated_at)', async () => {
-    const db = sqliteDb(), store = new SqlObjectRecords(db), s = { companyId: -4242, actor: 'a' }, all = { kind: 'all' as const };
+    const db = testDb(), store = new SqlObjectRecords(db), s = { companyId: -4242, actor: 'a' }, all = { kind: 'all' as const };
     const f = (key: string, type: string, system = false): FieldDef => ({ key, type, labelKey: 'x', required: false, system, aliases: [] } as FieldDef);
     const [shape] = await applyObjectSchema(db, [{ key: 'zz_engine_check', aliases: [], fields: [f('met_at', 'datetime'), f('opened_on', 'date'), f('updated_at', 'datetime', true)] }]);
     const made = await store.insert(shape, s, { met_at: '1000-01-01T00:00:00.001Z', opened_on: '0001-01-01' }, new Date('2026-01-01T00:00:00.001Z'));
@@ -79,6 +79,6 @@ describe('record store SQL on its own', () => {
   it('rolls the update back when the decision throws', async () => {
     const { store, db } = await seeded();
     await expect(store.update(lead, { companyId: 1, actor: 'u1' }, { kind: 'all' }, 1, () => { throw new Error('no'); }, at)).rejects.toThrow('no');
-    expect(db.raw.prepare('SELECT f_sido FROM crm_obj_lead WHERE id = 1').get().f_sido).toBe('A');
+    expect((await db.one('SELECT f_sido FROM crm_obj_lead WHERE id = 1')).f_sido).toBe('A');
   });
 });

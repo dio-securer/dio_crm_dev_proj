@@ -62,10 +62,12 @@ export function toResult<T>(answer: PgAnswer): DbResult<T> {
 }
 
 /** PostgreSQL type numbers whose text the layer reads itself, the same way in the server and in the tests. */
-export const PG_TYPE = { numeric: 1700, date: 1082, timestamp: 1114 } as const;
+export const PG_TYPE = { numeric: 1700, int8: 20, date: 1082, timestamp: 1114 } as const;
 export const pgParsers: Record<number, (text: string) => unknown> = {
   // Amounts and ratios are plain numbers in the services (as the older driver gave them).
   [PG_TYPE.numeric]: text => Number(text),
+  // Row numbers and counts are bigint; the services use them as plain numbers.
+  [PG_TYPE.int8]: text => Number(text),
   // A date is midnight UTC of that day, whatever the server's time zone.
   [PG_TYPE.date]: text => new Date(`${text}T00:00:00.000Z`),
   // A time without zone is UTC (the tables keep timestamptz; this covers expressions).

@@ -6,7 +6,7 @@ export interface PublishedFiles { id: number; files: { path: string; content: st
 
 export function readPublishedId(db: MetaTransactional): Promise<number | undefined> {
   return db.transaction(async query => {
-    const r = await query('SELECT published_version_id FROM dbo.crm_meta_pointer WHERE id = 1');
+    const r = await query('SELECT published_version_id FROM crm_meta_pointer WHERE id = 1');
     const id = r.recordset[0]?.published_version_id;
     return id === null || id === undefined ? undefined : Number(id);
   });
@@ -20,7 +20,7 @@ export interface PublishedPointer { id: number; stamp: string }
  */
 export function readPublishedPointer(db: MetaTransactional): Promise<PublishedPointer | undefined> {
   return db.transaction(async query => {
-    const r = await query('SELECT published_version_id, (SELECT MAX(id) FROM dbo.crm_meta_event) AS stamp FROM dbo.crm_meta_pointer WHERE id = 1');
+    const r = await query('SELECT published_version_id, (SELECT MAX(id) FROM crm_meta_event) AS stamp FROM crm_meta_pointer WHERE id = 1');
     const id = r.recordset[0]?.published_version_id;
     return id === null || id === undefined ? undefined : { id: Number(id), stamp: String(r.recordset[0].stamp ?? '') };
   });
@@ -29,7 +29,7 @@ export function readPublishedPointer(db: MetaTransactional): Promise<PublishedPo
 /** The files of a version that is published now; undefined when the version is not (or no longer) published. */
 export function readPublishedFiles(db: MetaTransactional, id: number): Promise<PublishedFiles | undefined> {
   return db.transaction(async query => {
-    const r = await query("SELECT id, files_json FROM dbo.crm_meta_version WHERE id = @id AND status = N'published'", { id });
+    const r = await query("SELECT id, files_json FROM crm_meta_version WHERE id = @id AND status = 'published'", { id });
     const row = r.recordset[0];
     return row ? { id: Number(row.id), files: JSON.parse(String(row.files_json)) } : undefined;
   });
@@ -52,9 +52,9 @@ export interface PublishedCheck {
   read(query: MetaQuery, lock: PointerLock): Promise<PublishedPointer | undefined>;
   files(query: MetaQuery, id: number): Promise<{ path: string; content: string }[] | undefined>;
 }
-const HELD: Record<PointerLock, string> = { shared: 'WITH (HOLDLOCK)', update: 'WITH (UPDLOCK, HOLDLOCK)' };
+const HELD: Record<PointerLock, string> = { shared: 'FOR SHARE', update: 'FOR UPDATE' };
 export const pointerQuery = (lock: PointerLock) =>
-  `SELECT published_version_id, (SELECT MAX(id) FROM dbo.crm_meta_event) AS stamp FROM dbo.crm_meta_pointer ${HELD[lock]} WHERE id = 1`;
+  `SELECT published_version_id, (SELECT MAX(id) FROM crm_meta_event) AS stamp FROM crm_meta_pointer WHERE id = 1 ${HELD[lock]}`;
 
 export const sqlPublishedCheck = (expected: PublishedPointer): PublishedCheck => ({
   expected,
@@ -64,7 +64,7 @@ export const sqlPublishedCheck = (expected: PublishedPointer): PublishedCheck =>
     return id === null || id === undefined ? undefined : { id: Number(id), stamp: String(r.recordset[0].stamp ?? '') };
   },
   async files(query, id) {
-    const r = await query("SELECT id, files_json FROM dbo.crm_meta_version WHERE id = @id AND status = N'published'", { id });
+    const r = await query("SELECT id, files_json FROM crm_meta_version WHERE id = @id AND status = 'published'", { id });
     return r.recordset[0] ? JSON.parse(String(r.recordset[0].files_json)) : undefined;
   },
 });
