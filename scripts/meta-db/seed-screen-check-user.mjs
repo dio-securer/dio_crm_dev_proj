@@ -22,6 +22,8 @@ import { secretsOf, settingsFrom } from './settings.mjs';
 const PG_SQL = () => backendRequire(path.join(repo, 'backend/dist/src/database/pg-sql.js'));
 
 export const LOGIN = 'screen.check.f11';
+// Another login id for the same kind of account (run-server-smoke.mjs uses its own, so the owner's account is left alone).
+export const loginFrom = env => { const v = (env.CRM_SCREEN_CHECK_LOGIN ?? '').trim() || LOGIN; if (!/^[a-z0-9.]{3,40}$/.test(v)) throw new Error('CRM_SCREEN_CHECK_LOGIN: 3 to 40 of a-z, 0-9 and .'); return v; };
 export const ADMIN_ROLE = 'SCREEN_CHECK_ADMIN';
 export const ADMIN_GRANTS = ['config.edit', 'config.publish.scope'];
 const SALES_ROLE = 'SALES_REP';
@@ -76,7 +78,8 @@ async function main() {
     delete steps[steps.length - 1].detail;
     await step('connect', async () => { pool = await openPool(backendRequire, PG_SQL(), conn.config); });
     const db = transactional(pool, PG_SQL());
-    const at = { company: COMPANY, login: LOGIN, role: ADMIN_ROLE, sales: SALES_ROLE, mark: SALES_MARK };
+    const login = loginFrom(process.env);
+    const at = { company: COMPANY, login, role: ADMIN_ROLE, sales: SALES_ROLE, mark: SALES_MARK };
     if (remove) {
       await step('turn the account off, remove its roles, SCREEN_CHECK_ADMIN and a SALES_REP made here', () => db.transaction(async q => { for (const text of REMOVE_SQL) await q(text, at); }));
       await step('no active account, no SCREEN_CHECK_ADMIN', async () => {
@@ -88,7 +91,7 @@ async function main() {
     } else {
       await step('the login id is not used by a real company (it would win at sign-in)', async () => {
         const n = (await db.query('SELECT COUNT(*) AS n FROM crm_user WHERE login_id = @login AND company_id >= 0', at)).recordset[0].n;
-        must(Number(n) === 0, `${LOGIN} is a login of a real company`);
+        must(Number(n) === 0, `${login} is a login of a real company`);
       });
       await step('company -1 exists; role SALES_REP is active or missing (then it is made here)', async () => {
         must((await db.query('SELECT 1 AS x FROM crm_company WHERE company_id = @company', at)).recordset.length, 'no company -1: run seed-virtual-erp-org.mjs');
@@ -97,7 +100,7 @@ async function main() {
         return { salesRepRole: row ? (row.role_name === SALES_MARK ? 'made by an earlier run' : 'existing') : 'made here' };
       });
       const hash = await backendRequire('bcryptjs').hash(password, 10);
-      await step(`account ${LOGIN} of company -1 with role SALES_REP${admin ? ' and SCREEN_CHECK_ADMIN' : ''}`, () => db.transaction(async q => {
+      await step(`account ${login} of company -1 with role SALES_REP${admin ? ' and SCREEN_CHECK_ADMIN' : ''}`, () => db.transaction(async q => {
         await q(USER_SQL, { ...at, hash, name: 'Screen check F11' });
         const user = (await q(USER_ID_SQL, at)).recordset[0].user_id;
         await q(ROLE_SQL, { role: SALES_ROLE, name: SALES_MARK });
@@ -114,7 +117,7 @@ async function main() {
         must(Number((await db.query(HOLDERS_SQL, at)).recordset[0].n) === 0, 'another account holds SCREEN_CHECK_ADMIN');
         const sales = (await db.query('SELECT COUNT(*) AS n FROM crm_role_permission rp JOIN crm_role r ON r.role_id = rp.role_id WHERE r.role_code = @sales AND r.role_name = @mark', at)).recordset[0].n;
         must(Number(sales) === 0, 'a SALES_REP made here holds database permissions');
-        return { login: LOGIN, roles };
+        return { login, roles };
       });
     }
   } catch { /* recorded in steps */ } finally {

@@ -21,8 +21,8 @@ if (!allowed.has(target)) {
   process.exit(2);
 }
 
-const migrationDir = path.resolve('database/migrations');
-const seedDir = path.resolve('database/seeds');
+const migrationDir = path.resolve('database/postgres/migrations');
+const seedDir = path.resolve('database/postgres/seeds');
 const migrations = (await readdir(migrationDir)).filter(x => /^\d{3}_.*\.sql$/i.test(x)).sort();
 const seeds = (await readdir(seedDir)).filter(x => /^\d{3}_.*\.sql$/i.test(x)).sort();
 
@@ -63,19 +63,21 @@ try {
   process.exit(1);
 }
 
-const sqlcmd = process.env.SQLCMD_PATH || 'sqlcmd';
-const common = ['-S', `${process.env.CRM_DB_SERVER}${process.env.CRM_DB_PORT ? ',' + process.env.CRM_DB_PORT : ''}`, '-d', process.env.CRM_DB_DATABASE, '-U', process.env.CRM_DB_USER, '-P', process.env.CRM_DB_PASSWORD, '-b', '-r', '1'];
+// PostgreSQL (F13a): psql runs each file and stops at the first error. The password travels in the environment of the
+// child process (PGPASSWORD), never on the command line.
+const psql = process.env.PSQL_PATH || 'psql';
+const common = ['-h', process.env.CRM_DB_SERVER, '-p', process.env.CRM_DB_PORT || '5432', '-d', process.env.CRM_DB_DATABASE, '-U', process.env.CRM_DB_USER, '-v', 'ON_ERROR_STOP=1', '-q'];
 
 function runFile(file) {
   console.log(`EXEC ${file}`);
-  const r = spawnSync(sqlcmd, [...common, '-i', file], { stdio: 'inherit', shell: false });
+  const r = spawnSync(psql, [...common, '-f', file], { stdio: 'inherit', shell: false, env: { ...process.env, PGPASSWORD: process.env.CRM_DB_PASSWORD } });
   if (r.error) {
-    console.error(`FAIL Could not execute sqlcmd: ${r.error.message}`);
+    console.error(`FAIL Could not execute psql: ${r.error.message}`);
     process.exit(1);
   }
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
 
-for (const file of migrations) runFile(path.join('database/migrations', file));
-for (const file of seeds) runFile(path.join('database/seeds', file));
+for (const file of migrations) runFile(path.join('database/postgres/migrations', file));
+for (const file of seeds) runFile(path.join('database/postgres/seeds', file));
 console.log(`PASS ${target} migration/seed execution completed. Run post-migration smoke and DB verification before marking the gate complete.`);

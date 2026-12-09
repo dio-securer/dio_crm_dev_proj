@@ -21,7 +21,7 @@ test('T60 LEGACY HTTP login/refresh/logout preserves numeric claims with SQL stu
   if(sql.includes('SELECT r.role_code'))return {recordset:[{role_code:'SALES',data_scope:'SELF'}]};
   if(sql.includes('SELECT DISTINCT p.permission_code'))return {recordset:[{permission_code:'account.read'}]};
   if(sql.includes('INSERT INTO crm_refresh_token')){tokens.push({refresh_token_id:tokens.length+1,hash:p.hash,revoked:false});return {recordset:[]};}
-  if(sql.includes('SELECT TOP 1 refresh_token_id'))return {recordset:tokens.filter(t=>!t.revoked&&t.hash===p.hash).slice(0,1)};
+  if(sql.includes('SELECT refresh_token_id'))return {recordset:tokens.filter(t=>!t.revoked&&t.hash===p.hash).slice(0,1)};
   if(sql.includes('UPDATE crm_refresh_token')){tokens.filter(t=>p.id?t.refresh_token_id===p.id:t.hash===p.hash).forEach(t=>t.revoked=true);return {recordset:[]};}
   throw new Error('Unexpected SQL in authentication contract');
  }};
