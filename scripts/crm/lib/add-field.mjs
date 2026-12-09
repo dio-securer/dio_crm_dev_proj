@@ -63,7 +63,7 @@ export function changeOf(rest, flags) {
   } };
 }
 
-function readMetadata(root) {
+export function readMetadata(root) {
   const out = [];
   const walk = dir => {
     for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {

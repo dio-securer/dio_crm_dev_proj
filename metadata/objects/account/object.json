@@ -3,5 +3,8 @@
   "key": "account",
   "labelKey": "account.label",
   "pluralLabelKey": "account.plural",
-  "titleField": "name"
+  "titleField": "name",
+  "files": {
+    "enabled": true
+  }
 }

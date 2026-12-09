@@ -71,6 +71,10 @@ export const engineApi = {
   history(object: string, id: string) {
     return `${engineApi.record(object, id)}/history`;
   },
+  /** F14: a record's files, one file, and the file events. */
+  files(object: string, id: string, fileId?: string) {
+    return `${engineApi.record(object, id)}/files${fileId ? `/${encodeURIComponent(fileId)}` : ''}`;
+  },
   /** F5-3: a record's approval requests, my approval box, and the three decisions. */
   approvals(object: string, id: string) {
     return `${engineApi.record(object, id)}/approvals`;

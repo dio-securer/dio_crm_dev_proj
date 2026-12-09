@@ -35,3 +35,5 @@ export type { MenuEditorIndex, MenuEditorNode, MenuStageInput } from './menu-adm
 export { applyMenuChanges, MENU_FILE } from './menu-edit';
 export { TermAdmin, applyTermChanges, TERM_PAGE_MAX } from './term-admin';
 export type { TermEntry, TermIndex, TermPage, TermStageInput } from './term-admin';
+export { applyNewObject, NAME_MAX, OBJECT_KEY } from './new-object';
+export type { GrantLevel, NewObjectInput, NewObjectRefusal, NewObjectRefusalReason, NewObjectResult } from './new-object';

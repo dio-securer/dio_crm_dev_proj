@@ -6,6 +6,7 @@ import { AppModule } from './app.module';
 import { env } from './config/env';
 import { configureHttpHardening } from './ops/hardening';
 import { configureMetadataBody } from './ops/metadata-body';
+import { configureFileUploadBody } from './ops/file-upload-body';
 
 @Catch(ZodError)
 class ZodValidationFilter implements ExceptionFilter {
@@ -20,6 +21,7 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   configureHttpHardening(app);
   configureMetadataBody(app);
+  configureFileUploadBody(app, { secret: env.JWT_ACCESS_SECRET, maxBytes: env.FILE_MAX_BYTES });
   app.enableShutdownHooks();
   app.useGlobalFilters(new ZodValidationFilter());
   await app.listen(env.PORT);

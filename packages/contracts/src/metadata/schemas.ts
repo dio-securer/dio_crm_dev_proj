@@ -91,6 +91,8 @@ export const objectDefSchema = z.object({
   duplicateKeys: z.array(z.array(lowerSnake).min(1).max(3)).max(5).optional(),
   /** F11-2: the text field that names a record (pickers, reference labels). */
   titleField: lowerSnake.optional(),
+  /** F14-3: files attached to each record (upload, download, delete, event log). Absent: off. */
+  files: z.object({ enabled: z.boolean() }).strict().optional(),
 }).strict();
 export type ObjectDef = z.infer<typeof objectDefSchema>;
 

@@ -1,5 +1,5 @@
-// `crm new-object` and `crm add-field`: their arguments. `new-object` still only checks them (exit code 3, no file);
-// `add-field` writes the field since F8-4 (add-field.mjs).
+// `crm new-object` and `crm add-field`: their arguments. Both write since F8-4 / F14-2 (add-field.mjs, new-object.mjs).
+// NOT_IMPLEMENTED_EXIT stays for a command that only checks its arguments.
 
 export const NOT_IMPLEMENTED_EXIT = 3;
 /** Object and field names: lower_snake_case, starts with a letter, 2 to 40 characters. Example: `visit_plan`. */

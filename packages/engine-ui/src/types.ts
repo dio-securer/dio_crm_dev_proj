@@ -26,6 +26,10 @@ export interface UserHit { id: string; name: string; unit: string | null }
 export interface RecordHit { id: string; name: string | null }
 /** F11-2: what the picker asks: name text and, for a record under another, the parent reference. */
 export interface LookupQuery { text: string; ref?: { field: string; value: string } }
+/** F14-6: one attached file of a record, and the record's file list with what the user may do. */
+export interface FileItem { id: string; name: string; size: number; contentType: string; uploadedAt: string; uploadedBy: string; canDelete: boolean }
+export interface FilePage { enabled: boolean; canUpload: boolean; items: FileItem[]; accept?: string[]; maxBytes?: number }
+export interface FileEvent { fileId: string; name: string; kind: 'UPLOAD' | 'DOWNLOAD' | 'DELETE'; at: string; by: string }
 export interface EngineClient {
   model(object: string, locale: string): Promise<EngineUiModel>;
   list(object: string, query: ListQuery): Promise<ListPage>;
@@ -52,6 +56,12 @@ export interface EngineClient {
   update(object: string, id: string, values: Record<string, FieldValue>): Promise<RecordData>;
   /** Optional (F11): a host without it shows no delete button. */
   remove?(object: string, id: string): Promise<unknown>;
+  /** Optional (F14-6): a host without `files` shows no file section; the others add upload, download, delete, history. */
+  files?(object: string, id: string): Promise<FilePage>;
+  uploadFile?(object: string, id: string, file: File): Promise<FileItem>;
+  downloadFile?(object: string, id: string, file: FileItem): Promise<void>;
+  removeFile?(object: string, id: string, fileId: string): Promise<unknown>;
+  fileEvents?(object: string, id: string): Promise<{ items: FileEvent[] }>;
 }
 
 /** `rule` (F7): the admin rule that refused it. */

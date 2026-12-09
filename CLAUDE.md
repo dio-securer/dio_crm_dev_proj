@@ -28,7 +28,7 @@ DIO CRM 이다. 영업 사원이 리드, 거래처, 영업기회, 계약, 주문
 4. 커밋한다. 커밋 제목 형식은 아래에 있다.
 5. `pnpm crm verify` 를 돌리고, 그 결과로 보고한다.
 
-`pnpm crm new-object` 는 아직 인자만 검사한다. 파일을 만들지 않는다.
+`pnpm crm new-object` 는 새 엔진 개체의 설정 파일 한 벌을 `metadata/` 에 만든다(엔진 검사, 엔진 빌드 필요). `--grant` 로 역할에 열면 넣을 승인 선언을 보여 준다. `--dry-run` 은 보고만 한다.
 `pnpm crm add-field` 는 엔진 개체에 필드를 더해 `metadata/` 파일을 고친다(필드 편집기와 같은 검사, 엔진 빌드 필요). `--dry-run` 은 보고만 한다.
 `pnpm` 명령은 저장소 맨 위 폴더에서 돌린다(하위 폴더에서는 `pnpm crm` 을 찾지 못한다).
 하위 폴더에 있다면 `node <저장소 경로>/scripts/crm/cli.mjs verify` 처럼 node 로 직접 부른다. 결과는 같다.

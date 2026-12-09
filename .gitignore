@@ -8,3 +8,7 @@ coverage/
 .DS_Store
 backend/.hq-mock/
 .guard/
+
+# F14: attached files of the folder storage (FILE_STORAGE_ROOT)
+storage/
+backend/storage/

@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { ApprovalInbox, BOX_PAGE, EngineObjectPage, NotificationList, UnreadBadge } from '@dio-crm/engine-ui';
 import type { EngineClient, InboxClient } from '@dio-crm/engine-ui';
 import '@dio-crm/engine-ui/engine-ui.css';
-import { apiDelete, apiGet, apiPatch, apiPost } from '../api';
+import { apiDelete, apiDownload, apiGet, apiPatch, apiPost, apiUpload, saveBlob } from '../api';
 import { normalizeLocale, DEFAULT_LOCALE } from '../i18n/locale-resolver';
 import { ENGINE_NOTIFICATIONS_PATH, engineApi, enginePath, parseEngineRoute } from './engine-route';
 import { useHqMock } from '../hq-mock/HqMockProvider';
@@ -28,6 +28,14 @@ const client: EngineClient = {
   create: (object, values) => apiPost(engineApi.records(object), values),
   update: (object, id, values) => apiPatch(engineApi.record(object, id), values),
   remove: (object, id) => apiDelete(engineApi.record(object, id)),
+  files: (object, id) => apiGet(engineApi.files(object, id)),
+  uploadFile: (object, id, file) => apiUpload(engineApi.files(object, id), file),
+  downloadFile: async (object, id, file) => {
+    const out = await apiDownload(engineApi.files(object, id, file.id));
+    saveBlob(out.blob, out.filename ?? file.name);
+  },
+  removeFile: (object, id, fileId) => apiDelete(engineApi.files(object, id, fileId)),
+  fileEvents: (object, id) => apiGet(`${engineApi.files(object, id)}/events`),
 };
 
 const inbox: InboxClient = {

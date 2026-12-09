@@ -5,7 +5,8 @@ import { formulaValues } from '@dio-crm/engine';
 import type { FieldDef } from '@dio-crm/contracts/metadata';
 import { MetaQuery, MetaTransactional } from './crm-meta-version-store';
 import { PublishedCheck, assertStillPublished } from './crm-meta-published';
-import { ObjectShape, columnFor } from './crm-obj-names';
+import { ObjectShape, columnFor, tableOf } from './crm-obj-names';
+import { RecordFiles } from './crm-record-files';
 import { RecordChange, readChanges, writeChanges } from './crm-record-changes';
 import { ApprovalTx, approvalTx } from './crm-approvals';
 import { NotificationTx, notificationTx } from './crm-engine-notifications';
@@ -44,6 +45,7 @@ export interface RecordTx {
   referenced(object: ObjectShape, scope: RecordScope, field: string, id: number): Promise<boolean>;
   /** F11: deletes the locked row `before`; the change log keeps every old value (new value empty). */
   remove(object: ObjectShape, scope: RecordScope, before: StoredRecord): Promise<void>;
+  /** F14-5: the record's attached files are marked deleted with it (the bytes stay, see crm-record-files.ts). */
   /** Approval requests and steps (F5-2), on the same connection and in the same transaction. */
   approvals: ApprovalTx;
   /** In-app notifications (F5-2), written with the event they tell of. */
@@ -74,6 +76,7 @@ export function recordTx(query: MetaQuery, at: Date): RecordTx {
       await run(query, deleteStatement(object, scope, id));
       const gone = Object.fromEntries(Object.keys(before.values).map(k => [k, null]));
       await writeChanges(query, object, scope, id, before.values, gone, at);
+      await new RecordFiles().markDeletedForRecord(query, { companyId: scope.companyId, actor: scope.actor }, tableOf(object), id, at);
     },
     async update(object, scope, before, values) {
       const id = Number(before.id);
