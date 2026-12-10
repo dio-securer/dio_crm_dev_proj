@@ -6,5 +6,18 @@
   "key": "order",
   "labelKey": "order.label",
   "pluralLabelKey": "order.plural",
-  "titleField": "name"
+  "titleField": "name",
+  "lines": [
+    {
+      "object": "order_item",
+      "via": "order",
+      "columns": [
+        "product",
+        "quantity",
+        "unit_price",
+        "amount"
+      ],
+      "numberField": "line_no"
+    }
+  ]
 }

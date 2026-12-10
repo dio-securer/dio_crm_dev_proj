@@ -1,0 +1,15 @@
+// F16-3, F16-4: the texts of the total (rollup) and lines checks, kept apart so messages.ts stays under the size rule (G03).
+export const TOTAL_ISSUES = {
+  C12_ROLLUP: '하위 합계 필드 "{name}" 이(가) 맞지 않습니다: {detail}.',
+  C13_LINES: '여러 줄 편집 "{name}" 이(가) 맞지 않습니다: {detail}.',
+} as const;
+
+export const TOTAL_DETAILS = {
+  rollupType: '하위 합계 필드는 숫자(integer, decimal) 필드여야 하고, 필수이거나 식(formula)을 함께 가질 수 없습니다',
+  rollupObject: '하위 개체가 없거나, via 가 그 개체에서 이 개체를 가리키는 살아 있는 참조 필드가 아닙니다',
+  linesObject: '하위 개체가 없거나, via 가 그 개체에서 이 개체를 가리키는 살아 있는 참조 필드가 아니거나, 같은 하위 개체를 두 번 두었습니다',
+  linesColumn: '칸(columns)이 하위 개체의 살아 있는 필드가 아니거나, via·번호 필드를 칸으로 두었거나, 같은 칸이 두 번 나옵니다',
+  linesNumber: '번호 필드(numberField)는 하위 개체의 정수(integer) 필드여야 합니다',
+  linesSplit: 'split.amount 는 칸에 있는 하위 개체의 숫자 필드, split.of 는 이 개체의 숫자 필드여야 합니다',
+  rollupField: 'sum 은 하위 개체의 살아 있는 숫자 필드(하위 합계가 아닌 것)를 field 로 두어야 하고, count 는 field 를 두지 않습니다',
+} as const;

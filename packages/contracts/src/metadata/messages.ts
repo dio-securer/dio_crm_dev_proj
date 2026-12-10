@@ -1,6 +1,8 @@
 // Every human-readable message of the metamodel checks, in one table, so the texts can move to TERM later.
 // `{name}` is replaced with the value of the same name. Messages are for a non-developer: say what is wrong and where.
+import { TOTAL_DETAILS, TOTAL_ISSUES } from './messages-totals';
 export const ISSUE_MESSAGES = {
+  ...TOTAL_ISSUES,
   A01_ACTION_UNKNOWN_INPUT: '동작의 입력 "{input}" 이(가) 없습니다. 동작의 inputs 에 먼저 적으세요.',
   A02_ACTION_UNKNOWN_STEP: '동작 단계 "{step}" 이(가) 없거나 이 단계보다 뒤에 있습니다. 앞 단계에서 만든 기록만 가리킬 수 있습니다.',
   A03_ACTION_VALUE_TYPE: '동작이 필드 "{field}" 에 넣는 값의 종류가 맞지 않습니다(필요: {expected}, 주는 것: {given}).',
@@ -45,7 +47,6 @@ export const ISSUE_MESSAGES = {
   R09_ALIAS_USE: '"{alias}" 는 옛 이름입니다. 새 이름 "{field}" 을(를) 쓰세요.',
   C10_PARENT: '연결 선택 "{name}" 이(가) 맞지 않습니다: {detail}.',
   C11_FORMULA: '계산 필드 "{name}" 의 식이 맞지 않습니다: {detail}.',
-  C12_ROLLUP: '하위 합계 필드 "{name}" 이(가) 맞지 않습니다: {detail}.',
   R10_RANGE_ORDER: '필드 "{field}" 의 최솟값 {min} 이(가) 최댓값 {max} 보다 큽니다.',
   R10_OPTION_NOT_ALLOWED: '필드 "{field}"({type}) 에는 "{option}" 을(를) 쓸 수 없습니다.',
   R10_DECIMAL_SCALE: '소수 필드 "{field}" 의 소수 자릿수({scale})가 전체 자릿수({precision})보다 큽니다. 적지 않은 값은 전체 18, 소수 4 로 봅니다.',
@@ -96,6 +97,7 @@ export const KIND_LABELS = {
 
 /** Fixed texts used as the {detail} parameter. */
 export const DETAILS = {
+  ...TOTAL_DETAILS,
   whole: '(전체)',
   entityOnlyForObjects: 'entity/screenKey 는 개체 설정에만 씁니다',
   entityRequired: 'entity 가 필요합니다',
@@ -118,9 +120,6 @@ export const DETAILS = {
   formulaRequired: '계산 필드는 필수(required)로 둘 수 없습니다. 사람이 넣는 값이 아닙니다',
   formulaField: '식이 읽는 필드가 같은 개체의 살아 있는 숫자 필드가 아닙니다',
   formulaLoop: '계산 필드들이 서로를 읽어 돌고 돕니다',
-  rollupType: '하위 합계 필드는 숫자(integer, decimal) 필드여야 하고, 필수이거나 식(formula)을 함께 가질 수 없습니다',
-  rollupObject: '하위 개체가 없거나, via 가 그 개체에서 이 개체를 가리키는 살아 있는 참조 필드가 아닙니다',
-  rollupField: 'sum 은 하위 개체의 살아 있는 숫자 필드(하위 합계가 아닌 것)를 field 로 두어야 하고, count 는 field 를 두지 않습니다',
   dependsOnField: 'dependsOn 은 같은 개체의 다른 선택형 필드여야 합니다',
   stateUnknown: '업무 흐름의 상태 목록(states)에 없는 상태입니다',
   stateTwice: '같은 상태가 두 번 나옵니다',

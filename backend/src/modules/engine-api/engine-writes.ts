@@ -48,9 +48,11 @@ export function transact<T>(records: EngineRecords, work: (tx: RecordTx) => Prom
   return records.store.transact(records.now(), work, check as any).catch(stale);
 }
 
-export async function createRecord(records: EngineRecords, caller: Caller, objectKey: string, body: unknown): Promise<StoredRecord> {
-  const opened = await records.open(caller, objectKey, 'create');
-  const { current, shape, rules, scope, predicate, access, caller: secure } = opened;
+type Opened = Awaited<ReturnType<EngineRecords['open']>>;
+
+/** The checks of a create that need no lock (F16-4 splits them from the write): the values to insert. */
+export async function checkCreate(records: EngineRecords, caller: Caller, opened: Opened, objectKey: string, body: unknown): Promise<Record<string, RecordValue>> {
+  const { current, rules, predicate, access, caller: secure } = opened;
   // An active workflow (F4-2): a new record starts in the start state; another state is refused.
   const flow = flowCreateBody(current.model, objectKey, body);
   if (!flow.ok) throw new EngineApiError(400, 'STATE_CHANGE_NEEDS_ACTION', flow.errors);
@@ -63,20 +65,30 @@ export async function createRecord(records: EngineRecords, caller: Caller, objec
   // The new row must be one the actor can see: nobody creates rows for others or outside their access.
   if (!matchesPredicate(predicate, values)) throw new EngineApiError(403, 'ACCESS_DENIED');
   await confirmUsers(records.people, current.model, objectKey, caller.companyId, checked.values);
-  const rollups = await prepareRollups(current, objectKey);
+  return values;
+}
+
+/** The write of a checked create inside a transaction: references confirmed, the row inserted, parent totals worked out. */
+export async function insertInTx(records: EngineRecords, caller: Caller, opened: Opened, objectKey: string, values: Record<string, RecordValue>, tx: RecordTx, rollups: PreparedRollups): Promise<StoredRecord> {
+  await confirmReferences(records, caller, opened.current.model, objectKey, values, tx);
+  const made = await tx.insert(opened.shape, opened.scope, values);
+  await refreshRollups(rollups, opened.scope, undefined, made.values, tx);
+  return made;
+}
+
+export async function createRecord(records: EngineRecords, caller: Caller, objectKey: string, body: unknown): Promise<StoredRecord> {
+  const opened = await records.open(caller, objectKey, 'create');
+  const values = await checkCreate(records, caller, opened, objectKey, body);
+  const rollups = await prepareRollups(opened.current, objectKey);
   const saved = await transact(records, async tx => {
-    await confirmReferences(records, caller, current.model, objectKey, values, tx);
-    const made = await tx.insert(shape, scope, values);
-    await refreshRollups(rollups, scope, undefined, made.values, tx);
-    return { stored: made.values, record: { id: made.id, values: readableValues(made.values, access) } };
-  }, current.check);
+    const made = await insertInTx(records, caller, opened, objectKey, values, tx, rollups);
+    return { stored: made.values, record: { id: made.id, values: readableValues(made.values, opened.access) } };
+  }, opened.current.check);
   return withDuplicates(saved.record, await duplicatesOf(records, opened, objectKey, saved.stored));
 }
 
 /** F10-5: the save's answer, with `duplicates` when there are likely ones. */
 const withDuplicates = (record: StoredRecord, found: Duplicate[]): StoredRecord & { duplicates?: Duplicate[] } => (found.length ? { ...record, duplicates: found } : record);
-
-type Opened = Awaited<ReturnType<EngineRecords['open']>>;
 
 /** One update inside a transaction: the locked row, the workflow, access before and after, rules, links, references, users. */
 export async function updateInTx(records: EngineRecords, caller: Caller, opened: Opened, objectKey: string, id: number, sent: Record<string, RecordValue>, tx: RecordTx,

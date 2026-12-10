@@ -6,5 +6,23 @@
   "key": "contract",
   "labelKey": "contract.label",
   "pluralLabelKey": "contract.plural",
-  "titleField": "name"
+  "titleField": "name",
+  "lines": [
+    {
+      "object": "payment_schedule",
+      "via": "contract",
+      "columns": [
+        "method",
+        "first_date",
+        "first_amount",
+        "installments",
+        "description"
+      ],
+      "numberField": "line_no",
+      "split": {
+        "amount": "first_amount",
+        "of": "amount"
+      }
+    }
+  ]
 }

@@ -85,6 +85,17 @@ export const fieldDefSchema = z.object({
 }).strict();
 export type FieldDef = z.infer<typeof fieldDefSchema>;
 
+/**
+ * F16-4: one table of child rows (`object`, pointing here through `via`). `columns`: the child fields shown and edited;
+ * `numberField`: an integer field the engine numbers 1, 2, … in row order; `split`: the child number field that a
+ * "divide" tool fills so the rows add up to this object's number field `of`.
+ */
+export const linesSchema = z.object({
+  object: lowerSnake, via: lowerSnake, columns: z.array(lowerSnake).min(1).max(12), numberField: lowerSnake.optional(),
+  split: z.object({ amount: lowerSnake, of: lowerSnake }).strict().optional(),
+}).strict();
+export type LinesDef = z.infer<typeof linesSchema>;
+
 export const objectDefSchema = z.object({
   key: lowerSnake,
   labelKey: key,
@@ -98,6 +109,8 @@ export const objectDefSchema = z.object({
   titleField: lowerSnake.optional(),
   /** F14-3: files attached to each record (upload, download, delete, event log). Absent: off. */
   files: z.object({ enabled: z.boolean() }).strict().optional(),
+  /** F16-4: child records edited as rows of one table on this record's detail screen, saved together. */
+  lines: z.array(linesSchema).max(5).optional(),
 }).strict();
 export type ObjectDef = z.infer<typeof objectDefSchema>;
 

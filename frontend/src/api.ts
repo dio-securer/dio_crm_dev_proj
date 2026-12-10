@@ -96,6 +96,12 @@ export async function apiPatch<T>(path: string, body: unknown): Promise<T> {
   }));
 }
 
+export async function apiPut<T>(path: string, body: unknown): Promise<T> {
+  return parse<T>(await request(path, {
+    method: 'PUT', headers: headers(true), body: JSON.stringify(body)
+  }));
+}
+
 export async function apiDelete<T = { success: boolean }>(path: string, body?: unknown): Promise<T> {
   return parse<T>(await request(path, {
     method: 'DELETE', headers: headers(body !== undefined),

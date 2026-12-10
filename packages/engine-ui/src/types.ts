@@ -62,7 +62,11 @@ export interface EngineClient {
   downloadFile?(object: string, id: string, file: FileItem): Promise<void>;
   removeFile?(object: string, id: string, fileId: string): Promise<unknown>;
   fileEvents?(object: string, id: string): Promise<{ items: FileEvent[] }>;
+  /** Optional (F16-4): saves a record's child rows of one `lines` table together; a host without it shows the table read-only. */
+  saveLines?(object: string, id: string, child: string, body: LinesBody): Promise<unknown>;
 }
+/** F16-4: rows with an id are updated, rows without one created, `removed` deleted. */
+export interface LinesBody { rows: { id?: string; values: Record<string, FieldValue> }[]; removed: string[] }
 
 /** `rule` (F7): the admin rule that refused it. */
 export interface FieldError { code: string; field?: string; rule?: string }

@@ -11,7 +11,7 @@ export { displayValue, errorFix, errorText, errorWithFix, failureOf, textOf, TEX
 export { columnsOf, detailScreen, formScreen, placeScreen, viewOf } from './layout';
 export { editableFields, fromInput, initialState, mapErrors, payloadOf, toInput, toLocalInput, NO_ERRORS } from './form-values';
 export type { FormErrors, FormState, InputValue } from './form-values';
-export type { EngineClient, EngineRoute, EngineUiModel, Failure, FieldError, FieldValue, ListPage, ListQuery, Navigate, RecordData, RecordChange, HistoryPage, ActionAnswer, UserHit, RecordHit, RecordLabels, LookupQuery } from './types';
+export type { EngineClient, EngineRoute, EngineUiModel, Failure, FieldError, FieldValue, ListPage, ListQuery, Navigate, RecordData, RecordChange, HistoryPage, ActionAnswer, UserHit, RecordHit, RecordLabels, LookupQuery, LinesBody } from './types';
 export { HistoryList } from './HistoryList';
 export type { HistoryListProps } from './HistoryList';
 export { ActionPanel, actionInputsFrom } from './ActionPanel';
@@ -29,6 +29,9 @@ export type { ScreenRuleEffects } from './rules';
 export type { UiRule } from '@dio-crm/engine';
 export { StageBar, stageSteps, keyFieldsOf } from './StageBar';
 export { RecordCards } from './RecordCards';
+export { LinesPanel, LinesTable } from './LinesEditor';
+export type { LineDraft, LinesTableProps } from './LinesEditor';
+export { dividedRows, splitAmounts, sumOf } from './lines';
 export { badgeOf, basicOf, cardOf, ownerOf, phoneOf } from './mobile';
 export { FileList, FilePanel, fileSize, showFiles } from './FileList';
 export type { FileListProps } from './FileList';
