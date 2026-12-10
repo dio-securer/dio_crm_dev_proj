@@ -21,7 +21,7 @@ describe('BaseCodeView', () => {
   it('draws the rows of the picked group', () => {
     const html = renderToStaticMarkup(<MemoryRouter><BaseCodeView groups={[{ mainCd: 'BC527', nameKo: 'G', nameEn: 'G' }]} main="BC527"
       codes={[row('BC52701', 'CASH')]} onPick={() => undefined} onSave={async () => undefined}
-      onPreview={async () => ({ add: [], change: [], turnOff: [] })} onApply={async () => ({ add: [], change: [], turnOff: [] })} /></MemoryRouter>);
+      onPreview={async () => ({ source: 'S', plan: { add: [], change: [], turnOff: [] } })} onApply={async () => ({ added: 0, changed: 0, turnedOff: 0 })} /></MemoryRouter>);
     expect(html).toContain('BC52701');
     expect(html).toContain('CASH');
   });
