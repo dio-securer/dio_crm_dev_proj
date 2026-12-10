@@ -28,5 +28,11 @@ export function checkLines(ctx: Context, ob: ObjectBundle, base: string) {
       const amount = live(l.split.amount), of = ob.object.fields.find(f => f.key === l.split!.of && !f.deprecated);
       if (!amount || !cols.has(amount.key) || !FORMULA_TYPES.includes(amount.type) || !of || !FORMULA_TYPES.includes(of.type)) return bad(DETAILS.linesSplit);
     }
+    // F17-2: the parent's values written onto every row.
+    for (const c of l.copy ?? []) {
+      const mine = ob.object.fields.find(f => f.key === c && !f.deprecated), theirs = live(c);
+      if (!mine || !theirs || mine.type !== theirs.type || cols.has(c) || c === l.via || c === l.numberField) return bad(DETAILS.linesCopy);
+      useField(ctx, l.object, c, `${path}/copy`);
+    }
   });
 }

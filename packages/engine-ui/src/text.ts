@@ -17,8 +17,10 @@ export const TEXT = {
 
 export const textOf = (model: Pick<EngineUiModel, 'texts'>, key: string): string => model.texts[key] ?? key;
 /** The message of an error code; an unknown code gets the general message followed by the code. */
-export function errorText(model: Pick<EngineUiModel, 'texts'>, code: string): string {
-  return model.texts[`${TEXT.errorPrefix}${code}`] ?? `${textOf(model, TEXT.unknownError)} (${code})`;
+/** F17-2: an object may say it its own way (`<object>.text.error.<code>`, e.g. a target that already exists for the period). */
+export function errorText(model: Pick<EngineUiModel, 'texts'> & { object?: { key: string } }, code: string): string {
+  const own = model.object ? model.texts[`${model.object.key}.text.error.${code}`] : undefined;
+  return own ?? model.texts[`${TEXT.errorPrefix}${code}`] ?? `${textOf(model, TEXT.unknownError)} (${code})`;
 }
 
 /**

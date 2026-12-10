@@ -143,6 +143,18 @@ export function totalStatement(object: ObjectShape, scope: RecordScope, via: str
   return { text: `SELECT ${sum} AS "total", COUNT(*) AS "n" FROM ${quote(tableOf(object))} WHERE "company_id" = @company AND ${ref} COLLATE ${EXACT} = @ref`, params: params.values };
 }
 
+/** F17-2: rows of the company (any access) whose `fields` hold these values, an empty value matching an empty one; not `except`. */
+export function sameStatement(object: ObjectShape, scope: RecordScope, values: Record<string, RecordValue>, except?: number): Statement {
+  const params = new Params({ company: scope.companyId });
+  const where = Object.entries(values).map(([key, value]) => {
+    const field = fieldOf(object, key), col = quote(columnFor(object, field));
+    if (value === null || value === undefined || value === '') return field.type === 'text' ? `(${col} IS NULL OR ${col} = '')` : `${col} IS NULL`;
+    return `${col}${field.type === 'text' || field.type === 'enum' || field.type === 'reference' ? ` COLLATE ${EXACT}` : ''} = ${params.add(toParam(object, key, value))}`;
+  });
+  if (except !== undefined) where.push(`"id" <> ${params.add(except)}`);
+  return { text: `SELECT COUNT(*) AS "n" FROM ${quote(tableOf(object))} WHERE "company_id" = @company AND ${where.join(' AND ')}`, params: params.values };
+}
+
 /** F11: deletes one row of the company; the engine API has locked and checked it first. */
 export function deleteStatement(object: ObjectShape, scope: RecordScope, id: number): Statement {
   return { text: `DELETE FROM ${quote(tableOf(object))} WHERE "id" = @id AND "company_id" = @company`, params: { company: scope.companyId, id } };

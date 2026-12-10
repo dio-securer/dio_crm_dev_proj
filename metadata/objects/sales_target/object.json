@@ -1,0 +1,38 @@
+{
+  "aliases": [],
+  "key": "sales_target",
+  "labelKey": "sales_target.label",
+  "lines": [
+    {
+      "columns": [
+        "name",
+        "level",
+        "unit_id",
+        "user_id",
+        "amount"
+      ],
+      "copy": [
+        "period_type",
+        "period_start"
+      ],
+      "numberField": "line_no",
+      "object": "sales_target",
+      "split": {
+        "amount": "amount",
+        "of": "amount"
+      },
+      "via": "parent"
+    }
+  ],
+  "pluralLabelKey": "sales_target.plural",
+  "titleField": "name",
+  "uniqueKeys": [
+    [
+      "period_type",
+      "period_start",
+      "level",
+      "unit_id",
+      "user_id"
+    ]
+  ]
+}

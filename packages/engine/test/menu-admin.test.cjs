@@ -26,7 +26,7 @@ test('index: nodes with both names, engine objects, roles and icons; editors onl
   assert.equal(lead.object, 'lead');
   assert.equal(lead.labels['en-US'], 'Leads');
   assert.ok(lead.labels['ko-KR'].length > 0);
-  assert.deepEqual(idx.objects.map(o => o.key), ['account', 'activity', 'contact', 'contract', 'lead', 'opportunity', 'order', 'order_item', 'payment_schedule', 'product', 'return_item', 'return_request', 'sales_material']);
+  assert.deepEqual(idx.objects.map(o => o.key), ['account', 'activity', 'contact', 'contract', 'lead', 'opportunity', 'order', 'order_item', 'payment_schedule', 'product', 'return_item', 'return_request', 'sales_material', 'sales_target']);
   assert.ok(idx.roles.includes('SALES_REP'));
   assert.equal(idx.mobileSlots, 5);
   assert.equal(idx.publishedVersionId, v1);

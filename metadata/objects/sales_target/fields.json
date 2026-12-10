@@ -1,0 +1,160 @@
+{
+  "fields": [
+    {
+      "aliases": [],
+      "key": "name",
+      "labelKey": "sales_target.field.name",
+      "maxLength": 200,
+      "required": true,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "target_period_type",
+      "key": "period_type",
+      "labelKey": "sales_target.field.period_type",
+      "required": true,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "period_start",
+      "labelKey": "sales_target.field.period_start",
+      "required": true,
+      "system": false,
+      "type": "date"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "target_level",
+      "key": "level",
+      "labelKey": "sales_target.field.level",
+      "required": true,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "unit_id",
+      "labelKey": "sales_target.field.unit_id",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "format": "user",
+      "key": "user_id",
+      "labelKey": "sales_target.field.user_id",
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "parent",
+      "labelKey": "sales_target.field.parent",
+      "referenceObject": "sales_target",
+      "required": false,
+      "system": false,
+      "type": "reference"
+    },
+    {
+      "aliases": [],
+      "key": "line_no",
+      "labelKey": "sales_target.field.line_no",
+      "max": 1000,
+      "min": 1,
+      "required": false,
+      "system": false,
+      "type": "integer"
+    },
+    {
+      "aliases": [],
+      "key": "amount",
+      "labelKey": "sales_target.field.amount",
+      "min": 0,
+      "precision": 18,
+      "required": true,
+      "scale": 2,
+      "system": false,
+      "type": "decimal"
+    },
+    {
+      "aliases": [],
+      "key": "allocated",
+      "labelKey": "sales_target.field.allocated",
+      "precision": 18,
+      "required": false,
+      "rollup": {
+        "field": "amount",
+        "object": "sales_target",
+        "op": "sum",
+        "via": "parent"
+      },
+      "scale": 2,
+      "system": false,
+      "type": "decimal"
+    },
+    {
+      "aliases": [],
+      "formula": {
+        "args": [
+          {
+            "field": "amount"
+          },
+          {
+            "field": "allocated"
+          }
+        ],
+        "op": "sub"
+      },
+      "key": "unallocated",
+      "labelKey": "sales_target.field.unallocated",
+      "precision": 18,
+      "required": false,
+      "scale": 2,
+      "system": false,
+      "type": "decimal"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "target_source",
+      "key": "source",
+      "labelKey": "sales_target.field.source",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "external_ref",
+      "labelKey": "sales_target.field.external_ref",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "description",
+      "labelKey": "sales_target.field.description",
+      "maxLength": 2000,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "format": "user",
+      "key": "owner_name",
+      "labelKey": "sales_target.field.owner_name",
+      "required": false,
+      "system": false,
+      "type": "text"
+    }
+  ]
+}

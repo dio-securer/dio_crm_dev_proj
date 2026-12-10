@@ -22,7 +22,9 @@ export type RecordErrorCode =
   /** A hidden (deprecated) field was given a value (F8). */
   | 'FIELD_RETIRED'
   /** A delete refused because a row still points at the record (F11); `field` is `<child object>.<reference field>`. */
-  | 'REFERENCED';
+  | 'REFERENCED'
+  /** Another record of the company holds the same values in a `uniqueKeys` group (F17-2); one error per field of the group. */
+  | 'DUPLICATE';
 /** `record` (F10-5): the record a many-record change stopped at. */
 export interface RecordError { code: RecordErrorCode; field?: string; rule?: string; record?: string }
 
