@@ -35,6 +35,16 @@ describe('ErpSyncStore', () => {
     expect(await t(q => store.runs(q, 'DMA100_CRM', 10))).toEqual([expect.objectContaining({ read: 12, written: 12, errorCode: null })]);
   });
 
+  it('with onlyIfDue, a table is taken only once its next time has come', async () => {
+    await t(q => store.claim(q, 'DMA100_CRM', 'w1', 60000));
+    await t(q => store.scheduleNext(q, 'DMA100_CRM', 'w1', 60));
+    await t(q => store.release(q, 'DMA100_CRM', 'w1'));
+    expect(await t(q => store.claim(q, 'DMA100_CRM', 'w1', 60000, true))).toBeNull();
+    expect(await t(q => store.claim(q, 'DMA100_CRM', 'w1', 60000))).not.toBeNull();
+    await db.query(`UPDATE "crm_erp_sync_state" SET "next_due_at" = now() - interval '1 second', "lease_owner" = NULL`);
+    expect(await t(q => store.claim(q, 'DMA100_CRM', 'w1', 60000, true))).not.toBeNull();
+  });
+
   it('refuses an error code that is not a short code, so no row content reaches the run record', async () => {
     await expect(t(q => store.recordRun(q, { interfaceKey: 'X', owner: 'w', started: new Date(), finished: new Date(), read: 0, written: 0,
       errorCode: 'Violation of key: value (123, hosp)' }))).rejects.toThrow(/error code/);

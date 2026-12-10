@@ -10,7 +10,8 @@ import type { ErpRow } from '../../database/crm-erp-rows';
 import { ErpSyncStore } from '../../database/crm-erp-sync';
 import type { RelayDb, RelayRow } from './relay-db.tsql';
 
-export interface PassOptions { owner: string; leaseMs: number; lagMs: number; batch: number; tables?: string[] }
+/** onSchedule: take a table only when it is due, and set its next time from its interval (the --loop mode). */
+export interface PassOptions { owner: string; leaseMs: number; lagMs: number; batch: number; tables?: string[]; onSchedule?: boolean }
 export interface TableResult { table: string; read: number; written: number; cursor: string | null; error: string | null }
 type Relay = Pick<RelayDb, 'now' | 'columns' | 'readSince'>;
 
@@ -28,8 +29,8 @@ export async function runOnce(relay: Relay, crm: MetaTransactional, o: PassOptio
   const results: TableResult[] = [];
   for (const i of interfaces) {
     const started = new Date();
-    const state = await crm.transaction(q => sync.claim(q, i.table, o.owner, o.leaseMs));
-    if (!state) { results.push({ table: i.table, read: 0, written: 0, cursor: null, error: 'LEASED' }); continue; }
+    const state = await crm.transaction(q => sync.claim(q, i.table, o.owner, o.leaseMs, o.onSchedule === true));
+    if (!state) { if (!o.onSchedule) results.push({ table: i.table, read: 0, written: 0, cursor: null, error: 'LEASED' }); continue; }
     const columns: RelayColumn[] = all.filter(c => c.table.toLowerCase() === i.table.toLowerCase());
     let read = 0, written = 0, newest: string | null = null, error: string | null = null, cursor = state.cursor;
     try {
@@ -54,6 +55,7 @@ export async function runOnce(relay: Relay, crm: MetaTransactional, o: PassOptio
       await crm.transaction(q => sync.failed(q, i.table, o.owner));
     }
     await crm.transaction(async q => {
+      if (o.onSchedule) await sync.scheduleNext(q, i.table, o.owner, error ? Math.min(i.everyMin, 15) : i.everyMin);
       await sync.recordRun(q, { interfaceKey: i.table, owner: o.owner, started, finished: new Date(), read, written, errorCode: error });
       await sync.release(q, i.table, o.owner);
     });

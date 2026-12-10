@@ -8,6 +8,9 @@ export const CRM_ERP_ROW_SCHEMA = [
     "stamp" CHAR(23) NULL, "flag" VARCHAR(8) NULL, "seen_at" TIMESTAMPTZ NOT NULL DEFAULT now(), "changed_at" TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT "pk_crm_erp_row" PRIMARY KEY ("interface_key", "row_key"))`,
   `CREATE INDEX IF NOT EXISTS "ix_crm_erp_row_stamp" ON "crm_erp_row" ("interface_key", "stamp")`,
+  // F13b-4: the full pass. mark = the last full pass that saw the key; gone_at = when a full pass no longer found it.
+  `ALTER TABLE "crm_erp_row" ADD COLUMN IF NOT EXISTS "mark" BIGINT NULL`,
+  `ALTER TABLE "crm_erp_row" ADD COLUMN IF NOT EXISTS "gone_at" TIMESTAMPTZ NULL`,
 ];
 const KEY = /^[A-Z][A-Z0-9_]{0,63}$/;
 
@@ -30,6 +33,26 @@ export class ErpRowStore {
       written += res.recordset.length;
     }
     return written;
+  }
+  /** Marks the keys a full pass saw (and clears gone_at); returns how many of them the copy holds. */
+  async markSeen(query: MetaQuery, iface: string, keys: string[], mark: number): Promise<number> {
+    await this.ensure(query);
+    const res = await query(`UPDATE "crm_erp_row" SET "mark" = @mark, "gone_at" = NULL
+      WHERE "interface_key" = @iface AND "row_key" IN (SELECT jsonb_array_elements_text(CAST(@keys AS jsonb))) RETURNING "row_key"`,
+      { iface, keys: JSON.stringify(keys), mark });
+    return res.recordset.length;
+  }
+  /** After a full pass: marks gone the rows it did not see; returns how many became gone. */
+  async markGone(query: MetaQuery, iface: string, mark: number): Promise<number> {
+    await this.ensure(query);
+    const res = await query(`UPDATE "crm_erp_row" SET "gone_at" = now() WHERE "interface_key" = @iface AND "gone_at" IS NULL
+      AND ("mark" IS NULL OR "mark" <> @mark) RETURNING "row_key"`, { iface, mark });
+    return res.recordset.length;
+  }
+  async goneKeys(query: MetaQuery, iface: string): Promise<string[]> {
+    await this.ensure(query);
+    return (await query(`SELECT "row_key" FROM "crm_erp_row" WHERE "interface_key" = @iface AND "gone_at" IS NOT NULL ORDER BY "row_key"`, { iface }))
+      .recordset.map(r => String(r.row_key));
   }
   async get(query: MetaQuery, iface: string, key: string): Promise<ErpRow | undefined> {
     await this.ensure(query);

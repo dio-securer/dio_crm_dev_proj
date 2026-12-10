@@ -43,6 +43,13 @@ describe('the ERP worker pass (F13b-3)', () => {
     expect(relay.reads.filter(x => x.table === 'SDE100_CRM').map(x => x.after)).toEqual([null, '2026-12-09T09:30:00.000']);
   });
 
+  it('on schedule, reads a table again only when it is due', async () => {
+    const relay = fakeRelay({ SDE100_CRM: [sde('1', '2026-12-09T08:00:00.000')] });
+    const sched = { ...opts, onSchedule: true };
+    expect((await runOnce(relay, db, sched)).map(r => r.table)).toEqual(['SDE100_CRM', 'DMA100_CRM']);
+    expect(await runOnce(relay, db, sched)).toEqual([]);
+  });
+
   it('skips a table another worker holds, and records a failed read by its code without moving the position', async () => {
     await db.transaction(q => new ErpSyncStore().claim(q, 'DMA100_CRM', 'other', 60000));
     const relay = fakeRelay({ SDE100_CRM: [sde('1', '2026-12-09T08:00:00.000')] });
