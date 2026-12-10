@@ -1,0 +1,69 @@
+{
+  "entity": "product",
+  "rules": [
+    {
+      "condition": {
+        "field": "source",
+        "op": "eq",
+        "value": "ERP"
+      },
+      "effects": [
+        {
+          "readOnly": true,
+          "target": "name"
+        },
+        {
+          "readOnly": true,
+          "target": "item_code"
+        },
+        {
+          "readOnly": true,
+          "target": "model"
+        },
+        {
+          "readOnly": true,
+          "target": "spec"
+        },
+        {
+          "readOnly": true,
+          "target": "group1"
+        },
+        {
+          "readOnly": true,
+          "target": "group2"
+        },
+        {
+          "readOnly": true,
+          "target": "group3"
+        },
+        {
+          "readOnly": true,
+          "target": "order_group1"
+        },
+        {
+          "readOnly": true,
+          "target": "order_group2"
+        },
+        {
+          "readOnly": true,
+          "target": "orderable"
+        },
+        {
+          "readOnly": true,
+          "target": "discontinued"
+        },
+        {
+          "readOnly": true,
+          "target": "stock"
+        },
+        {
+          "readOnly": true,
+          "target": "source"
+        }
+      ],
+      "errorKey": "product.rule.erp_lock",
+      "id": "erp_lock",
+      "trigger": "DISPLAY"
+    }
+  ]
+}

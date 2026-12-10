@@ -70,5 +70,7 @@ test('see as a role: the profiles roles, the menu and the object access of that 
   const nobody = menuPreview(model, 'NO_SUCH_ROLE', -1, 'ko-KR');
   assert.ok(nobody.objects.every(o => !o.read));
   assert.ok(!flat(nobody.menu.tree).includes('lead'));
-  assert.ok(flat(nobody.menu.tree).includes('contract'), 'an older screen is not narrowed by engine object access');
+  assert.ok(flat(nobody.menu.tree).includes('fulfillment'), 'an older screen is not narrowed by engine object access');
+  // F16: contract became an engine object, so a role without contract access no longer sees it.
+  assert.ok(!flat(nobody.menu.tree).includes('contract'));
 });

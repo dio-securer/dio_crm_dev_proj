@@ -1,0 +1,165 @@
+{
+  "fields": [
+    {
+      "aliases": [],
+      "key": "name",
+      "labelKey": "order.field.name",
+      "maxLength": 200,
+      "required": true,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "contract",
+      "labelKey": "order.field.contract",
+      "referenceObject": "contract",
+      "required": true,
+      "system": false,
+      "type": "reference"
+    },
+    {
+      "aliases": [],
+      "key": "account",
+      "labelKey": "order.field.account",
+      "referenceObject": "account",
+      "required": true,
+      "system": false,
+      "type": "reference"
+    },
+    {
+      "aliases": [],
+      "key": "order_date",
+      "labelKey": "order.field.order_date",
+      "required": true,
+      "system": false,
+      "type": "date"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "order_type",
+      "key": "order_type",
+      "labelKey": "order.field.order_type",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "order_origin",
+      "key": "origin",
+      "labelKey": "order.field.origin",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "format": "user",
+      "key": "owner_name",
+      "labelKey": "order.field.owner_name",
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "remarks",
+      "labelKey": "order.field.remarks",
+      "maxLength": 4000,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "order_delivery_type",
+      "key": "delivery_type",
+      "labelKey": "order.field.delivery_type",
+      "required": true,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "quick",
+      "labelKey": "order.field.quick",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "ship_name",
+      "labelKey": "order.field.ship_name",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "format": "phone",
+      "key": "ship_phone",
+      "labelKey": "order.field.ship_phone",
+      "maxLength": 50,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "ship_zip",
+      "labelKey": "order.field.ship_zip",
+      "maxLength": 10,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "ship_address",
+      "labelKey": "order.field.ship_address",
+      "maxLength": 300,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "erp_order_no",
+      "labelKey": "order.field.erp_order_no",
+      "maxLength": 40,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "order_erp_status",
+      "key": "erp_status",
+      "labelKey": "order.field.erp_status",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "contract_integration_status",
+      "key": "integration_status",
+      "labelKey": "order.field.integration_status",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "integration_error",
+      "labelKey": "order.field.integration_error",
+      "maxLength": 4000,
+      "required": false,
+      "system": false,
+      "type": "text"
+    }
+  ]
+}

@@ -50,6 +50,10 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 - 게시(`MetadataVersions.publish`)는 권한을 넓히는 변경(D05, D07, D08)을 거절하고, 거절 답에 넓히기 하나하나를 `{ file, to }` 로 적어 준다(`wideningOf`). 게시 권한이 있는 관리자가 그 목록을 글자 그대로 `acknowledged` 로 다시 보내야만 게시된다. 일부만 보내거나, 맞는 넓히기가 없는 항목을 보내면 거절한다. 넓히기가 아닌 호환성 오류(D01, D02, D03, D06)는 확인으로 넘길 수 없다. 확인한 목록은 게시 기록(`crm_meta_event.acknowledged_json`)에 남는다. `{ file, to }` 는 `guard-raises.json` 의 P6 선언과 같은 값이다.
 - 가상 국내영업 조직(회사 -1)이 `security/org/virtual_domestic_sales.json` 에 있다. 실제 회사 행은 건드리지 않는다.
 
+## 법인별 기능 스위치 (F13-1, F16-2)
+
+`features.json` 의 기능마다 `companyCodes`(이 법인들만 켬)나 `exceptCompanyCodes`(이 법인들만 빼고 켬)를 둘 수 있다. 메뉴의 `featureKey` 와 엔진 동작의 `featureKey` 가 이 값을 법인 코드로 읽는다(`featureOnFor`). 예: 계약의 "ERP 등록 요청"은 `contract_erp_request`(01 만), "승인 요청"은 `contract_internal_approval`(01 만 빼고). 법인을 모르는 요청(F13 전 토큰)은 켜진 기능을 그대로 쓴다.
+
 ## 엔진 동작 (F3-6)
 
 `actions.json` 의 동작은 admin ACTION 항목 그대로이고, 엔진 동작이면 `inputs`(사용자가 넣는 칸)와 `steps`(단계)를 더 적는다. 설계는 [F3-conversion](design/F3-conversion.md) 에 있다.

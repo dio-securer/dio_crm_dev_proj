@@ -1,0 +1,275 @@
+{
+  "fields": [
+    {
+      "aliases": [],
+      "key": "name",
+      "labelKey": "contract.field.name",
+      "maxLength": 200,
+      "required": true,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "account",
+      "labelKey": "contract.field.account",
+      "referenceObject": "account",
+      "required": true,
+      "system": false,
+      "type": "reference"
+    },
+    {
+      "aliases": [],
+      "key": "opportunity",
+      "labelKey": "contract.field.opportunity",
+      "referenceObject": "opportunity",
+      "required": false,
+      "system": false,
+      "type": "reference"
+    },
+    {
+      "aliases": [],
+      "key": "contract_date",
+      "labelKey": "contract.field.contract_date",
+      "required": true,
+      "system": false,
+      "type": "date"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "contract_status",
+      "key": "status",
+      "labelKey": "contract.field.status",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "format": "user",
+      "key": "owner_name",
+      "labelKey": "contract.field.owner_name",
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "from_opportunity",
+      "labelKey": "contract.field.from_opportunity",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "exclude",
+      "labelKey": "contract.field.exclude",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "contract_package_division",
+      "key": "package_division",
+      "labelKey": "contract.field.package_division",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "package_name",
+      "labelKey": "contract.field.package_name",
+      "maxLength": 255,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "contract_package_type",
+      "key": "package_type",
+      "labelKey": "contract.field.package_type",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "contract_package_detail",
+      "key": "package_detail",
+      "labelKey": "contract.field.package_detail",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "product_amount",
+      "labelKey": "contract.field.product_amount",
+      "precision": 18,
+      "required": false,
+      "scale": 2,
+      "system": false,
+      "type": "decimal"
+    },
+    {
+      "aliases": [],
+      "key": "goods_amount",
+      "labelKey": "contract.field.goods_amount",
+      "precision": 18,
+      "required": false,
+      "scale": 2,
+      "system": false,
+      "type": "decimal"
+    },
+    {
+      "aliases": [],
+      "formula": {
+        "args": [
+          {
+            "field": "product_amount"
+          },
+          {
+            "field": "goods_amount"
+          }
+        ],
+        "op": "add"
+      },
+      "key": "amount",
+      "labelKey": "contract.field.amount",
+      "precision": 18,
+      "required": false,
+      "scale": 2,
+      "system": false,
+      "type": "decimal"
+    },
+    {
+      "aliases": [],
+      "key": "surcharge_rate",
+      "labelKey": "contract.field.surcharge_rate",
+      "min": 0,
+      "precision": 8,
+      "required": false,
+      "scale": 3,
+      "system": false,
+      "type": "decimal"
+    },
+    {
+      "aliases": [],
+      "formula": {
+        "arg": {
+          "args": [
+            {
+              "args": [
+                {
+                  "field": "surcharge_rate"
+                },
+                {
+                  "args": [
+                    {
+                      "value": 100
+                    },
+                    {
+                      "field": "surcharge_rate"
+                    }
+                  ],
+                  "op": "add"
+                }
+              ],
+              "op": "div"
+            },
+            {
+              "value": 100
+            }
+          ],
+          "op": "mul"
+        },
+        "op": "round",
+        "scale": 3
+      },
+      "key": "discount_rate",
+      "labelKey": "contract.field.discount_rate",
+      "precision": 8,
+      "required": false,
+      "scale": 3,
+      "system": false,
+      "type": "decimal"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "contract_currency",
+      "key": "currency",
+      "labelKey": "contract.field.currency",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "final_surcharge_rate",
+      "labelKey": "contract.field.final_surcharge_rate",
+      "precision": 8,
+      "required": false,
+      "scale": 3,
+      "system": false,
+      "type": "decimal"
+    },
+    {
+      "aliases": [],
+      "key": "surcharge_amount",
+      "labelKey": "contract.field.surcharge_amount",
+      "precision": 18,
+      "required": false,
+      "scale": 2,
+      "system": false,
+      "type": "decimal"
+    },
+    {
+      "aliases": [],
+      "key": "special_terms",
+      "labelKey": "contract.field.special_terms",
+      "maxLength": 4000,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "head_office_terms",
+      "labelKey": "contract.field.head_office_terms",
+      "maxLength": 4000,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "description",
+      "labelKey": "contract.field.description",
+      "maxLength": 4000,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "approval_requested_at",
+      "labelKey": "contract.field.approval_requested_at",
+      "required": false,
+      "system": false,
+      "type": "datetime"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "contract_erp_approval",
+      "key": "approval_office",
+      "labelKey": "contract.field.approval_office",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    }
+  ]
+}

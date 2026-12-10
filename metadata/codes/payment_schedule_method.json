@@ -1,0 +1,53 @@
+{
+  "key": "payment_schedule_method",
+  "values": [
+    {
+      "active": true,
+      "code": "V01",
+      "labelKey": "payment_schedule.code.method.V01",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "V02",
+      "labelKey": "payment_schedule.code.method.V02",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "V03",
+      "labelKey": "payment_schedule.code.method.V03",
+      "order": 2
+    },
+    {
+      "active": true,
+      "code": "V04",
+      "labelKey": "payment_schedule.code.method.V04",
+      "order": 3
+    },
+    {
+      "active": true,
+      "code": "V05",
+      "labelKey": "payment_schedule.code.method.V05",
+      "order": 4
+    },
+    {
+      "active": true,
+      "code": "V06",
+      "labelKey": "payment_schedule.code.method.V06",
+      "order": 5
+    },
+    {
+      "active": true,
+      "code": "V07",
+      "labelKey": "payment_schedule.code.method.V07",
+      "order": 6
+    },
+    {
+      "active": true,
+      "code": "V08",
+      "labelKey": "payment_schedule.code.method.V08",
+      "order": 7
+    }
+  ]
+}

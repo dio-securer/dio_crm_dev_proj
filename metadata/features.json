@@ -1,6 +1,28 @@
 {
   "items": [
     {
+      "enabled": true,
+      "key": "contract_creation"
+    },
+    {
+      "companyCodes": [
+        "01"
+      ],
+      "enabled": true,
+      "key": "contract_erp_request"
+    },
+    {
+      "enabled": true,
+      "exceptCompanyCodes": [
+        "01"
+      ],
+      "key": "contract_internal_approval"
+    },
+    {
+      "enabled": true,
+      "key": "contract_order"
+    },
+    {
       "companyCodes": [
         "01"
       ],

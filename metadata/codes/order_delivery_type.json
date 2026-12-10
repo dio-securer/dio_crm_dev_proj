@@ -1,0 +1,29 @@
+{
+  "key": "order_delivery_type",
+  "values": [
+    {
+      "active": true,
+      "code": "V01",
+      "labelKey": "order.code.delivery_type.V01",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "V02",
+      "labelKey": "order.code.delivery_type.V02",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "V03",
+      "labelKey": "order.code.delivery_type.V03",
+      "order": 2
+    },
+    {
+      "active": true,
+      "code": "V04",
+      "labelKey": "order.code.delivery_type.V04",
+      "order": 3
+    }
+  ]
+}

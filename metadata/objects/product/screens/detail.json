@@ -1,0 +1,154 @@
+{
+  "fields": {
+    "entity": "product",
+    "extensionDefinitions": [],
+    "fields": [
+      {
+        "key": "name",
+        "labelKey": "product.field.name",
+        "order": 0,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "item_code",
+        "labelKey": "product.field.item_code",
+        "order": 1,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "model",
+        "labelKey": "product.field.model",
+        "order": 2,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "spec",
+        "labelKey": "product.field.spec",
+        "order": 3,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "group1",
+        "labelKey": "product.field.group1",
+        "order": 4,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "group2",
+        "labelKey": "product.field.group2",
+        "order": 5,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "group3",
+        "labelKey": "product.field.group3",
+        "order": 6,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "order_group1",
+        "labelKey": "product.field.order_group1",
+        "order": 7,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "order_group2",
+        "labelKey": "product.field.order_group2",
+        "order": 8,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "orderable",
+        "labelKey": "product.field.orderable",
+        "order": 9,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "discontinued",
+        "labelKey": "product.field.discontinued",
+        "order": 10,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "stock",
+        "labelKey": "product.field.stock",
+        "order": 11,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "source",
+        "labelKey": "product.field.source",
+        "order": 12,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "owner_name",
+        "labelKey": "product.field.owner_name",
+        "order": 13,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      }
+    ]
+  },
+  "screen": {
+    "entity": "product",
+    "screenKey": "detail",
+    "sections": [
+      {
+        "columns": 2,
+        "id": "info",
+        "order": 0,
+        "tabId": "basic",
+        "titleKey": "product.section.info"
+      }
+    ],
+    "tabs": [
+      {
+        "id": "basic",
+        "labelKey": "product.tab.basic",
+        "order": 0
+      }
+    ]
+  }
+}

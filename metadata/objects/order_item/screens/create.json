@@ -1,0 +1,91 @@
+{
+  "fields": {
+    "entity": "order_item",
+    "extensionDefinitions": [],
+    "fields": [
+      {
+        "key": "name",
+        "labelKey": "order_item.field.name",
+        "order": 0,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "order",
+        "labelKey": "order_item.field.order",
+        "order": 1,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "product",
+        "labelKey": "order_item.field.product",
+        "order": 2,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "line_no",
+        "labelKey": "order_item.field.line_no",
+        "order": 3,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "quantity",
+        "labelKey": "order_item.field.quantity",
+        "order": 4,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "unit_price",
+        "labelKey": "order_item.field.unit_price",
+        "order": 5,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "owner_name",
+        "labelKey": "order_item.field.owner_name",
+        "order": 6,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      }
+    ]
+  },
+  "screen": {
+    "entity": "order_item",
+    "screenKey": "create",
+    "sections": [
+      {
+        "columns": 2,
+        "id": "info",
+        "order": 0,
+        "tabId": "basic",
+        "titleKey": "order_item.section.info"
+      }
+    ],
+    "tabs": [
+      {
+        "id": "basic",
+        "labelKey": "order_item.tab.basic",
+        "order": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "entity": "contract",
+  "policies": [
+    {
+      "actionKeys": [
+        "request_approval"
+      ],
+      "condition": {
+        "arg": {
+          "field": "status",
+          "op": "isEmpty"
+        },
+        "op": "not"
+      },
+      "id": "contract_internal",
+      "priority": 10,
+      "routeKey": "unit_head"
+    }
+  ],
+  "routes": [
+    {
+      "key": "unit_head",
+      "steps": [
+        {
+          "approvers": [
+            {
+              "key": "requester",
+              "type": "ORG_HEAD"
+            }
+          ],
+          "dueBusinessDays": 0,
+          "id": "head",
+          "mode": "SEQUENTIAL",
+          "order": 1
+        }
+      ]
+    }
+  ]
+}

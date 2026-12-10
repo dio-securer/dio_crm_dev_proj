@@ -1,0 +1,7 @@
+{
+  "aliases": [],
+  "key": "order_item",
+  "labelKey": "order_item.label",
+  "pluralLabelKey": "order_item.plural",
+  "titleField": "name"
+}

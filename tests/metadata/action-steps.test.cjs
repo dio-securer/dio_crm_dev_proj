@@ -21,7 +21,8 @@ const convert = (edit = a => a) => edit({
 });
 function withAction(action) {
   const b = base();
-  b.features = { items: [{ key: 'lead_conversion', enabled: true }] };
+  // Other objects' actions (F16 contract, opportunity) keep their features; only the lead conversion switch is fixed here.
+  b.features = { items: [...(b.features?.items ?? []).filter(f => f.key !== 'lead_conversion'), { key: 'lead_conversion', enabled: true }] };
   const lead = b.objects.find(o => o.object.key === 'lead');
   lead.actions = { entity: 'lead', actions: [action] };
   // The lead workflow (F4-3) names the repository's lead actions; these tests are about one action alone.

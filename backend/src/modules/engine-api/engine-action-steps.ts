@@ -22,7 +22,7 @@ export async function prepareAction(records: EngineRecords, caller: Caller, obje
   const action = engineAction(self.current.model, objectKey, actionKey);
   if (!action) throw new EngineApiError(404, 'ACTION_NOT_FOUND');
   // The action's feature must be on (features.json); a feature that is off or missing closes the action.
-  if (!actionFeatureOn(self.current.model, action)) throw new EngineApiError(403, 'ACTION_DISABLED');
+  if (!actionFeatureOn(self.current.model, action, caller.companyCode)) throw new EngineApiError(403, 'ACTION_DISABLED');
   const actor = self.caller.actor;
   const allowed = actor.grants ? canAction(actor.grants, action.permission) : actor.permissions.includes(action.permission);
   if (!allowed) throw new EngineApiError(403, 'ACTION_DENIED');

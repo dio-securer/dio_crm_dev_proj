@@ -1,0 +1,136 @@
+{
+  "fields": {
+    "entity": "payment_schedule",
+    "extensionDefinitions": [],
+    "fields": [
+      {
+        "key": "name",
+        "labelKey": "payment_schedule.field.name",
+        "order": 0,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "contract",
+        "labelKey": "payment_schedule.field.contract",
+        "order": 1,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "account",
+        "labelKey": "payment_schedule.field.account",
+        "order": 2,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "line_no",
+        "labelKey": "payment_schedule.field.line_no",
+        "order": 3,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "method",
+        "labelKey": "payment_schedule.field.method",
+        "order": 4,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "installments",
+        "labelKey": "payment_schedule.field.installments",
+        "order": 5,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "first_date",
+        "labelKey": "payment_schedule.field.first_date",
+        "order": 6,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "first_amount",
+        "labelKey": "payment_schedule.field.first_amount",
+        "order": 7,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "due_date",
+        "labelKey": "payment_schedule.field.due_date",
+        "order": 8,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "due_amount",
+        "labelKey": "payment_schedule.field.due_amount",
+        "order": 9,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "description",
+        "labelKey": "payment_schedule.field.description",
+        "order": 10,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "owner_name",
+        "labelKey": "payment_schedule.field.owner_name",
+        "order": 11,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      }
+    ]
+  },
+  "screen": {
+    "entity": "payment_schedule",
+    "screenKey": "create",
+    "sections": [
+      {
+        "columns": 2,
+        "id": "info",
+        "order": 0,
+        "tabId": "basic",
+        "titleKey": "payment_schedule.section.info"
+      }
+    ],
+    "tabs": [
+      {
+        "id": "basic",
+        "labelKey": "payment_schedule.tab.basic",
+        "order": 0
+      }
+    ]
+  }
+}

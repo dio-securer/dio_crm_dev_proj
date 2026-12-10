@@ -1,0 +1,64 @@
+{
+  "fields": [
+    {
+      "aliases": [],
+      "enumCodeGroup": "contract_erp_approval",
+      "key": "approval_sales",
+      "labelKey": "contract.field.approval_sales",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "new_contract",
+      "labelKey": "contract.field.new_contract",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "renewal",
+      "labelKey": "contract.field.renewal",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "closed",
+      "labelKey": "contract.field.closed",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "erp_contract_no",
+      "labelKey": "contract.field.erp_contract_no",
+      "maxLength": 40,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "contract_integration_status",
+      "key": "integration_status",
+      "labelKey": "contract.field.integration_status",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "integration_error",
+      "labelKey": "contract.field.integration_error",
+      "maxLength": 4000,
+      "required": false,
+      "system": false,
+      "type": "text"
+    }
+  ]
+}

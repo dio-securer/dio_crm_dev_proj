@@ -1,0 +1,60 @@
+{
+  "entity": "order",
+  "views": [
+    {
+      "columns": [
+        "name",
+        "account",
+        "contract",
+        "order_date",
+        "delivery_type",
+        "erp_order_no",
+        "erp_status",
+        "owner_name"
+      ],
+      "filter": {
+        "arg": {
+          "field": "order_date",
+          "op": "isEmpty"
+        },
+        "op": "not"
+      },
+      "key": "all",
+      "labelKey": "order.view.all",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "DESC",
+          "field": "order_date"
+        }
+      ]
+    },
+    {
+      "columns": [
+        "name",
+        "order_date",
+        "delivery_type",
+        "erp_order_no",
+        "erp_status"
+      ],
+      "filter": {
+        "arg": {
+          "field": "order_date",
+          "op": "isEmpty"
+        },
+        "op": "not"
+      },
+      "key": "related",
+      "labelKey": "order.view.related",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "DESC",
+          "field": "order_date"
+        }
+      ]
+    }
+  ]
+}

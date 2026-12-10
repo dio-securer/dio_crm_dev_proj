@@ -1,0 +1,18 @@
+{
+  "order_item.field.amount": "금액",
+  "order_item.field.erp_line_no": "(E)주문행번",
+  "order_item.field.erp_status": "(E)진행상태",
+  "order_item.field.line_no": "순번",
+  "order_item.field.name": "이름",
+  "order_item.field.order": "주문",
+  "order_item.field.owner_name": "담당자",
+  "order_item.field.product": "품목",
+  "order_item.field.quantity": "주문수량",
+  "order_item.field.unit_price": "주문단가(참고)",
+  "order_item.label": "주문품목",
+  "order_item.plural": "주문품목",
+  "order_item.section.info": "주문품목",
+  "order_item.tab.basic": "기본",
+  "order_item.view.all": "전체 주문품목",
+  "order_item.view.related": "주문품목"
+}

@@ -1,0 +1,166 @@
+{
+  "fields": [
+    {
+      "aliases": [],
+      "key": "name",
+      "labelKey": "payment_schedule.field.name",
+      "maxLength": 200,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "contract",
+      "labelKey": "payment_schedule.field.contract",
+      "referenceObject": "contract",
+      "required": true,
+      "system": false,
+      "type": "reference"
+    },
+    {
+      "aliases": [],
+      "key": "account",
+      "labelKey": "payment_schedule.field.account",
+      "referenceObject": "account",
+      "required": false,
+      "system": false,
+      "type": "reference"
+    },
+    {
+      "aliases": [],
+      "key": "line_no",
+      "labelKey": "payment_schedule.field.line_no",
+      "max": 999,
+      "min": 1,
+      "required": false,
+      "system": false,
+      "type": "integer"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "payment_schedule_method",
+      "key": "method",
+      "labelKey": "payment_schedule.field.method",
+      "required": true,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "installments",
+      "labelKey": "payment_schedule.field.installments",
+      "max": 120,
+      "min": 0,
+      "required": false,
+      "system": false,
+      "type": "integer"
+    },
+    {
+      "aliases": [],
+      "key": "first_date",
+      "labelKey": "payment_schedule.field.first_date",
+      "required": true,
+      "system": false,
+      "type": "date"
+    },
+    {
+      "aliases": [],
+      "key": "first_amount",
+      "labelKey": "payment_schedule.field.first_amount",
+      "precision": 18,
+      "required": true,
+      "scale": 2,
+      "system": false,
+      "type": "decimal"
+    },
+    {
+      "aliases": [],
+      "key": "due_date",
+      "labelKey": "payment_schedule.field.due_date",
+      "required": false,
+      "system": false,
+      "type": "date"
+    },
+    {
+      "aliases": [],
+      "key": "due_amount",
+      "labelKey": "payment_schedule.field.due_amount",
+      "precision": 18,
+      "required": false,
+      "scale": 2,
+      "system": false,
+      "type": "decimal"
+    },
+    {
+      "aliases": [],
+      "key": "description",
+      "labelKey": "payment_schedule.field.description",
+      "maxLength": 255,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "format": "user",
+      "key": "owner_name",
+      "labelKey": "payment_schedule.field.owner_name",
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "erp_collection_no",
+      "labelKey": "payment_schedule.field.erp_collection_no",
+      "maxLength": 40,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "collected_date",
+      "labelKey": "payment_schedule.field.collected_date",
+      "required": false,
+      "system": false,
+      "type": "date"
+    },
+    {
+      "aliases": [],
+      "key": "collected_amount",
+      "labelKey": "payment_schedule.field.collected_amount",
+      "precision": 18,
+      "required": false,
+      "scale": 2,
+      "system": false,
+      "type": "decimal"
+    },
+    {
+      "aliases": [],
+      "key": "deposit_no",
+      "labelKey": "payment_schedule.field.deposit_no",
+      "maxLength": 40,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "deposit_seq",
+      "labelKey": "payment_schedule.field.deposit_seq",
+      "required": false,
+      "system": false,
+      "type": "integer"
+    },
+    {
+      "aliases": [],
+      "key": "paid",
+      "labelKey": "payment_schedule.field.paid",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "order_item.field.amount": "Amount",
+  "order_item.field.erp_line_no": "(E) ERP line no.",
+  "order_item.field.erp_status": "(E) Progress",
+  "order_item.field.line_no": "No.",
+  "order_item.field.name": "Name",
+  "order_item.field.order": "Order",
+  "order_item.field.owner_name": "Owner",
+  "order_item.field.product": "Product",
+  "order_item.field.quantity": "Quantity",
+  "order_item.field.unit_price": "Unit price (reference)",
+  "order_item.label": "Order item",
+  "order_item.plural": "Order items",
+  "order_item.section.info": "Order item",
+  "order_item.tab.basic": "Basic",
+  "order_item.view.all": "All order items",
+  "order_item.view.related": "Order items"
+}
