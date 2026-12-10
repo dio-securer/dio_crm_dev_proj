@@ -20,6 +20,42 @@
         "required": false,
         "sectionId": "exclusion",
         "visible": true
+      },
+      {
+        "key": "encrypted_institution_code",
+        "labelKey": "lead.field.encrypted_institution_code",
+        "order": 10,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "hira",
+        "visible": true
+      },
+      {
+        "key": "hira_sggu_code",
+        "labelKey": "lead.field.hira_sggu_code",
+        "order": 11,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "hira",
+        "visible": true
+      },
+      {
+        "key": "hira_assign",
+        "labelKey": "lead.field.hira_assign",
+        "order": 12,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "hira",
+        "visible": true
+      },
+      {
+        "key": "hira_check",
+        "labelKey": "lead.field.hira_check",
+        "order": 13,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "hira",
+        "visible": true
       }
     ]
   },

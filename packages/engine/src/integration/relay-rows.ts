@@ -2,8 +2,11 @@
 // seen on the relay DB (2026-12-10 structure check). Tables without a stamp column or a key (SDC100_DTL_CRM, LEB120_CRM)
 // are left for the full pass of a later step.
 
-/** The schedule of the relay task list (dio, 2026-12-10): everyMin minutes, or once a day at dailyAt (HH:MM, Korean time). */
-export interface ReceiveInterface { table: string; key: string[]; stamp: string; everyMin: number; dailyAt: string | null }
+/**
+ * The schedule of the relay task list (dio, 2026-12-10): everyMin minutes, or once a day at dailyAt (HH:MM, Korean time).
+ * optional: a table the ERP has not made yet; the worker passes over it, without an error, while the relay DB lacks it.
+ */
+export interface ReceiveInterface { table: string; key: string[]; stamp: string; everyMin: number; dailyAt: string | null; optional?: boolean }
 
 const DAY = 24 * 60, KST_OFFSET_MIN = 9 * 60, RETRY_MIN = 15;
 const R = (when: number | string, table: string, ...key: string[]): ReceiveInterface =>
@@ -24,6 +27,8 @@ export const RECEIVE_INTERFACES: readonly ReceiveInterface[] = [
   R(60, 'SDE100_CRM', 'co_cd', 'cont_no', 'col_no'), R(60, 'SDD100_CRM', 'co_cd', 'cont_no', 'sal_no'), R(65, 'SDB150_CRM', 'co_cd', 'so_no', 'so_sq'),
   R(62, 'LEM300_CRM', 'co_cd', 'mov_no', 'mov_sq'), R(60, 'SDC450_CRM', 'co_cd', 'h_cont_no', 'h_prime_no', 'd_equip_seq'),
   R(60, 'SDC100_SUM_CRM', 'co_cd', 'cust_cd', 'cont_no', 'to_cont_no', 'fr_cont_no'),
+  // REQ-7: the sales owner of each district (HIRA district code), for the HIRA prospects. A working name: the ERP makes it.
+  { ...R('07:00', 'SDA910_CRM', 'co_cd', 'sggu_cd', 'emp_no', 'fr_dt'), optional: true },
 ];
 
 /** A row's key as text: the key values in key order (a JSON array). */

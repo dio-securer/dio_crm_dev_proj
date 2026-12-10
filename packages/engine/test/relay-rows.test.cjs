@@ -3,9 +3,12 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { RECEIVE_INTERFACES, rowKeyOf, minutesUntilNext } = require('../dist');
 
-test('the nine receive tables with a stamp, each with the primary key seen on 158', () => {
-  assert.deepEqual(RECEIVE_INTERFACES.map(i => i.table).sort(),
+test('the nine receive tables with a stamp, each with the primary key seen on 158, and the planned area owner table', () => {
+  assert.deepEqual(RECEIVE_INTERFACES.filter(i => !i.optional).map(i => i.table).sort(),
     ['DMA100_CRM', 'DMG150_CRM', 'DMG900_CRM', 'LEM300_CRM', 'SDB150_CRM', 'SDC100_SUM_CRM', 'SDC450_CRM', 'SDD100_CRM', 'SDE100_CRM']);
+  // REQ-7: not on 158 yet; the worker passes over it until the ERP makes it.
+  const area = RECEIVE_INTERFACES.find(i => i.table === 'SDA910_CRM');
+  assert.deepEqual([area.optional, area.dailyAt, area.key], [true, '07:00', ['co_cd', 'sggu_cd', 'emp_no', 'fr_dt']]);
   assert.deepEqual(RECEIVE_INTERFACES.find(i => i.table === 'SDB150_CRM').key, ['co_cd', 'so_no', 'so_sq']);
   for (const i of RECEIVE_INTERFACES) assert.equal(i.stamp, 'itrg_cdt');
   const at = t => RECEIVE_INTERFACES.find(i => i.table === t);

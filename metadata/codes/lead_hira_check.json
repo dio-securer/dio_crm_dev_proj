@@ -1,0 +1,17 @@
+{
+  "key": "lead_hira_check",
+  "values": [
+    {
+      "active": true,
+      "code": "CHECK_NEEDED",
+      "labelKey": "lead.hira_check.CHECK_NEEDED",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "CLOSED_SUSPECT",
+      "labelKey": "lead.hira_check.CLOSED_SUSPECT",
+      "order": 1
+    }
+  ]
+}

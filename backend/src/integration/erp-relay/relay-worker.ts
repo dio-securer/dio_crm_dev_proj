@@ -28,6 +28,7 @@ export async function runOnce(relay: Relay, crm: MetaTransactional, o: PassOptio
   const all = await relay.columns();
   const results: TableResult[] = [];
   for (const i of interfaces) {
+    if (i.optional && !all.some(c => c.table.toLowerCase() === i.table.toLowerCase())) continue;
     const started = new Date();
     const state = await crm.transaction(q => sync.claim(q, i.table, o.owner, o.leaseMs, o.onSchedule === true));
     if (!state) { if (!o.onSchedule) results.push({ table: i.table, read: 0, written: 0, cursor: null, error: 'LEASED' }); continue; }

@@ -22,6 +22,7 @@ export async function reconcile(relay: Relay, crm: MetaTransactional, o: FullPas
   const all = await relay.columns();
   const results: FullPassResult[] = [];
   for (const i of RECEIVE_INTERFACES.filter(x => !o.tables || o.tables.includes(x.table))) {
+    if (i.optional && !all.some(c => c.table.toLowerCase() === i.table.toLowerCase())) continue;
     const started = new Date();
     const state = await crm.transaction(q => sync.claim(q, i.table, o.owner, o.leaseMs));
     if (!state) { results.push({ table: i.table, seen: 0, gone: 0, missing: 0, error: 'LEASED' }); continue; }

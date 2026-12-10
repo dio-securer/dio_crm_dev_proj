@@ -1,0 +1,17 @@
+{
+  "key": "lead_hira_assign",
+  "values": [
+    {
+      "active": true,
+      "code": "AUTO",
+      "labelKey": "lead.hira_assign.AUTO",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "UNASSIGNED",
+      "labelKey": "lead.hira_assign.UNASSIGNED",
+      "order": 1
+    }
+  ]
+}

@@ -36,7 +36,10 @@ test('lead in en-US: object, fields with options, screens and views in display o
   assert.deepEqual(detail.sections.map(s => `${s.tabId}/${s.id}/${s.title}/${s.columns}`), ['basic/info/General/2', 'hospital/scale/Hospital size/2', 'hira/hira/HIRA information/2', 'exclusion/exclusion/Exclusion/2',
     'basic/region/Address/2', 'hospital/system/Systems in use/2', 'basic/keyman/Key person details/2', 'hospital/business/Business/2']);
   assert.deepEqual(create.fields.filter(f => f.sectionId === 'info').slice(0, 2).map(f => [f.key, f.label, f.required, f.order]), [['hospital_name', 'Hospital name', true, 0], ['status', 'Status', true, 1]]);
-  assert.deepEqual(ui.listViews.map(v => [v.key, v.label, v.pageSize, v.sort]), [['hq_default', 'All leads', 25, [{ field: 'updated_at', direction: 'DESC' }]], ['excluded', 'Excluded leads', 25, [{ field: 'updated_at', direction: 'DESC' }]]]);
+  assert.deepEqual(ui.listViews.map(v => [v.key, v.label, v.pageSize, v.sort]), [['hq_default', 'All leads', 25, [{ field: 'updated_at', direction: 'DESC' }]], ['excluded', 'Excluded leads', 25, [{ field: 'updated_at', direction: 'DESC' }]],
+    // REQ-7: the HIRA prospects views.
+    ['hira_new', 'New from HIRA', 25, [{ field: 'open_date', direction: 'DESC' }]], ['hira_unassigned', 'HIRA unassigned', 25, [{ field: 'updated_at', direction: 'DESC' }]],
+    ['hira_check', 'HIRA to check', 25, [{ field: 'updated_at', direction: 'DESC' }]]]);
   assert.deepEqual(ui.listViews[1].columns, ['hospital_name', 'status', 'owner_name', 'exclusion_reason', 'updated_at']);
   assert.deepEqual(ui.related, [{ object: 'activity', field: 'lead', label: 'Activities', fieldLabel: 'Lead', view: 'related' }, { object: 'opportunity', field: 'source_lead', label: 'Opportunities', fieldLabel: 'Source lead' }]);
 });
