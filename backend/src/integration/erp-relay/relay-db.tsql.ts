@@ -29,6 +29,18 @@ const KEYS = `SELECT t.name AS table_name, i.name AS index_name, CONVERT(int, i.
 /** A unique key of a relay table (the primary key first). */
 export interface RelayKey { table: string; name: string; primary: boolean; columns: string[] }
 
+const IDENT = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
+const DATES = new Set(['date', 'datetime', 'datetime2', 'smalldatetime', 'datetimeoffset', 'time']);
+/** A column as text: dates and times in ISO form (style 126), everything else as SQL Server writes it (decimals exact). */
+export function textOf(c: Pick<RelayColumn, 'column' | 'type'>): string {
+  if (!IDENT.test(c.column)) throw new Error('bad relay column name');
+  const style = DATES.has(c.type.toLowerCase()) ? ', 126' : '';
+  return `CONVERT(nvarchar(max), [${c.column}]${style}) AS [${c.column}]`;
+}
+/** The stamp as 23 characters (style 126 leaves out .000 when the milliseconds are zero). */
+const STAMP_OF = (col: string) => `LEFT(CONVERT(varchar(23), [${col}], 126) + '.000', 23)`;
+export type RelayRow = Record<string, string | null>;
+
 const bool = (v: unknown) => v === 1 || v === true;
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 
@@ -79,6 +91,41 @@ export class RelayDb {
       keys.set(id, k);
     }
     return [...keys.values()];
+  }
+
+  /** The relay server's clock, as a 23-character stamp. */
+  async now(): Promise<string> {
+    const [r] = await this.read(`SELECT ${STAMP_OF('t')} AS now FROM (SELECT GETDATE() AS t) x`);
+    return String(r.now);
+  }
+
+  /**
+   * Streams the rows of one table whose stamp is after `after` (all rows when null), `batch` rows at a time, unsorted.
+   * `stamp` in each row is the 23-character stamp; the columns are those given (from columns()).
+   */
+  async readSince(table: string, columns: RelayColumn[], stampCol: string, after: string | null, batch: number,
+    onRows: (rows: RelayRow[]) => Promise<void>): Promise<number> {
+    if (!IDENT.test(table) || !IDENT.test(stampCol) || !IDENT.test(this.settings.schema)) throw new Error('bad relay table name');
+    const lockMs = Math.trunc(this.settings.lockTimeoutMs);
+    const where = after === null ? '' : `WHERE [${stampCol}] > CONVERT(datetime, @after, 126)`;
+    const text = `SET LOCK_TIMEOUT ${lockMs}; SET DEADLOCK_PRIORITY LOW; SELECT ${columns.map(textOf).join(', ')}, ${STAMP_OF(stampCol)} AS [__stamp]
+      FROM [${this.settings.schema}].[${table}] ${where}`;
+    const request = this.pool.request();
+    if (after !== null) request.input('after', sql.VarChar(23), after);
+    request.stream = true;
+    let pending: RelayRow[] = [], total = 0, failed: unknown;
+    const flush = async () => { const rows = pending; pending = []; if (rows.length) await onRows(rows); };
+    await new Promise<void>((resolve, reject) => {
+      request.on('row', (row: RelayRow) => {
+        pending.push(row); total += 1;
+        if (pending.length >= batch) { request.pause(); flush().then(() => request.resume(), e => { failed = e; request.cancel(); }); }
+      });
+      request.on('error', e => { failed = failed ?? e; });
+      request.on('done', () => (failed ? reject(failed) : resolve()));
+      void request.query(text);
+    });
+    await flush();
+    return total;
   }
 
   async close(): Promise<void> { await this.pool.close(); }

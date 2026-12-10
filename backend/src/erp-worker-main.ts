@@ -1,14 +1,21 @@
 // F13b: the ERP worker, a process of its own next to the CRM server. It reads the ERP relay DB ("158", SQL Server) with
-// the settings CRM_ERP_RELAY_DB_* only. F13b-1 has one mode:
+// the settings CRM_ERP_RELAY_DB_* only, and never writes to it.
 //   node dist/src/erp-worker-main.js --check [--out <file.json>]
-// reads the account's permissions, the server version and the real table structure, compares it with the documents and
-// prints a summary (names and counts only). Exit code 0 only on PASS. Nothing is written to the relay DB.
+//     reads the account's permissions, the server version and the real table structure, compares it with the documents
+//     and prints a summary (names and counts only). Exit code 0 only on PASS.
+//   node dist/src/erp-worker-main.js --once [--tables T1,T2]
+//     one pass over the receive tables (F13b-3): copies the rows after each table's read position into the CRM database
+//     (CRM_DB_*, crm_erp_row) and prints the counts a table. Exit code 0 only when no table failed.
 import fs from 'node:fs';
 import path from 'node:path';
 import { RelayDb } from './integration/erp-relay/relay-db.tsql';
 import { checkRelay } from './integration/erp-relay/relay-check';
 import type { RelayCheckReport } from './integration/erp-relay/relay-check';
 import { relaySettingsFrom } from './integration/erp-relay/relay-settings';
+import { runOnce } from './integration/erp-relay/relay-worker';
+import { DatabaseService } from './database/database.service';
+
+const LAG_MS = 30 * 60000, LEASE_MS = 30 * 60000, BATCH = 500;
 
 const list = (items: string[], max = 20) => (items.length > max ? [...items.slice(0, max), `... (${items.length - max} more)`] : items);
 
@@ -47,10 +54,28 @@ async function check(out: string | undefined): Promise<number> {
   }
 }
 
+async function once(tables: string[] | undefined): Promise<number> {
+  const relay = await RelayDb.open(relaySettingsFrom(process.env));
+  const crm = new DatabaseService();
+  try {
+    const owner = `erp-worker-${process.pid}`;
+    const results = await runOnce(relay, crm, { owner, leaseMs: LEASE_MS, lagMs: LAG_MS, batch: BATCH, tables });
+    for (const r of results) console.log(`[erp-worker] ${r.table}: read ${r.read}, written ${r.written}, position ${r.cursor ?? '-'}${r.error ? `, error ${r.error}` : ''}`);
+    return results.some(r => r.error && r.error !== 'LEASED') ? 1 : 0;
+  } finally {
+    await relay.close();
+    await crm.onModuleDestroy();
+  }
+}
+
 async function main(argv: string[]): Promise<void> {
-  if (argv[0] !== '--check') { console.error('usage: erp-worker-main --check [--out <file.json>]'); process.exitCode = 2; return; }
-  const at = argv.indexOf('--out');
-  try { process.exitCode = await check(at > 0 ? argv[at + 1] : undefined); } catch (e) {
+  if (argv[0] !== '--check' && argv[0] !== '--once') {
+    console.error('usage: erp-worker-main --check [--out <file.json>] | --once [--tables T1,T2]'); process.exitCode = 2; return;
+  }
+  const at = (name: string) => { const i = argv.indexOf(name); return i > 0 ? argv[i + 1] : undefined; };
+  try {
+    process.exitCode = argv[0] === '--check' ? await check(at('--out')) : await once(at('--tables')?.split(',').filter(Boolean));
+  } catch (e) {
     // The driver's message can name the server; print only its kind and code.
     const err = e as { name?: string; code?: string; message?: string };
     if (/^(missing|invalid) ERP relay settings/.test(err.message ?? '')) console.error(`[erp-worker] ${err.message}`);
