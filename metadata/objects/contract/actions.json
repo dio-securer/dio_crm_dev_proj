@@ -186,14 +186,14 @@
           "type": "date"
         },
         {
-          "codeGroup": "order_delivery_type",
+          "commonCode": "BC912",
           "key": "delivery_type",
           "labelKey": "contract.action.input.delivery_type",
           "required": true,
           "type": "enum"
         },
         {
-          "codeGroup": "order_type",
+          "commonCode": "SD250",
           "key": "order_type",
           "labelKey": "contract.action.input.order_type",
           "required": false,

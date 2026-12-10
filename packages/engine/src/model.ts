@@ -24,6 +24,20 @@ export interface RuntimeModel {
 /** F13-304: one common code as a field offers it; `code` is the ERP code (main + sub), `names` by locale. */
 export interface CommonCodeValue { code: string; names: Readonly<Record<string, string>>; active: boolean; order: number }
 
+/** Where an enum field or action input takes its choices: a metadata code group, or (F13-304) the company's common codes. */
+export interface CodeRef { enumCodeGroup?: string; codeGroup?: string; commonCode?: string }
+
+/** The choices that are on, in order: the code and its label (a metadata term key is given to `text`, a common code is named in `locale`). */
+export function activeChoices(model: RuntimeModel, ref: CodeRef, locale: string, text: (key: string) => string): { code: string; label: string }[] {
+  if (ref.commonCode) return (model.commonCodes?.(ref.commonCode) ?? []).filter(c => c.active).map(c => ({ code: c.code, label: c.names[locale] ?? c.names[FALLBACK_LOCALE] ?? c.code }));
+  const group = ref.enumCodeGroup ?? ref.codeGroup;
+  return group ? model.codeValues(group).filter(c => c.active).map(c => ({ code: c.code, label: text(c.labelKey) })) : [];
+}
+/** The codes an enum value may take. */
+export const activeCodes = (model: RuntimeModel, ref: CodeRef): string[] => activeChoices(model, ref, FALLBACK_LOCALE, k => k).map(c => c.code);
+/** A common code without a name in the locale shows its name in this one. */
+const FALLBACK_LOCALE = 'en-US';
+
 /** F13-304: the same model, whose commonCode fields read these codes (the caller reads them for the actor's company). */
 export function withCommonCodes(model: RuntimeModel, codes: (mainCd: string) => readonly CommonCodeValue[]): RuntimeModel {
   return Object.assign(Object.create(model) as RuntimeModel, {

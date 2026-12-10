@@ -163,6 +163,8 @@ export const actionInputSchema = z.object({
   within: z.object({ input: lowerSnake, field: lowerSnake }).strict().optional(),
   /** F10-6: the code group of an `enum` input; the value must be one of its active codes. */
   codeGroup: key.optional(),
+  /** F13-304: or the company's common codes of this ERP main code. */
+  commonCode: z.string().regex(/^[A-Z][A-Z0-9_]{0,19}$/).optional(),
   required: z.boolean().default(false),
   maxLength: z.number().int().positive().max(4000).optional(),
 }).strict();

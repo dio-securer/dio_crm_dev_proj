@@ -2,7 +2,7 @@
 // feature, inputs, field and object access) and `runActionSteps` runs the steps inside the caller's transaction on the
 // locked row. A direct action runs both at once; an action under approval prepares as the requester, and at the last
 // approval prepares again as the requester and runs the steps then (engine-approval-decide.ts).
-import { actionFeatureOn, canAction, checkActionInputs, engineAction, flowCreatedState, flowStepSources, fromInput, matchesPredicate, readableValues, ruleErrors, rulesOf, ruleWriteRefusals, selfFieldsRead, stepValues, transitionLanded, withOwnerDefault } from '@dio-crm/engine';
+import { actionFeatureOn, activeCodes, canAction, checkActionInputs, engineAction, flowCreatedState, flowStepSources, fromInput, matchesPredicate, readableValues, ruleErrors, rulesOf, ruleWriteRefusals, selfFieldsRead, stepValues, transitionLanded, withOwnerDefault } from '@dio-crm/engine';
 import type { ActionInputs, RecordValue, Transition } from '@dio-crm/engine';
 import type { RecordTx, StoredRecord } from '../../database/crm-obj-store';
 import { trimAccessValues } from './access-values';
@@ -30,7 +30,7 @@ export async function prepareAction(records: EngineRecords, caller: Caller, obje
   const allowed = actor.grants ? canAction(actor.grants, action.permission) : actor.permissions.includes(action.permission);
   if (!allowed) throw new EngineApiError(403, 'ACTION_DENIED');
   const model = self.current.model;
-  const checked = checkActionInputs(action, body, group => model.codeValues(group).filter(c => c.active).map(c => c.code));
+  const checked = checkActionInputs(action, body, ref => activeCodes(model, ref));
   if (!checked.ok) throw new EngineApiError(400, 'INVALID_ACTION_INPUT', checked.errors.map(e => ({ code: e.code as any, field: e.input })));
   // A step that copies a field of the record needs read access to that field: the action must not copy what the actor cannot see.
   if (self.access && selfFieldsRead(action).some(f => !self.access!(f).read)) throw new EngineApiError(403, 'ACTION_DENIED');

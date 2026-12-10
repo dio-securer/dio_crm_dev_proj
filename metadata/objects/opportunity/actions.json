@@ -27,21 +27,21 @@
           "type": "date"
         },
         {
-          "codeGroup": "contract_package_division",
+          "commonCode": "SD707",
           "key": "package_division",
           "labelKey": "opportunity.action.input.package_division",
           "required": true,
           "type": "enum"
         },
         {
-          "codeGroup": "contract_package_type",
+          "commonCode": "SD700",
           "key": "package_type",
           "labelKey": "opportunity.action.input.package_type",
           "required": true,
           "type": "enum"
         },
         {
-          "codeGroup": "contract_package_detail",
+          "commonCode": "SD702",
           "key": "package_detail",
           "labelKey": "opportunity.action.input.package_detail",
           "required": true,
