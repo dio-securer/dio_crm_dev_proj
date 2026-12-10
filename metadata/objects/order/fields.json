@@ -160,6 +160,35 @@
       "required": false,
       "system": false,
       "type": "text"
+    },
+    {
+      "key": "item_total",
+      "type": "decimal",
+      "precision": 18,
+      "scale": 2,
+      "rollup": {
+        "object": "order_item",
+        "via": "order",
+        "op": "sum",
+        "field": "amount"
+      },
+      "aliases": [],
+      "required": false,
+      "system": false,
+      "labelKey": "order.field.item_total"
+    },
+    {
+      "key": "item_count",
+      "type": "integer",
+      "rollup": {
+        "object": "order_item",
+        "via": "order",
+        "op": "count"
+      },
+      "aliases": [],
+      "required": false,
+      "system": false,
+      "labelKey": "order.field.item_count"
     }
   ]
 }

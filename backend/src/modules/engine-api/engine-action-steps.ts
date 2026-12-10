@@ -8,6 +8,7 @@ import type { RecordTx, StoredRecord } from '../../database/crm-obj-store';
 import { trimAccessValues } from './access-values';
 import type { Caller, EngineRecords } from './engine-records';
 import { EngineApiError } from './engine-records';
+import { PreparedRollups, prepareRollups, refreshRollups } from './engine-rollups';
 
 export interface ActionAnswer { id: string; values: Record<string, RecordValue>; created: Record<string, string | null> }
 type Opened = Awaited<ReturnType<EngineRecords['open']>>;
@@ -15,6 +16,8 @@ export interface PreparedAction {
   records: EngineRecords; caller: Caller; objectKey: string; self: Opened;
   action: NonNullable<ReturnType<typeof engineAction>>; inputs: ActionInputs;
   refOpen(object: string): Promise<Opened>; targets: Map<string, Opened>;
+  /** F16-3: the rollups over the record's object and over each object a step creates. */
+  rollups: Map<string, PreparedRollups>;
 }
 
 export async function prepareAction(records: EngineRecords, caller: Caller, objectKey: string, actionKey: string, body: unknown): Promise<PreparedAction> {
@@ -39,7 +42,9 @@ export async function prepareAction(records: EngineRecords, caller: Caller, obje
   const targets = new Map<string, Opened>();
   for (const step of action.steps ?? []) if (step.kind === 'create' && !targets.has(step.object)) targets.set(step.object, await records.open(caller, step.object, 'create'));
   if (!records.store.transact) throw new EngineApiError(503, 'ACTIONS_UNAVAILABLE');
-  return { records, caller, objectKey, self, action, inputs: checked.inputs, refOpen, targets };
+  const rollups = new Map<string, PreparedRollups>();
+  for (const key of [objectKey, ...targets.keys()]) if (!rollups.has(key)) rollups.set(key, await prepareRollups(self.current, key));
+  return { records, caller, objectKey, self, action, inputs: checked.inputs, refOpen, targets, rollups };
 }
 
 /**
@@ -88,7 +93,11 @@ export async function runActionSteps(p: PreparedAction, tx: RecordTx, before: St
       await typedRefs(step.object, step.values, made.values);
       const values = withOwnerDefault(t.rules, t.caller.actor, trimAccessValues(t.rules, made.values));
       if (!matchesPredicate(t.predicate, values)) throw new EngineApiError(403, 'ACCESS_DENIED');
-      steps.set(step.key, (await tx.insert(t.shape, t.scope, values)).id);
+      const inserted = await tx.insert(t.shape, t.scope, values);
+      steps.set(step.key, inserted.id);
+      // F16-3: a created child changes its parent's totals; when that parent is this record, read it again.
+      const touched = await refreshRollups(p.rollups.get(step.object)!, t.scope, undefined, inserted.values, tx);
+      if (touched.some(x => x.object === objectKey && String(x.id) === current.id)) current = (await tx.getForUpdate(self.shape, self.scope, { kind: 'all' }, Number(current.id))) ?? current;
     } else {
       const made = stepValues(self.current.model, objectKey, step.values, ctx, 'update', self.access);
       if (!made.ok) throw new EngineApiError(400, 'INVALID_RECORD', made.errors);
@@ -99,7 +108,12 @@ export async function runActionSteps(p: PreparedAction, tx: RecordTx, before: St
       // from the key person meeting on). Rule read-only marks do not apply: a step fills what the screen shows read-only.
       const required = ruleWriteRefusals(rulesOf(self.current.model, objectKey), current.values, { ...current.values, ...values }, []);
       if (required.length) throw new EngineApiError(400, 'RULE_REFUSED', ruleErrors(required));
-      current = dryRun ? { id: current.id, values: { ...current.values, ...values } } : await tx.update(self.shape, self.scope, current, values);
+      if (dryRun) current = { id: current.id, values: { ...current.values, ...values } };
+      else {
+        const was = current.values;
+        current = await tx.update(self.shape, self.scope, current, values);
+        await refreshRollups(p.rollups.get(objectKey)!, self.scope, was, current.values, tx);
+      }
     }
   }
   if (!dryRun && !transitionLanded(transition, current.values)) throw new EngineApiError(400, 'TRANSITION_NOT_ALLOWED');

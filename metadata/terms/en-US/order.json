@@ -49,6 +49,8 @@
   "order.field.erp_status": "(E) Progress",
   "order.field.integration_error": "Integration failure reason",
   "order.field.integration_status": "Integration status",
+  "order.field.item_count": "Line count",
+  "order.field.item_total": "Order total",
   "order.field.name": "Order name",
   "order.field.order_date": "Order date",
   "order.field.order_type": "Order type",

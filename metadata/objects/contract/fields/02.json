@@ -59,6 +59,43 @@
       "required": false,
       "system": false,
       "type": "text"
+    },
+    {
+      "key": "plan_total",
+      "type": "decimal",
+      "precision": 18,
+      "scale": 2,
+      "rollup": {
+        "object": "payment_schedule",
+        "via": "contract",
+        "op": "sum",
+        "field": "first_amount"
+      },
+      "aliases": [],
+      "required": false,
+      "system": false,
+      "labelKey": "contract.field.plan_total"
+    },
+    {
+      "key": "plan_diff",
+      "type": "decimal",
+      "precision": 18,
+      "scale": 2,
+      "formula": {
+        "op": "sub",
+        "args": [
+          {
+            "field": "amount"
+          },
+          {
+            "field": "plan_total"
+          }
+        ]
+      },
+      "aliases": [],
+      "required": false,
+      "system": false,
+      "labelKey": "contract.field.plan_diff"
     }
   ]
 }

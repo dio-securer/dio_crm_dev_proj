@@ -11,3 +11,5 @@ export { STATE_FIELD, activeWorkflow, flowCreateBody, flowUpdateValues, actionSe
 export type { Workflow, Transition, TransitionCheck } from './workflow';
 export { titleFieldOf, titleText } from './titles';
 export { evaluateFormula, formulaValues, formulaFieldKeys } from './formula';
+export { rollupFieldKeys, rollupsOver, touchedParents } from './rollup';
+export type { RollupOver } from './rollup';

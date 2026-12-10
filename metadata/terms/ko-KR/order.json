@@ -49,6 +49,8 @@
   "order.field.erp_status": "(E)진행상태",
   "order.field.integration_error": "연동실패사유",
   "order.field.integration_status": "연동상태",
+  "order.field.item_count": "품목 줄 수",
+  "order.field.item_total": "주문 금액 합계",
   "order.field.name": "주문 이름",
   "order.field.order_date": "주문일자",
   "order.field.order_type": "수주유형",

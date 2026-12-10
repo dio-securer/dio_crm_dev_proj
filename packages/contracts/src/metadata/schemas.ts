@@ -55,6 +55,10 @@ export const formulaSchema: z.ZodType<Formula> = z.lazy(() => z.union([
   z.object({ op: z.literal('round'), arg: formulaSchema, scale: z.number().int().min(0).max(18) }).strict(),
 ]));
 export const FORMULA_TYPES: readonly string[] = ['integer', 'decimal'];
+/** F16-3: a total over the child rows that point at this record through `via` (sum of a number field, or a count). */
+export const ROLLUP_OPS = ['sum', 'count'] as const;
+export const rollupSchema = z.object({ object: lowerSnake, via: lowerSnake, op: z.enum(ROLLUP_OPS), field: lowerSnake.optional() }).strict();
+export type Rollup = z.infer<typeof rollupSchema>;
 
 export const fieldDefSchema = z.object({
   key: lowerSnake.refine(v => !v.startsWith('x_'), 'X_PREFIX_RESERVED'),
@@ -73,6 +77,7 @@ export const fieldDefSchema = z.object({
   min: z.number().finite().optional(),
   max: z.number().finite().optional(),
   formula: formulaSchema.optional(),
+  rollup: rollupSchema.optional(),
   deprecated: deprecationSchema.optional(),
   aliases: z.array(lowerSnake).default([]),
   /** F13-3: the companies (by code) that use the field; absent or empty: every company. Unused fields leave that company's screens. */

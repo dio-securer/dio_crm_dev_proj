@@ -11,6 +11,7 @@ import type { Caller, EngineRecords } from './engine-records';
 import { EngineApiError } from './engine-records';
 import { confirmUsers } from './engine-user-check';
 import { duplicatesOf } from './engine-duplicates';
+import { PreparedRollups, prepareRollups, refreshRollups } from './engine-rollups';
 import type { Duplicate } from './engine-duplicates';
 
 const ID = /^[1-9][0-9]{0,17}$/;
@@ -62,9 +63,11 @@ export async function createRecord(records: EngineRecords, caller: Caller, objec
   // The new row must be one the actor can see: nobody creates rows for others or outside their access.
   if (!matchesPredicate(predicate, values)) throw new EngineApiError(403, 'ACCESS_DENIED');
   await confirmUsers(records.people, current.model, objectKey, caller.companyId, checked.values);
+  const rollups = await prepareRollups(current, objectKey);
   const saved = await transact(records, async tx => {
     await confirmReferences(records, caller, current.model, objectKey, values, tx);
     const made = await tx.insert(shape, scope, values);
+    await refreshRollups(rollups, scope, undefined, made.values, tx);
     return { stored: made.values, record: { id: made.id, values: readableValues(made.values, access) } };
   }, current.check);
   return withDuplicates(saved.record, await duplicatesOf(records, opened, objectKey, saved.stored));
@@ -77,7 +80,7 @@ type Opened = Awaited<ReturnType<EngineRecords['open']>>;
 
 /** One update inside a transaction: the locked row, the workflow, access before and after, rules, links, references, users. */
 export async function updateInTx(records: EngineRecords, caller: Caller, opened: Opened, objectKey: string, id: number, sent: Record<string, RecordValue>, tx: RecordTx,
-  keep?: (stored: Record<string, RecordValue>) => void): Promise<StoredRecord> {
+  keep?: (stored: Record<string, RecordValue>) => void, rollups?: PreparedRollups): Promise<StoredRecord> {
   const { current, shape, scope, predicate, access } = opened;
   const row = await tx.getForUpdate(shape, scope, predicate, id);
   if (!row || !matchesPredicate(predicate, row.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
@@ -96,6 +99,7 @@ export async function updateInTx(records: EngineRecords, caller: Caller, opened:
   await confirmReferences(records, caller, current.model, objectKey, changed, tx);
   await confirmUsers(records.people, current.model, objectKey, caller.companyId, changed);
   const updated = await tx.update(shape, scope, row, values);
+  if (rollups) await refreshRollups(rollups, scope, row.values, updated.values, tx);
   keep?.(updated.values);
   return { id: updated.id, values: readableValues(updated.values, access) };
 }
@@ -106,6 +110,7 @@ export async function updateRecord(records: EngineRecords, caller: Caller, objec
   if (!valid.ok) throw new EngineApiError(400, 'INVALID_RECORD', valid.errors);
   const sent = trimAccessValues(opened.rules, valid.values);
   let stored: Record<string, RecordValue> = {};
-  const record = await transact(records, tx => updateInTx(records, caller, opened, objectKey, id, sent, tx, v => { stored = v; }), opened.current.check);
+  const rollups = await prepareRollups(opened.current, objectKey);
+  const record = await transact(records, tx => updateInTx(records, caller, opened, objectKey, id, sent, tx, v => { stored = v; }, rollups), opened.current.check);
   return withDuplicates(record, await duplicatesOf(records, opened, objectKey, stored));
 }

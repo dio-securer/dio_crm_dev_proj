@@ -164,6 +164,24 @@
         "required": false,
         "sectionId": "integration",
         "visible": true
+      },
+      {
+        "key": "item_total",
+        "labelKey": "order.field.item_total",
+        "order": 18,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "item_count",
+        "labelKey": "order.field.item_count",
+        "order": 19,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
       }
     ]
   },
