@@ -28,3 +28,13 @@ export function planCodeImport(existing: readonly ImportedCode[], source: readon
   for (const c of existing) if (c.origin === 'ERP' && c.useYn && !rows.has(c.subCd)) turnOff.push({ ...c, useYn: false, erpUseYn: false });
   return { add, change, turnOff };
 }
+
+/** Where a code group of the head office's ERP is read from: a receive table copied to crm_erp_row (relay DB 158). Either the
+ * code list table BCA200V_CRM (main_cd, sub_cd, title, use_yn) or a table holding one group's codes in a column (SDC991_CRM). */
+export interface CodeSource { table: string; code: string; name: string; main?: string; use?: string; prefix?: string }
+const BCA200: CodeSource = { table: 'BCA200V_CRM', main: 'main_cd', code: 'sub_cd', name: 'title', use: 'use_yn' };
+const SPECIAL: Readonly<Record<string, CodeSource>> = {
+  SD700: { table: 'SDC991_CRM', code: 'cont_kind_bc', name: 'cont_kind_bc_nm', prefix: 'SD700' },
+  SD702: { table: 'SDC991_CRM', code: 'cont_method_bc', name: 'cont_method_bc_nm', prefix: 'SD702' },
+};
+export const codeSourceOf = (mainCd: string): CodeSource => SPECIAL[mainCd] ?? BCA200;
