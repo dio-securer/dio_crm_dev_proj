@@ -43,6 +43,10 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 
 F15-3: 규칙에 `readOnly: true` 를 두면 그 규칙으로만 보이는 행은 읽기·코멘트만 된다. 고치기·지우기·동작·파일 올리기·여러 줄 저장은 그 행을 "없는 기록"(404)으로 본다(쓰기 조건은 `readOnly` 가 아닌 규칙만으로 만든다, 엔진 `writeRules`). 상세 응답에는 `readOnly: true` 가 붙고 화면은 고치기·지우기 단추를 숨긴다. `all` 규칙에는 `where: { field, values }` 를 둘 수 있다: 그 선택형 필드의 값이 목록에 있는 행만 보인다. 필드는 코드 묶음이 있는 선택형이어야 하고 값은 그 묶음의 코드여야 한다(R11_ACCESS_WHERE). 규칙의 `permission` 은 토큰 권한 말고도 권한 세트의 `actions` 로 줄 수 있다. 넓히기 검사(D05)에서 읽기 전용 기준 규칙은 읽기 전용 규칙만 덮고, `where` 가 있는 기준 규칙은 같은 필드의 더 좁은 `where` 만 덮는다.
 
+F15-4: `object.json` 의 `files` 에 세 값을 더 둘 수 있다. `mode: "latest"` 는 새 파일을 올리면 그 기록의 살아 있는 파일(종류가 있으면 같은 종류)을 "이전 버전"(`superseded_at`)으로 돌린다. 지우지 않고, 목록에는 최신만 보이며 이전 버전은 펼쳐 본다. `kinds` 는 코드 묶음 이름이고 올릴 때마다 그 묶음의 코드 하나를 고른다(계약: `contract_file_kind` 의 `SIGNED_CONTRACT`, `OTHER`). 목록 응답에 종류별 개수가 붙는다. `shareOffWhen: { field, values }` 는 그 선택형 필드 값이 목록에 있는 기록에서 휴대폰 "공유"를 막는다(가격표). 공유는 파일 기록에 `SHARE` 로 남는다. 묶음·필드·코드가 없으면 R11_FILES.
+
+F15-6: 화면 문구는 `engine.` 으로 시작하는 용어에 더해 개체 자신의 `<개체>.text.` 용어도 화면 모델(`texts`)에 실린다. 거래처의 `account.text.erp.*` 가 있으면 거래처 상세에 "ERP 반품" 칸이 보인다(기능 `return_erp_rows` 가 켜진 법인만 서버가 전표를 준다).
+
 ## 권한 세트·프로필·조직도 (F2-7)
 
 - `security/permission-sets.json` 은 `{ items }` 다. 세트마다 `key`, `name`, 개체 권한 `objects`(read/create/edit/delete), 필드 권한 `fields`(개체 → 필드 → read/edit, `*` 은 모든 필드) 가 있다.
@@ -210,6 +214,7 @@ F10-5: 한 파일에 들어가지 않는 화면은 `objects/<개체>/screens/<�
 | `R11_ACCESS_FIELD_TYPE` | error | `validateBundle` | 행 권한 규칙의 필드 "{field}"({type}) 에는 사용자·조직 ID 를 담을 수 없습니다. 글자(text)나 참조(reference) 필드를 쓰세요. |
 | `R11_ACCESS_NONE_MIXED` | error | `validateBundle` | 행 권한 규칙 "none" 은 다른 규칙과 함께 둘 수 없습니다. 규칙은 하나라도 맞으면 보이므로 "none" 은 아무 뜻이 없습니다. |
 | `R11_ACCESS_WHERE` | error | `validateBundle` | 행 권한 규칙의 값 조건(where)이 맞지 않습니다: 필드 "{field}" 은(는) 코드 묶음이 있는 선택형(enum) 필드여야 하고, 값 "{value}" 은(는) 그 묶음의 코드여야 하며 두 번 나오면 안 됩니다. |
+| `R11_FILES` | error | `validateBundle` | 파일 설정(files)이 맞지 않습니다: "{field}" 의 값 "{value}" 을(를) 찾을 수 없습니다. kinds 는 있는 코드 묶음이어야 하고, shareOffWhen 은 코드 묶음이 있는 선택형(enum) 필드와 그 코드여야 합니다. |
 | `R12_TITLE_FIELD_TYPE` | error | `validateBundle` | 제목 필드 "{field}" 는 글자 필드여야 합니다(지금: {type}). |
 | `R13_MENU_CYCLE` | error | `validateBundle` | 메뉴 "{id}" 의 상위 메뉴가 돌고 돌아 자기 자신에게 돌아옵니다. |
 | `R13_MENU_DEPTH` | error | `validateBundle` | 메뉴 "{id}" 가 너무 깊습니다. 메뉴는 {max}단계까지 둘 수 있습니다. |
