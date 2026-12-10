@@ -1,5 +1,54 @@
 {
   "schemaVersion": 1,
   "note": "예외 선언. 기준선을 올리거나, legacy 목록에 파일을 넣거나, 테스트를 지우거나 줄이는 변경은 여기에 정확히 선언해야 보호 검사(--protect)를 통과한다. 선언은 PR 요약 맨 위에 나오고 사람이 확인한다. 병합된 뒤에는 지운다. 쓰는 법: docs/framework/ci-gates.md",
-  "raises": []
+  "raises": [
+    {
+      "rule": "P6",
+      "file": "metadata/security/profiles.json",
+      "from": null,
+      "to": {
+        "kind": "grant-widened",
+        "role": "BRANCH_MANAGER",
+        "gained": "return_item.item_name:edit, return_item.item_name:read, return_item.line_no:edit, return_item.line_no:read, return_item.name:edit, return_item.name:read, return_item.note:edit, return_item.note:read, return_item.owner_name:edit, return_item.owner_name:read, return_item.product:edit, return_item.product:read, return_item.quantity:edit, return_item.quantity:read, return_item.return_request:edit, return_item.return_request:read, return_item:create, return_item:delete, return_item:edit, return_item:read, return_request.account:edit, return_request.account:read, return_request.contract:edit, return_request.contract:read, return_request.description:edit, return_request.description:read, return_request.erp_ref:edit, return_request.erp_ref:read, return_request.from_erp:edit, return_request.from_erp:read, return_request.item_count:edit, return_request.item_count:read, return_request.kind:edit, return_request.kind:read, return_request.name:edit, return_request.name:read, return_request.order:edit, return_request.order:read, return_request.owner_name:edit, return_request.owner_name:read, return_request.reason:edit, return_request.reason:read, return_request.received_on:edit, return_request.received_on:read, return_request.result:edit, return_request.result:read, return_request.status.change:run, return_request.status:edit, return_request.status:read, return_request:create, return_request:delete, return_request:edit, return_request:read"
+      },
+      "reason": "F15 정의 승인(dio, 2026-12-10 16:36 KST 카드 \"추천대로 시작\", 결정 2): 영업 사원·관리자 역할에 새 개체 교환·반품과 그 품목의 권한, 교환·반품 상태 바꾸기(접수→처리 중→완료)를 준다.",
+      "changeId": "F15-101"
+    },
+    {
+      "rule": "P6",
+      "file": "metadata/security/profiles.json",
+      "from": null,
+      "to": {
+        "kind": "grant-widened",
+        "role": "CRM_ADMIN",
+        "gained": "return_item.item_name:edit, return_item.item_name:read, return_item.line_no:edit, return_item.line_no:read, return_item.name:edit, return_item.name:read, return_item.note:edit, return_item.note:read, return_item.owner_name:edit, return_item.owner_name:read, return_item.product:edit, return_item.product:read, return_item.quantity:edit, return_item.quantity:read, return_item.return_request:edit, return_item.return_request:read, return_item:create, return_item:delete, return_item:edit, return_item:read, return_request.account:edit, return_request.account:read, return_request.contract:edit, return_request.contract:read, return_request.description:edit, return_request.description:read, return_request.erp_ref:edit, return_request.erp_ref:read, return_request.from_erp:edit, return_request.from_erp:read, return_request.item_count:edit, return_request.item_count:read, return_request.kind:edit, return_request.kind:read, return_request.name:edit, return_request.name:read, return_request.order:edit, return_request.order:read, return_request.owner_name:edit, return_request.owner_name:read, return_request.reason:edit, return_request.reason:read, return_request.received_on:edit, return_request.received_on:read, return_request.result:edit, return_request.result:read, return_request.status.change:run, return_request.status:edit, return_request.status:read, return_request:create, return_request:delete, return_request:edit, return_request:read"
+      },
+      "reason": "F15 정의 승인(dio, 2026-12-10 16:36 KST 카드 \"추천대로 시작\", 결정 2): 영업 사원·관리자 역할에 새 개체 교환·반품과 그 품목의 권한, 교환·반품 상태 바꾸기(접수→처리 중→완료)를 준다.",
+      "changeId": "F15-101"
+    },
+    {
+      "rule": "P6",
+      "file": "metadata/security/profiles.json",
+      "from": null,
+      "to": {
+        "kind": "grant-widened",
+        "role": "HQ_MANAGER",
+        "gained": "return_item.item_name:edit, return_item.item_name:read, return_item.line_no:edit, return_item.line_no:read, return_item.name:edit, return_item.name:read, return_item.note:edit, return_item.note:read, return_item.owner_name:edit, return_item.owner_name:read, return_item.product:edit, return_item.product:read, return_item.quantity:edit, return_item.quantity:read, return_item.return_request:edit, return_item.return_request:read, return_item:create, return_item:delete, return_item:edit, return_item:read, return_request.account:edit, return_request.account:read, return_request.contract:edit, return_request.contract:read, return_request.description:edit, return_request.description:read, return_request.erp_ref:edit, return_request.erp_ref:read, return_request.from_erp:edit, return_request.from_erp:read, return_request.item_count:edit, return_request.item_count:read, return_request.kind:edit, return_request.kind:read, return_request.name:edit, return_request.name:read, return_request.order:edit, return_request.order:read, return_request.owner_name:edit, return_request.owner_name:read, return_request.reason:edit, return_request.reason:read, return_request.received_on:edit, return_request.received_on:read, return_request.result:edit, return_request.result:read, return_request.status.change:run, return_request.status:edit, return_request.status:read, return_request:create, return_request:delete, return_request:edit, return_request:read"
+      },
+      "reason": "F15 정의 승인(dio, 2026-12-10 16:36 KST 카드 \"추천대로 시작\", 결정 2): 영업 사원·관리자 역할에 새 개체 교환·반품과 그 품목의 권한, 교환·반품 상태 바꾸기(접수→처리 중→완료)를 준다.",
+      "changeId": "F15-101"
+    },
+    {
+      "rule": "P6",
+      "file": "metadata/security/profiles.json",
+      "from": null,
+      "to": {
+        "kind": "grant-widened",
+        "role": "SALES_REP",
+        "gained": "return_item.item_name:edit, return_item.item_name:read, return_item.line_no:edit, return_item.line_no:read, return_item.name:edit, return_item.name:read, return_item.note:edit, return_item.note:read, return_item.owner_name:edit, return_item.owner_name:read, return_item.product:edit, return_item.product:read, return_item.quantity:edit, return_item.quantity:read, return_item.return_request:edit, return_item.return_request:read, return_item:create, return_item:delete, return_item:edit, return_item:read, return_request.account:edit, return_request.account:read, return_request.contract:edit, return_request.contract:read, return_request.description:edit, return_request.description:read, return_request.erp_ref:edit, return_request.erp_ref:read, return_request.from_erp:edit, return_request.from_erp:read, return_request.item_count:edit, return_request.item_count:read, return_request.kind:edit, return_request.kind:read, return_request.name:edit, return_request.name:read, return_request.order:edit, return_request.order:read, return_request.owner_name:edit, return_request.owner_name:read, return_request.reason:edit, return_request.reason:read, return_request.received_on:edit, return_request.received_on:read, return_request.result:edit, return_request.result:read, return_request.status.change:run, return_request.status:edit, return_request.status:read, return_request:create, return_request:delete, return_request:edit, return_request:read"
+      },
+      "reason": "F15 정의 승인(dio, 2026-12-10 16:36 KST 카드 \"추천대로 시작\", 결정 2): 영업 사원·관리자 역할에 새 개체 교환·반품과 그 품목의 권한, 교환·반품 상태 바꾸기(접수→처리 중→완료)를 준다.",
+      "changeId": "F15-101"
+    }
+  ]
 }
