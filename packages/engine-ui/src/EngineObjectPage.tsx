@@ -21,6 +21,7 @@ import { StageBar } from './StageBar';
 import { DisplayOptions, errorWithFix, failureOf } from './text';
 import { useLoad } from './use-load';
 import { FilePanel, showFiles } from './FileList';
+import { CommentPanel, showComments } from './CommentList';
 import { LinesPanel } from './LinesEditor';
 
 type Notice = { id: string; duplicates: { key: string[]; count: number }[] };
@@ -93,13 +94,15 @@ function DetailScreen({ client, model, locale, id, navigate, display, notice }: 
   const actions = useLoad(`${model.object.key}/${id}/actions/${stamp}`, () => actionState(client, model.object.key, id));
   const refresh = () => { record.reload(); actions.reload(); };
   // F5-5: while a request is open the record is locked; the edit button is hidden (the server refuses the write anyway).
-  const locked = actions.state === 'ready' && !!actions.data?.available?.pending;
+  // F15-3: a record the user reads only through a read-only rule is locked the same way.
+  const readOnly = record.state === 'ready' && record.data.readOnly === true;
+  const locked = readOnly || (actions.state === 'ready' && !!actions.data?.available?.pending);
   // F10-4: the current stage's key fields are saved like the form; the record and its actions are read again after.
   const save = async (values: Record<string, FieldValue>) => { const r = await saveRecord(client, model, 'edit', values, id); if (r.ok) refresh(); return r; };
   const findUsers = useCallback((text: string) => client.users!(text).then(r => r.items), [client]);
   const [deleteError, setDeleteError] = useState<string>();
   // F11: shown only when the host can delete and the server says this user may; a refusal (e.g. still referenced) stays on the record.
-  const onDelete = client.remove && model.access.delete ? async () => {
+  const onDelete = client.remove && model.access.delete && !readOnly ? async () => {
     try { await client.remove!(model.object.key, id); navigate({ mode: 'list' }); }
     catch (error) { setDeleteError(errorWithFix(model, failureOf(error).code)); }
   } : undefined;
@@ -120,6 +123,7 @@ function DetailScreen({ client, model, locale, id, navigate, display, notice }: 
           {model.related.filter(r => !model.lines?.some(l => l.object === r.object && l.via === r.field)).map(r => <RelatedLoader key={`${r.object}.${r.field}`} client={client} locale={locale} parentId={record.data.id} related={r} navigate={navigate} display={display} />)}
           {model.lines?.map(l => <LinesPanel key={`${l.object}.${record.data.values.updated_at ?? ''}`} client={client} model={model} record={record.data} def={l} editable={!locked && model.access.edit !== false} display={display} onSaved={refresh} />)}
           {client.action && <Pending loaded={actions} model={model}>{() => actions.state === 'ready' && actions.data && <ActionArea client={client} model={model} id={record.data.id} state={actions.data} onDone={() => { setOpenAction(undefined); refresh(); }} display={display} open={openAction} />}</Pending>}
+          {showComments(client, model) && <CommentPanel client={client} model={model} id={record.data.id} />}
           {showFiles(client, model) && <FilePanel client={client} model={model} id={record.data.id} />}
           {client.history && <HistoryLoader client={client} model={model} id={record.data.id} stamp={String(record.data.values.updated_at ?? '')} display={display} />}
         </DetailView>

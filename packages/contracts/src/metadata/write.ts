@@ -1,7 +1,7 @@
 // filesFromBundle: writes a MetadataBundle as metadata/ files. Deterministic: same bundle, same bytes, sorted by path.
 import { MAX_FILE_BYTES, MAX_FILE_LINES, byteCount, canonicalJson, lineCount } from './canonical';
 import { MetadataFile } from './files';
-import { OBJECT_FILES, ORG_DIR, ROOT, SECURITY_DIR, chunkName, namespaceOf, safeName, scopeKeyToDir } from './layout';
+import { OBJECT_FILES, ORG_DIR, ROOT, SECURITY_DIR, SETS_DIR, chunkName, namespaceOf, safeName, scopeKeyToDir } from './layout';
 import { FieldDef, MetadataBundle, MetadataBundleInput, metadataBundleSchema } from './schemas';
 import { overlayName } from './validate';
 import { screenEntryFiles } from './screen-files';
@@ -41,6 +41,22 @@ function actionFiles(dir: string, value: { entity: string; actions: unknown[] })
     const next = canonicalJson({ entity: value.entity, actions: [...current, a] });
     if (current.length && (lineCount(next) > CHUNK_LINES || byteCount(next) > CHUNK_BYTES)) flush();
     current.push(a);
+  }
+  flush();
+  return out;
+}
+
+/** F15-1: security/permission-sets.json when it fits; otherwise permission-sets/01.json, ... each `{ items }` with whole sets. */
+export function permissionSetFiles(items: unknown[]): MetadataFile[] {
+  const dir = `${ROOT}${SECURITY_DIR}`, whole = canonicalJson({ items });
+  if (lineCount(whole) <= MAX_FILE_LINES && byteCount(whole) <= MAX_FILE_BYTES) return [{ path: `${dir}/permission-sets.json`, content: whole }];
+  const out: MetadataFile[] = [];
+  let current: unknown[] = [];
+  const flush = () => { if (current.length) out.push({ path: `${dir}/${SETS_DIR}/${chunkName(out.length + 1)}`, content: canonicalJson({ items: current }) }); current = []; };
+  for (const item of items) {
+    const next = canonicalJson({ items: [...current, item] });
+    if (current.length && (lineCount(next) > CHUNK_LINES || byteCount(next) > CHUNK_BYTES)) flush();
+    current.push(item);
   }
   flush();
   return out;
@@ -95,7 +111,7 @@ export function filesFromBundle(input: MetadataBundle | MetadataBundleInput): Me
     overlays.set(path, [...(overlays.get(path) ?? []), ...o.overrides]);
   }
   for (const [path, overrides] of overlays) put(path, { overrides });
-  if (bundle.permissionSets.length) put(`${SECURITY_DIR}/permission-sets.json`, { items: bundle.permissionSets });
+  if (bundle.permissionSets.length) files.push(...permissionSetFiles(bundle.permissionSets));
   // A profiles file is written whenever it was declared, also empty: an empty list denies everything, no file narrows nothing.
   if (bundle.profiles !== undefined) put(`${SECURITY_DIR}/profiles.json`, { items: bundle.profiles });
   for (const chart of bundle.orgCharts) put(`${SECURITY_DIR}/${ORG_DIR}/${name(chart.key)}.json`, chart);

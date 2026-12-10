@@ -204,6 +204,7 @@ F10-5: 한 파일에 들어가지 않는 화면은 `objects/<개체>/screens/<�
 | `R10_REQUIRED_HIDDEN` | error | `validateBundle` | 필수 필드 "{field}" 이(가) 하나뿐인 입력 화면 "{screen}" 에 보이지 않습니다. |
 | `R11_ACCESS_FIELD_TYPE` | error | `validateBundle` | 행 권한 규칙의 필드 "{field}"({type}) 에는 사용자·조직 ID 를 담을 수 없습니다. 글자(text)나 참조(reference) 필드를 쓰세요. |
 | `R11_ACCESS_NONE_MIXED` | error | `validateBundle` | 행 권한 규칙 "none" 은 다른 규칙과 함께 둘 수 없습니다. 규칙은 하나라도 맞으면 보이므로 "none" 은 아무 뜻이 없습니다. |
+| `R11_ACCESS_WHERE` | error | `validateBundle` | 행 권한 규칙의 값 조건(where)이 맞지 않습니다: 필드 "{field}" 은(는) 코드 묶음이 있는 선택형(enum) 필드여야 하고, 값 "{value}" 은(는) 그 묶음의 코드여야 하며 두 번 나오면 안 됩니다. |
 | `R12_TITLE_FIELD_TYPE` | error | `validateBundle` | 제목 필드 "{field}" 는 글자 필드여야 합니다(지금: {type}). |
 | `R13_MENU_CYCLE` | error | `validateBundle` | 메뉴 "{id}" 의 상위 메뉴가 돌고 돌아 자기 자신에게 돌아옵니다. |
 | `R13_MENU_DEPTH` | error | `validateBundle` | 메뉴 "{id}" 가 너무 깊습니다. 메뉴는 {max}단계까지 둘 수 있습니다. |

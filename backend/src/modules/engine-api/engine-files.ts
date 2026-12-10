@@ -41,7 +41,9 @@ export class EngineFiles {
     const grants = opened.caller.actor.grants, key = opened.shape.key;
     const may = (a: ObjectAction) => !grants || canObject(grants, key, a);
     const enabled = opened.current.model.object(key)?.object.files?.enabled === true;
-    return { ...opened, id, table: tableOf(opened.shape), enabled, edit: may('edit'), del: may('delete'), user: opened.caller.actor.userId };
+    // F15-3: uploads and deletes need the row inside the write rules; a read-only row only lists and downloads.
+    const writable = matchesPredicate(opened.writePredicate, found.values);
+    return { ...opened, id, table: tableOf(opened.shape), enabled, edit: writable && may('edit'), del: writable && may('delete'), user: opened.caller.actor.userId };
   }
   private view(o: { edit: boolean; del: boolean; user: string; enabled: boolean }, f: RecordFile): FileView {
     return { id: f.id, name: f.name, size: f.size, contentType: f.contentType, uploadedAt: f.uploadedAt, uploadedBy: f.uploadedBy,
@@ -52,8 +54,8 @@ export class EngineFiles {
     return this.db.transaction(async query => {
       if (o.current.check) await assertStillPublished(query, o.current.check, 'shared');
       const tx = recordTx(query, at);
-      const row = await tx.getForUpdate(o.shape, o.scope, o.predicate, o.id);
-      if (!row || !matchesPredicate(o.predicate, row.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
+      const row = await tx.getForUpdate(o.shape, o.scope, o.writePredicate, o.id);
+      if (!row || !matchesPredicate(o.writePredicate, row.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
       await assertNotPending(o.shape, o.scope, tx, o.id);
       return work(query);
     }).catch(error => { throw error instanceof StaleVersionError ? new EngineApiError(503, 'PUBLISHED_METADATA_CHANGED') : error; });

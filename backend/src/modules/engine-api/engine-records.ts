@@ -11,7 +11,7 @@ import { deleteRecord } from './engine-delete';
 import { saveLines } from './engine-lines';
 import { referenceLabels, type RecordLabels } from './engine-lookup';
 import { listQuery } from './engine-list-query';
-import { accessPredicate, buildUiModel, canAction, canObject, fieldAccessOf, isUiLocale, matchesPredicate, objectOffForCompany, readableValues, uiForActor, uiForCompany, secureActor } from '@dio-crm/engine';
+import { accessPredicate, writeRules, buildUiModel, canAction, canObject, fieldAccessOf, isUiLocale, matchesPredicate, objectOffForCompany, readableValues, uiForActor, uiForCompany, secureActor } from '@dio-crm/engine';
 import type { Actor, FieldAccessOf, ObjectAction, RecordError, RecordValue, RuntimeModel, AccessPredicate, UiModel } from '@dio-crm/engine';
 import { PublishedCheck } from '../../database/crm-meta-published';
 import { FilterError } from '../../database/crm-obj-filter';
@@ -102,12 +102,14 @@ export class EngineRecords {
     if (action !== 'read') needObject(caller.actor, object.object.key, action);
     const access = fieldAccessOf(caller.actor.grants, object.object.key);
     const rules = current.model.rowAccess(objectKey);
-    const predicate = accessPredicate(rules, caller.actor);
+    // F15-3: writes see only the rows of rules that are not read-only.
+    const writePredicate = accessPredicate(writeRules(rules), caller.actor);
+    const predicate = action === 'read' ? accessPredicate(rules, caller.actor) : writePredicate;
     // More ids than one statement can carry: refused rather than answered with a part of the rows.
     if (accessValueCount(predicate) > MAX_ACCESS_VALUES) throw new EngineApiError(403, 'ACCESS_TOO_WIDE');
     const shape = await current.shape(object.object.key);
     const scope: RecordScope = { companyId: caller.companyId, actor: caller.actor.userId };
-    return { current, shape, rules, scope, predicate, access, caller };
+    return { current, shape, rules, scope, predicate, writePredicate, access, caller };
   }
 
   /** Internal (F5-4 texts): the published model, without any access check. */
@@ -169,20 +171,22 @@ export class EngineRecords {
     needCompany(current.model, built.object.key, caller.companyCode);
     const key = built.object.key, grants = caller.actor.grants;
     const ui = uiForCompany(uiForActor(built, caller.actor, current.model), current.model, caller.companyCode);
-    const open = accessPredicate(current.model.rowAccess(objectKey), caller.actor).kind !== 'none';
-    const may = (a: ObjectAction) => open && (!grants || canObject(grants, key, a));
+    const rules = current.model.rowAccess(objectKey), some = (r: typeof rules) => accessPredicate(r, caller.actor).kind !== 'none';
+    const may = (a: ObjectAction) => some(a === 'read' ? rules : writeRules(rules)) && (!grants || canObject(grants, key, a));
     const changeOwner = `${key}.owner.change`, ownerChange = may('edit') && (grants ? canAction(grants, changeOwner) : caller.actor.permissions.includes(changeOwner));
     return { ...ui, versionId: current.versionId, access: { read: may('read'), create: may('read') && may('create'), edit: may('read') && may('edit'), delete: may('read') && may('delete'), ownerChange } };
   }
 
   /** `labels` (F11-2): the names of the records it points at, when it points at any. */
-  async get(caller: Caller, objectKey: string, rawId: string): Promise<StoredRecord & { labels?: RecordLabels }> {
+  /** `readOnly` (F15-3): seen only through read-only rules (no edit, delete or action). */
+  async get(caller: Caller, objectKey: string, rawId: string): Promise<StoredRecord & { labels?: RecordLabels; readOnly?: true }> {
     const id = idOf(rawId);
-    const { current, shape, scope, predicate, access } = await this.open(caller, objectKey);
+    const { current, shape, scope, predicate, writePredicate, access } = await this.open(caller, objectKey);
     const found = await this.store.get(shape, scope, predicate, id);
     if (!found || !matchesPredicate(predicate, found.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
     const record = shaped(found, access), labels = await referenceLabels(this, caller, current.model, objectKey, [record], access);
-    return Object.keys(labels).length ? { ...record, labels } : record;
+    const ro = matchesPredicate(writePredicate, found.values) ? {} : { readOnly: true as const };
+    return { ...record, ...(Object.keys(labels).length ? { labels } : {}), ...ro };
   }
 
   /** Field changes of a record the caller can read (F3-5), only of fields the caller may read; oldest first. */

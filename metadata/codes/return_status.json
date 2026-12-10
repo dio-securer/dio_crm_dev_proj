@@ -1,0 +1,23 @@
+{
+  "key": "return_status",
+  "values": [
+    {
+      "active": true,
+      "code": "RECEIVED",
+      "labelKey": "return_request.code.status.RECEIVED",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "IN_PROGRESS",
+      "labelKey": "return_request.code.status.IN_PROGRESS",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "DONE",
+      "labelKey": "return_request.code.status.DONE",
+      "order": 2
+    }
+  ]
+}

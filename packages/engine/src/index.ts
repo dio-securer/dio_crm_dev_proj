@@ -2,7 +2,7 @@
 export { loadRuntimeModel } from './model';
 export type { RuntimeModel, RuntimeLoad, LoadIssue } from './model';
 export * from './rules';
-export { canAccessRow, filterRows, accessPredicate, matchesPredicate } from './row-access';
+export { canAccessRow, filterRows, accessPredicate, matchesPredicate, writeRules } from './row-access';
 export type { Actor, RowAccessRule, AccessPredicate, Row } from './row-access';
 export * from './versions';
 export * from './records';

@@ -22,7 +22,7 @@ test('the five objects are in the published model with their parents', () => {
   assert.equal(m.field('order_item', 'order').referenceObject, 'order');
   assert.equal(m.field('order_item', 'product').referenceObject, 'product');
   const ui = buildUiModel(m, 'contract', 'ko-KR');
-  assert.deepEqual(ui.related.map(r => r.object).sort(), ['order', 'payment_schedule']);
+  assert.deepEqual(ui.related.map(r => r.object).sort(), ['order', 'payment_schedule', 'return_request']);
   assert.deepEqual(ui.stages.states, ['DRAFT', 'REQUESTED', 'APPROVED', 'REJECTED']);
 });
 

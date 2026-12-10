@@ -2,7 +2,7 @@
 // accessPredicate gives the same answer as canAccessRow in a form a data layer can turn into a query (F2-4).
 
 import type { RowAccessRule } from '@dio-crm/contracts/metadata';
-import type { PermissionGrants } from './security/permissions';
+import { canAction, type PermissionGrants } from './security/permissions';
 /** The rule shape is the settings schema of access.json (contracts), so settings and evaluator cannot drift apart. */
 export type { RowAccessRule };
 
@@ -28,15 +28,22 @@ export type AccessPredicate =
   | { kind: 'none' }
   | { kind: 'anyOf'; terms: { field: string; values: string[] }[] };
 
+/** The rule's permission comes from the token or (F15-3) from the permission sets of the settings (`actions`). */
 function applies(rule: RowAccessRule, actor: Actor): boolean {
   if (rule.kind === 'none') return false;
-  return rule.permission === undefined || actor.permissions.includes(rule.permission);
+  if (rule.permission === undefined || actor.permissions.includes(rule.permission)) return true;
+  return actor.grants !== undefined && canAction(actor.grants, rule.permission);
+}
+
+/** F15-3: the rules that let an actor write what they show (every rule but the read-only ones). */
+export function writeRules(rules: readonly RowAccessRule[]): RowAccessRule[] {
+  return rules.filter(r => r.kind === 'none' || !r.readOnly);
 }
 
 function termOf(rule: RowAccessRule, actor: Actor): { field: string; values: string[] } | 'all' | undefined {
   if (!applies(rule, actor)) return undefined;
   switch (rule.kind) {
-    case 'all': return 'all';
+    case 'all': return rule.where ? { field: rule.where.field, values: [...rule.where.values] } : 'all';
     case 'own': return { field: rule.ownerField, values: [actor.userId] };
     case 'members': return { field: rule.ownerField, values: [...(actor.memberIds ?? [])] };
     case 'unit': return { field: rule.unitField, values: [...(actor.unitIds ?? [])] };

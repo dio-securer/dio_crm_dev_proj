@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { fitsLimits, byteCount, lineCount } from './canonical';
 import { Issue, issue, sortIssues } from './issues';
 import {
-  CHUNK_PATTERN, chunkName as CHUNK_NAME, GLOBAL_FILES, ORG_DIR, SECURITY_DIR, SECURITY_FILES, SECURITY_FILE_SCHEMAS, GLOBAL_FILE_SCHEMAS, IGNORED_NAMES, OBJECT_FILES, OBJECT_FILE_SCHEMAS, ROOT, codeGroupFileSchema,
+  CHUNK_PATTERN, chunkName as CHUNK_NAME, GLOBAL_FILES, ORG_DIR, SECURITY_DIR, SETS_DIR, SECURITY_FILES, SECURITY_FILE_SCHEMAS, GLOBAL_FILE_SCHEMAS, IGNORED_NAMES, OBJECT_FILES, OBJECT_FILE_SCHEMAS, ROOT, codeGroupFileSchema,
   deprecationsFileSchema, dirToScopeKey, fieldsFileSchema, namespaceOf, objectFileSchema, overlayFileSchema, screenEntrySchema,
   semanticFileSchema, translationFileSchema,
 } from './layout';
@@ -23,6 +23,7 @@ export function bundleFromFiles(files: MetadataFile[]): LoadResult {
   const raw: Record<string, any> = { schemaVersion: 1, objects: [], deprecations: [], overlays: [], orgCharts: [] };
   const codeGroups: any[] = [], translations: any[] = [];
   const codeChunks = new Map<string, Map<number, any>>();
+  const setChunks = new Map<number, any[]>();
   const misplaced = (path: string, detail: string) => issues.push(issue('F02_MISPLACED_FILE', path, { detail }));
   const parse = <T extends z.ZodTypeAny>(schema: T, value: unknown, path: string): z.infer<T> | undefined => {
     const r = schema.safeParse(value);
@@ -63,6 +64,9 @@ export function bundleFromFiles(files: MetadataFile[]): LoadResult {
     } else if (depth === 2 && parts[0] === SECURITY_DIR && name in SECURITY_FILES) {
       const prop = SECURITY_FILES[name as keyof typeof SECURITY_FILES];
       raw[prop] = parse(SECURITY_FILE_SCHEMAS[prop], value, path)?.items ?? [];
+    } else if (depth === 3 && parts[0] === SECURITY_DIR && parts[1] === SETS_DIR && CHUNK_PATTERN.test(name)) {
+      const items = parse(SECURITY_FILE_SCHEMAS.permissionSets, value, path)?.items;
+      if (items) setChunks.set(Number(stem), items);
     } else if (depth === 3 && parts[0] === SECURITY_DIR && parts[1] === ORG_DIR) {
       const chart = parse(orgChartSchema, value, path);
       if (chart && chart.key !== stem) misplaced(path, DETAILS.nameMismatch); else if (chart) raw.orgCharts.push(chart);
@@ -119,6 +123,13 @@ export function bundleFromFiles(files: MetadataFile[]): LoadResult {
       else p.screens.push(joinScreenChunks(order.map(n => m.get(n))));
     }
     raw.objects.push({ object: { ...p.object, fields }, screens: p.screens, ...p.rest });
+  }
+  // F15-1: permission set chunks joined in number order; never next to permission-sets.json.
+  if (setChunks.size) {
+    const order = [...setChunks.keys()].sort((a, b) => a - b);
+    if (raw.permissionSets !== undefined) misplaced(`${ROOT}${SECURITY_DIR}/permission-sets.json`, DETAILS.setsTwice);
+    else if (order.some((n, i) => n !== i + 1)) misplaced(`${ROOT}${SECURITY_DIR}/${SETS_DIR}`, DETAILS.setsChunkGap);
+    else raw.permissionSets = order.flatMap(n => setChunks.get(n)!);
   }
   for (const [key, m] of [...codeChunks].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
     const order = [...m.keys()].sort((a, b) => a - b), chunks = order.map(n => m.get(n));

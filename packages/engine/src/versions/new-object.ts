@@ -2,7 +2,7 @@
 // refusal listed; nothing is written when one is refused. The caller then runs the load checks (loadRuntimeModel) and, in a
 // PR, the comparison with the base (a grant is a D08 widening a person declares). More fields come later through the field
 // editor or `pnpm crm add-field`; a parent link only here, since those cannot add a reference field.
-import { MENU_ICONS, REQUIRED_LOCALES, canonicalJson } from '@dio-crm/contracts/metadata';
+import { MENU_ICONS, REQUIRED_LOCALES, canonicalJson, permissionSetFiles } from '@dio-crm/contracts/metadata';
 import type { MetadataBundle, MetadataFile } from '@dio-crm/contracts/metadata';
 import { labelsOf } from './field-edit-input';
 import type { Labels } from './field-edit-input';
@@ -101,17 +101,21 @@ export function applyNewObject(files: readonly MetadataFile[], bundle: MetadataB
     parsed.set('metadata/menu.json', menu);
     for (const l of REQUIRED_LOCALES) parsed.set(`metadata/terms/${l}/menu.json`, { ...read(`metadata/terms/${l}/menu.json`), [`menu.${key}`]: plural[l] });
   }
+  // F15-1: the sets are one file or chunks (security/permission-sets/NN.json); they are written back the way that fits.
+  const SETS = 'metadata/security/permission-sets', isSets = (p: string) => p === `${SETS}.json` || (p.startsWith(`${SETS}/`) && p.endsWith('.json'));
+  let setFiles: MetadataFile[] | undefined;
   if (input.grants?.length) {
-    const sets = read('metadata/security/permission-sets.json');
+    const items: Json[] = files.filter(f => isSets(f.path)).sort((a, b) => (a.path < b.path ? -1 : 1)).flatMap(f => JSON.parse(f.content).items);
     for (const g of input.grants) {
-      const set = sets.items.find((s: Json) => s.key === g.set);
+      const set = items.find((s: Json) => s.key === g.set);
       const write = g.level !== 'read';
       set.objects[key] = { create: write, delete: g.level === 'all', edit: write, read: true };
       set.fields[key] = { '*': { edit: write, read: true } };
     }
-    parsed.set('metadata/security/permission-sets.json', sets);
+    setFiles = permissionSetFiles(items);
   }
-  const out = files.filter(f => !parsed.has(f.path)).map(f => ({ path: f.path, content: f.content }));
+  const out = files.filter(f => !parsed.has(f.path) && !(setFiles && isSets(f.path))).map(f => ({ path: f.path, content: f.content }));
   for (const [path, value] of parsed) out.push({ path, content: canonicalJson(value) });
+  for (const f of setFiles ?? []) out.push(f);
   return { files: out, refusals };
 }

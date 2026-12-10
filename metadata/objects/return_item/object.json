@@ -1,0 +1,7 @@
+{
+  "aliases": [],
+  "key": "return_item",
+  "labelKey": "return_item.label",
+  "pluralLabelKey": "return_item.plural",
+  "titleField": "item_name"
+}

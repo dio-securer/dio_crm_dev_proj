@@ -203,6 +203,15 @@
       "object": "product",
       "order": 50,
       "parentId": "deals"
+    },
+    {
+      "active": true,
+      "icon": "order",
+      "id": "return_request",
+      "labelKey": "menu.return_request",
+      "object": "return_request",
+      "order": 60,
+      "parentId": "deals"
     }
   ]
 }

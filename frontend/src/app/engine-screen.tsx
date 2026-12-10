@@ -36,6 +36,9 @@ const client: EngineClient = {
   },
   removeFile: (object, id, fileId) => apiDelete(engineApi.files(object, id, fileId)),
   fileEvents: (object, id) => apiGet(`${engineApi.files(object, id)}/events`),
+  comments: (object, id) => apiGet(`${engineApi.record(object, id)}/comments`),
+  addComment: (object, id, body) => apiPost(`${engineApi.record(object, id)}/comments`, { body }),
+  removeComment: (object, id, commentId) => apiDelete(`${engineApi.record(object, id)}/comments/${encodeURIComponent(commentId)}`),
   saveLines: (object, id, child, body) => apiPut(`${engineApi.record(object, id)}/lines/${encodeURIComponent(child)}`, body),
 };
 

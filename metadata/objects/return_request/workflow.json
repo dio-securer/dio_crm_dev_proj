@@ -1,0 +1,69 @@
+{
+  "enabled": true,
+  "entity": "return_request",
+  "startState": "RECEIVED",
+  "stateDetails": [
+    {
+      "guideKey": "return_request.guide.RECEIVED",
+      "keyFields": [
+        "kind",
+        "reason",
+        "received_on"
+      ],
+      "state": "RECEIVED"
+    },
+    {
+      "guideKey": "return_request.guide.IN_PROGRESS",
+      "keyFields": [
+        "kind",
+        "reason",
+        "result"
+      ],
+      "state": "IN_PROGRESS"
+    },
+    {
+      "guideKey": "return_request.guide.DONE",
+      "keyFields": [
+        "result"
+      ],
+      "state": "DONE"
+    }
+  ],
+  "states": [
+    "RECEIVED",
+    "IN_PROGRESS",
+    "DONE"
+  ],
+  "transitions": [
+    {
+      "actionKey": "start",
+      "from": "RECEIVED",
+      "guard": {
+        "field": "status",
+        "op": "eq",
+        "value": "RECEIVED"
+      },
+      "to": "IN_PROGRESS"
+    },
+    {
+      "actionKey": "complete",
+      "from": "IN_PROGRESS",
+      "guard": {
+        "field": "status",
+        "op": "eq",
+        "value": "IN_PROGRESS"
+      },
+      "to": "DONE"
+    },
+    {
+      "actionKey": "reopen",
+      "from": "DONE",
+      "guard": {
+        "field": "status",
+        "op": "eq",
+        "value": "DONE"
+      },
+      "to": "IN_PROGRESS"
+    }
+  ]
+}
