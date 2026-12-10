@@ -3,14 +3,14 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { RECEIVE_INTERFACES, rowKeyOf, minutesUntilNext } = require('../dist');
 
-test('the nine receive tables with a stamp, each with the primary key seen on 158', () => {
+test('the eleven receive tables with a stamp, each with the primary key seen on 158', () => {
   assert.deepEqual(RECEIVE_INTERFACES.map(i => i.table).sort(),
-    ['DMA100_CRM', 'DMG150_CRM', 'DMG900_CRM', 'LEM300_CRM', 'SDB150_CRM', 'SDC100_SUM_CRM', 'SDC450_CRM', 'SDD100_CRM', 'SDE100_CRM']);
+    ['BCV300_CRM', 'DMA100_CRM', 'DMG150_CRM', 'DMG900_CRM', 'LEM300_CRM', 'SDB150_CRM', 'SDC100_SUM_CRM', 'SDC450_CRM', 'SDC991_CRM', 'SDD100_CRM', 'SDE100_CRM']);
   assert.deepEqual(RECEIVE_INTERFACES.find(i => i.table === 'SDB150_CRM').key, ['co_cd', 'so_no', 'so_sq']);
   for (const i of RECEIVE_INTERFACES) assert.equal(i.stamp, 'itrg_cdt');
   const at = t => RECEIVE_INTERFACES.find(i => i.table === t);
   assert.deepEqual([at('DMA100_CRM').dailyAt, at('DMG150_CRM').dailyAt, at('DMG900_CRM').dailyAt], ['07:00', '06:57', '06:58']);
-  assert.deepEqual(['SDE100_CRM', 'SDD100_CRM', 'SDC450_CRM', 'SDC100_SUM_CRM', 'SDB150_CRM', 'LEM300_CRM'].map(t => at(t).everyMin), [60, 60, 60, 60, 65, 62]);
+  assert.deepEqual(['SDE100_CRM', 'SDD100_CRM', 'SDC450_CRM', 'SDC100_SUM_CRM', 'SDB150_CRM', 'LEM300_CRM', 'BCV300_CRM', 'SDC991_CRM'].map(t => at(t).everyMin), [60, 60, 60, 60, 65, 62, 60, 60]);
 });
 
 test('the row key joins the key values in key order, case of the column names ignored, and refuses a missing one', () => {

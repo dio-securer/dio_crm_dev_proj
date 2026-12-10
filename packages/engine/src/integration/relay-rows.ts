@@ -24,6 +24,8 @@ export const RECEIVE_INTERFACES: readonly ReceiveInterface[] = [
   R(60, 'SDE100_CRM', 'co_cd', 'cont_no', 'col_no'), R(60, 'SDD100_CRM', 'co_cd', 'cont_no', 'sal_no'), R(65, 'SDB150_CRM', 'co_cd', 'so_no', 'so_sq'),
   R(62, 'LEM300_CRM', 'co_cd', 'mov_no', 'mov_sq'), R(60, 'SDC450_CRM', 'co_cd', 'h_cont_no', 'h_prime_no', 'd_equip_seq'),
   R(60, 'SDC100_SUM_CRM', 'co_cd', 'cust_cd', 'cont_no', 'to_cont_no', 'fr_cont_no'),
+  // Found on 158 under _CRM names (dio, 2026-12-10), not the _IF names of the documents.
+  R(60, 'BCV300_CRM', 'co_cd', 'cust_cd', 'seq', 'fr_dt'), R(60, 'SDC991_CRM', 'co_cd', 'cont_kind_bc', 'cont_method_bc'),
 ];
 
 /** A row's key as text: the key values in key order (a JSON array). */
