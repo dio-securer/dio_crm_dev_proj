@@ -71,7 +71,7 @@
     },
     {
       "aliases": [],
-      "enumCodeGroup": "contract_package_division",
+      "commonCode": "SD707",
       "key": "package_division",
       "labelKey": "contract.field.package_division",
       "required": false,
@@ -89,7 +89,7 @@
     },
     {
       "aliases": [],
-      "enumCodeGroup": "contract_package_type",
+      "commonCode": "SD700",
       "key": "package_type",
       "labelKey": "contract.field.package_type",
       "required": false,
@@ -98,7 +98,7 @@
     },
     {
       "aliases": [],
-      "enumCodeGroup": "contract_package_detail",
+      "commonCode": "SD702",
       "key": "package_detail",
       "labelKey": "contract.field.package_detail",
       "required": false,
@@ -200,7 +200,7 @@
     },
     {
       "aliases": [],
-      "enumCodeGroup": "contract_currency",
+      "commonCode": "BC400",
       "key": "currency",
       "labelKey": "contract.field.currency",
       "required": false,

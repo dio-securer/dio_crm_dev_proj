@@ -52,7 +52,7 @@
     },
     {
       "aliases": [],
-      "enumCodeGroup": "order_type",
+      "commonCode": "SD250",
       "key": "order_type",
       "labelKey": "order.field.order_type",
       "required": false,
@@ -88,7 +88,7 @@
     },
     {
       "aliases": [],
-      "enumCodeGroup": "order_delivery_type",
+      "commonCode": "BC912",
       "key": "delivery_type",
       "labelKey": "order.field.delivery_type",
       "required": true,

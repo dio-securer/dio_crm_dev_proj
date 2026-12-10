@@ -15,6 +15,7 @@ export const EDITOR_LINKS = [
   { to: '/engine-admin/rules', labelKey: 'nav.engineRules', icon: 'ops', mobilePrimary: false, end: false },
   { to: '/engine-admin/fields', labelKey: 'nav.engineFields', icon: 'ops', mobilePrimary: false, end: false },
   { to: '/engine-admin/codes', labelKey: 'nav.engineCodes', icon: 'ops', mobilePrimary: false, end: false },
+  { to: '/engine-admin/base-codes', labelKey: 'nav.engineBaseCodes', icon: 'ops', mobilePrimary: false, end: false },
   { to: '/engine-admin/menu', labelKey: 'nav.engineMenu', icon: 'ops', mobilePrimary: false, end: true },
   { to: '/engine-admin/terms', labelKey: 'nav.engineTerms', icon: 'ops', mobilePrimary: false, end: true },
   { to: '/engine-admin/versions', labelKey: 'nav.engineVersions', icon: 'ops', mobilePrimary: false, end: true },

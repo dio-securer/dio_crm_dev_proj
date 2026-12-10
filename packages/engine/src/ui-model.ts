@@ -3,6 +3,7 @@
 import { actionFeatureOn } from './records/actions';
 import { REQUIRED_LOCALES, isCreateScreen } from '@dio-crm/contracts/metadata';
 import type { FieldDef, FieldFormat, FilesSetting, ObjectBundle } from '@dio-crm/contracts/metadata';
+import { activeChoices } from './model';
 import type { RuntimeModel } from './model';
 import { readOnlyFields } from './records/validate';
 import { titleFieldOf } from './records/titles';
@@ -73,7 +74,7 @@ export const UI_TEXT_PREFIX = 'engine.';
 export const isUiLocale = (locale: unknown): locale is string => typeof locale === 'string' && REQUIRED_LOCALES.includes(locale);
 const byOrder = <T extends { order: number }>(list: readonly T[]) => [...list].sort((a, b) => a.order - b.order);
 
-function uiField(model: RuntimeModel, f: FieldDef, text: (key: string) => string, readOnly: ReadonlySet<string>): UiField {
+function uiField(model: RuntimeModel, f: FieldDef, text: (key: string) => string, readOnly: ReadonlySet<string>, locale: string): UiField {
   const out: UiField = { key: f.key, type: f.type, label: text(f.labelKey), required: f.required, system: f.system, readOnly: f.system || readOnly.has(f.key), deprecated: f.deprecated !== undefined };
   if (f.maxLength !== undefined) out.maxLength = f.maxLength;
   if (f.precision !== undefined) out.precision = f.precision;
@@ -85,6 +86,7 @@ function uiField(model: RuntimeModel, f: FieldDef, text: (key: string) => string
   if (f.max !== undefined) out.max = f.max;
   if (f.dependsOn !== undefined) out.dependsOn = f.dependsOn;
   if (f.type === 'enum' && f.enumCodeGroup) out.options = model.codeValues(f.enumCodeGroup).filter(c => c.active).map(c => ({ code: c.code, label: text(c.labelKey), ...(c.parent !== undefined ? { parent: c.parent } : {}) }));
+  if (f.type === 'enum' && f.commonCode) out.options = activeChoices(model, f, locale, text);
   return out;
 }
 
@@ -130,7 +132,7 @@ export function buildUiModel(model: RuntimeModel, objectKey: string, locale: str
   return {
     locale,
     object: { key: ob.object.key, label: text(ob.object.labelKey), pluralLabel: text(ob.object.pluralLabelKey) },
-    fields: ob.object.fields.map(f => uiField(model, f, text, readOnly)),
+    fields: ob.object.fields.map(f => uiField(model, f, text, readOnly, locale)),
     screens: uiScreens(model, ob, text),
     listViews: (ob.listViews?.views ?? []).map(v => ({ key: v.key, label: text(v.labelKey), columns: v.columns.map(real), sort: v.sort.map(s => ({ field: real(s.field), direction: s.direction })), pageSize: v.pageSize })),
     related: related(model, objectKey, text),
@@ -138,7 +140,7 @@ export function buildUiModel(model: RuntimeModel, objectKey: string, locale: str
       key: a.key, label: text(a.labelKey), confirm: text(a.confirmKey), permission: a.permission,
       ...(a.steps!.some(s => s.kind === 'create') ? { creates: [...new Set(a.steps!.flatMap(s => (s.kind === 'create' ? [s.object] : [])))] } : {}),
       inputs: (a.inputs ?? []).map(i => ({ key: i.key, label: text(i.labelKey), type: i.type, required: i.required, ...(i.referenceObject ? { referenceObject: i.referenceObject, ...(titleFieldOf(model, i.referenceObject) ? { lookup: true as const } : {}) } : {}), ...(i.within ? { within: { ...i.within } } : {}), ...(i.maxLength ? { maxLength: i.maxLength } : {}),
-        ...(i.codeGroup ? { options: model.codeValues(i.codeGroup).filter(c => c.active).map(c => ({ code: c.code, label: text(c.labelKey) })) } : {}) })),
+        ...(i.codeGroup || i.commonCode ? { options: activeChoices(model, i, locale, text) } : {}) })),
     })),
     texts,
     ...(ob.object.files?.enabled ? { files: uiFiles(model, ob.object.files, text, real) } : {}),

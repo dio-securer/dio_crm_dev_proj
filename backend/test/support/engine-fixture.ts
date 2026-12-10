@@ -12,6 +12,7 @@ import type { PeopleSource } from '../../src/database/crm-people';
 import { Caller, EngineRecords } from '../../src/modules/engine-api/engine-records';
 import type { OrgChartSource } from '../../src/modules/engine-api/engine-records';
 import { PublishedModels } from '../../src/modules/engine-api/published-model';
+import type { CommonCodeSource } from '../../src/database/crm-common-code-field';
 import { testDb } from './pglite-db';
 
 type File = { path: string; content: string };
@@ -92,6 +93,15 @@ export const caller = (userId: string, companyId = 1, more: Partial<Caller['acto
   ({ companyId, companyCode: companyCodeOf(companyId), actor: { userId, permissions: [], roles: ['BRANCH_MANAGER'], memberIds: [], unitIds: [], ...more } });
 export const NOW = new Date('2026-11-28T01:02:03.000Z');
 
+/** F13-304: the common codes of every company in the fixture: a few ERP codes of each main code the settings read. */
+export const TEST_COMMON_CODES: Record<string, string[]> = {
+  SD707: ['SD707100', 'SD707200'], SD700: ['SD700100', 'SD700200'], SD702: ['SD702100', 'SD702753'], BC400: ['BC400KRW', 'BC400USD'],
+  BC527: ['BC527310', 'BC527320'], SD250: ['SD250100'], BC912: ['BC9121', 'BC9123'],
+};
+export const testCommonCodes: CommonCodeSource = {
+  codes: async (_company, mains) => new Map(mains.map(m => [m, (TEST_COMMON_CODES[m] ?? []).map((code, i) => ({ code, names: { 'ko-KR': code, 'en-US': code }, active: true, order: i }))])),
+};
+
 export async function engineFixture(files: File[] | null = readMetadata(), charts?: OrgChartSource, people?: PeopleSource) {
   const db = testDb();
   // The memory version store, with the same step the SQL store takes when the pointer moves: the names of record
@@ -115,7 +125,7 @@ export async function engineFixture(files: File[] | null = readMetadata(), chart
     // The same check the SQL ports give, answered by the memory version store (there is no pointer row in the fake database).
     check: (expected: PublishedPointer): PublishedCheck => ({ expected, read: () => ports.readPointer(), files: async (_query, id) => (await ports.readFiles(id))?.files }),
   };
-  const api = new EngineRecords(new PublishedModels(ports), new SqlObjectRecords(db), () => NOW, charts, people);
+  const api = new EngineRecords(new PublishedModels(ports), new SqlObjectRecords(db), () => NOW, charts, people, testCommonCodes);
   return { db, versions, publish, api, ports };
 }
 export const LEAD = { hospital_name: 'H1', status: 'NEW' };

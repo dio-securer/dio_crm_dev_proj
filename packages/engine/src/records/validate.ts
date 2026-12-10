@@ -1,6 +1,7 @@
 // validateWrite: a create or update body against the object's metadata. Pure; every error is reported, not only the first.
 import { forCompany } from '@dio-crm/contracts/metadata';
 import type { FieldDef } from '@dio-crm/contracts/metadata';
+import { activeCodes } from '../model';
 import type { RuntimeModel } from '../model';
 import type { Actor, RowAccessRule } from '../row-access';
 import type { FieldAccessOf } from '../security/permissions';
@@ -25,9 +26,6 @@ const isPlainObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
 const isBlank = (v: unknown) => v === null || v === undefined || v === '';
 
-function activeCodes(model: RuntimeModel, field: FieldDef): string[] {
-  return field.enumCodeGroup ? model.codeValues(field.enumCodeGroup).filter(c => c.active).map(c => c.code) : [];
-}
 
 /**
  * `access` (F2-7): a field the actor may not read is answered exactly like a field that does not exist (UNKNOWN_FIELD),

@@ -55,7 +55,8 @@ export function checkActionSteps(ctx: Context, entity: string, action: EngineAct
     checkLabel(ctx, input.labelKey, `${p}/labelKey`);
     if (input.type === 'reference' && (!input.referenceObject || !ctx.objects.has(input.referenceObject))) ctx.add('R06_UNKNOWN_REFERENCE_OBJECT', `${p}/referenceObject`, { entity: input.referenceObject ?? '-' });
     if (input.within) checkWithin(ctx, action, input, `${p}/within`);
-    if ((input.type === 'enum') !== (input.codeGroup !== undefined) || (input.codeGroup !== undefined && !(ctx.bundle.codes?.groups ?? []).some(g => g.key === input.codeGroup)))
+    if (input.commonCode !== undefined) { if (input.type !== 'enum' || input.codeGroup !== undefined) ctx.add('R10_OPTION_NOT_ALLOWED', `${p}/commonCode`, { field: input.key, type: input.type, option: 'commonCode' }); }
+    else if ((input.type === 'enum') !== (input.codeGroup !== undefined) || (input.codeGroup !== undefined && !(ctx.bundle.codes?.groups ?? []).some(g => g.key === input.codeGroup)))
       ctx.add('R05_UNKNOWN_CODE_GROUP', `${p}/codeGroup`, { group: input.codeGroup ?? '-' });
   });
   const done = new Map<string, string>();

@@ -1,6 +1,6 @@
 // @dio-crm/engine — the shared engine that turns metadata/ into running behaviour: runtime model, row access, versions, records.
-export { loadRuntimeModel } from './model';
-export type { RuntimeModel, RuntimeLoad, LoadIssue } from './model';
+export { loadRuntimeModel, withCommonCodes, activeCodes, activeChoices } from './model';
+export type { RuntimeModel, RuntimeLoad, LoadIssue, CommonCodeValue, CodeRef } from './model';
 export * from './rules';
 export { canAccessRow, filterRows, accessPredicate, matchesPredicate, writeRules } from './row-access';
 export type { Actor, RowAccessRule, AccessPredicate, Row } from './row-access';

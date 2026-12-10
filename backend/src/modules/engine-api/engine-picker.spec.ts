@@ -12,9 +12,9 @@ async function setup() {
   const { api } = await engineFixture(readMetadata());
   const acc = await api.create(u1, 'account', { name: 'A' });
   const contract = async (name: string, approve: boolean) => {
-    const c = await api.create(u1, 'contract', { name, account: acc.id, contract_date: today, package_division: 'V01', package_type: 'V01', package_detail: 'V01', product_amount: 100, goods_amount: 0 });
+    const c = await api.create(u1, 'contract', { name, account: acc.id, contract_date: today, package_division: 'SD707100', package_type: 'SD700100', package_detail: 'SD702100', product_amount: 100, goods_amount: 0 });
     if (approve) {
-      await api.create(u1, 'payment_schedule', { contract: c.id, method: 'V01', first_date: today, first_amount: 100 });
+      await api.create(u1, 'payment_schedule', { contract: c.id, method: 'BC527310', first_date: today, first_amount: 100 });
       await api.action(u1, 'contract', c.id, 'request_erp', {});
       await api.action(u1, 'contract', c.id, 'erp_approve', { erp_contract_no: `E-${name}` });
     }
@@ -29,7 +29,7 @@ describe('engine API: narrowed pickers (F16-5)', () => {
     const draft = await contract('Draft', false), approved = await contract('Approved', true);
     expect((await lookupRecords(api, u1, 'contract', {})).items.map(h => h.name).sort()).toEqual(['Approved', 'Draft']);
     expect((await lookupRecords(api, u1, 'contract', { for: 'order.contract' })).items.map(h => h.name)).toEqual(['Approved']);
-    const order = { name: 'O', account: acc, order_date: today, delivery_type: 'V01' };
+    const order = { name: 'O', account: acc, order_date: today, delivery_type: 'BC9121' };
     const e = await errorOf(api.create(u1, 'order', { ...order, contract: draft }));
     expect(e?.errors).toEqual([{ code: 'NOT_ALLOWED', field: 'contract' }]);
     expect((await api.create(u1, 'order', { ...order, contract: approved })).values.contract).toBe(approved);
