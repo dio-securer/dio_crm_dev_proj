@@ -6,12 +6,12 @@
 export interface ReceiveInterface { table: string; key: string[]; stamp: string; everyMin: number }
 
 const DAY = 24 * 60, HOUR = 60;
-const R = (table: string, ...key: string[]): ReceiveInterface => ({ table, key, stamp: 'itrg_cdt', everyMin: /^DM/.test(table) ? DAY : HOUR });
+const R = (everyMin: number, table: string, ...key: string[]): ReceiveInterface => ({ table, key, stamp: 'itrg_cdt', everyMin });
 export const RECEIVE_INTERFACES: readonly ReceiveInterface[] = [
-  R('DMA100_CRM', 'itm_cd'), R('DMG150_CRM', 'co_cd', 'sub_cd'), R('DMG900_CRM', 'co_cd', 'parent_itm', 'child_itm'),
-  R('SDE100_CRM', 'co_cd', 'cont_no', 'col_no'), R('SDD100_CRM', 'co_cd', 'cont_no', 'sal_no'), R('SDB150_CRM', 'co_cd', 'so_no', 'so_sq'),
-  R('LEM300_CRM', 'co_cd', 'mov_no', 'mov_sq'), R('SDC450_CRM', 'co_cd', 'h_cont_no', 'h_prime_no', 'd_equip_seq'),
-  R('SDC100_SUM_CRM', 'co_cd', 'cust_cd', 'cont_no', 'to_cont_no', 'fr_cont_no'),
+  R(DAY, 'DMA100_CRM', 'itm_cd'), R(DAY, 'DMG150_CRM', 'co_cd', 'sub_cd'), R(DAY, 'DMG900_CRM', 'co_cd', 'parent_itm', 'child_itm'),
+  R(HOUR, 'SDE100_CRM', 'co_cd', 'cont_no', 'col_no'), R(HOUR, 'SDD100_CRM', 'co_cd', 'cont_no', 'sal_no'), R(HOUR, 'SDB150_CRM', 'co_cd', 'so_no', 'so_sq'),
+  R(HOUR, 'LEM300_CRM', 'co_cd', 'mov_no', 'mov_sq'), R(HOUR, 'SDC450_CRM', 'co_cd', 'h_cont_no', 'h_prime_no', 'd_equip_seq'),
+  R(HOUR, 'SDC100_SUM_CRM', 'co_cd', 'cust_cd', 'cont_no', 'to_cont_no', 'fr_cont_no'),
 ];
 
 /** A row's key as text: the key values in key order (a JSON array). */
