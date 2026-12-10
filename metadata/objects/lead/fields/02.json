@@ -188,6 +188,52 @@
       "required": false,
       "system": false,
       "type": "text"
+    },
+    {
+      "aliases": [],
+      "companyCodes": [
+        "01"
+      ],
+      "key": "encrypted_institution_code",
+      "labelKey": "lead.field.encrypted_institution_code",
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "companyCodes": [
+        "01"
+      ],
+      "key": "hira_sggu_code",
+      "labelKey": "lead.field.hira_sggu_code",
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "companyCodes": [
+        "01"
+      ],
+      "enumCodeGroup": "lead_hira_check",
+      "key": "hira_check",
+      "labelKey": "lead.field.hira_check",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "companyCodes": [
+        "01"
+      ],
+      "enumCodeGroup": "lead_hira_assign",
+      "key": "hira_assign",
+      "labelKey": "lead.field.hira_assign",
+      "required": false,
+      "system": false,
+      "type": "enum"
     }
   ]
 }

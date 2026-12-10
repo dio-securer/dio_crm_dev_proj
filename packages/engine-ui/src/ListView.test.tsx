@@ -35,7 +35,7 @@ describe('generic list: the real lead settings', () => {
 
   it('offers the other views, and shows the chosen view\'s columns', () => {
     const markup = html(<ListView model={lead} viewKey="excluded" page={page()} navigate={noop} />);
-    expect(all(markup, /<option value="([^"]*)"/g)).toEqual(['hq_default', 'excluded']);
+    expect(all(markup, /<option value="([^"]*)"/g)).toEqual(['hq_default', 'excluded', 'hira_new', 'hira_unassigned', 'hira_check']);
     expect(markup).toContain('<option value="excluded" selected="">Excluded leads</option>');
     expect(headers(markup)).toEqual(['Hospital name', 'Status', 'Owner', 'Contact exclusion reason', 'Updated at']);
   });
@@ -43,7 +43,7 @@ describe('generic list: the real lead settings', () => {
   it('on narrow screens the views are a row of buttons (the chosen one pressed) and the search has its icon', () => {
     const markup = html(<ListView model={lead} viewKey="excluded" page={page()} navigate={noop} />);
     expect(markup).toContain('<div class="engine-m-views" role="group" aria-label="View">');
-    expect(all(markup, /<button type="button" aria-pressed="(true|false)">[^<]*<\/button>/g)).toEqual(['false', 'true']);
+    expect(all(markup, /<button type="button" aria-pressed="(true|false)">[^<]*<\/button>/g)).toEqual(['false', 'true', 'false', 'false', 'false']);
     expect(markup).toContain('<span class="engine-m-search" aria-hidden="true"><svg');
   });
 });

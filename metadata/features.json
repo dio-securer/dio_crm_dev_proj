@@ -30,6 +30,13 @@
       "key": "erp_integration"
     },
     {
+      "companyCodes": [
+        "01"
+      ],
+      "enabled": true,
+      "key": "hira_prospects"
+    },
+    {
       "enabled": true,
       "key": "lead_conversion"
     },

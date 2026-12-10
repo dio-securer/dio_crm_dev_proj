@@ -30,7 +30,9 @@ const ENGINE_ONLY = { hira_sync_exclude_yn: 'boolean', converted_account: 'refer
   interest_product: 'text', mql: 'boolean', keyman_title: 'enum', keyman_note: 'text', chair_count: 'integer', staff_count: 'integer', pay_doctor_count: 'integer',
   monthly_implant_count: 'integer', monthly_sales: 'decimal', other_brand_ratio: 'decimal', system_note: 'text', has_lab: 'boolean', has_ct: 'boolean',
   has_scanner: 'boolean', has_activator: 'boolean', has_3d_printer: 'boolean', has_milling: 'boolean', exclusion_detail: 'text', map_exclude: 'boolean',
-  hospital_type: 'enum', doctor_count: 'integer', specialist_count: 'integer', website: 'text', zip_code: 'text' };
+  hospital_type: 'enum', doctor_count: 'integer', specialist_count: 'integer', website: 'text', zip_code: 'text',
+  // REQ-7: the HIRA prospects run.
+  encrypted_institution_code: 'text', hira_sggu_code: 'text', hira_check: 'enum', hira_assign: 'enum' };
 /** Old contract columns that are choices since F10-6 (text before). */
 const NOW_ENUM = ['keyman_type', 'main_system', 'sub_system', 'exclusion_reason', 'sido', 'sigungu'];
 

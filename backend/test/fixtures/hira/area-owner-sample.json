@@ -1,0 +1,68 @@
+[
+ {
+  "co_cd": "01",
+  "sggu_cd": "110019",
+  "sggu_nm": "중랑구",
+  "emp_no": "E001",
+  "main_yn": "Y",
+  "fr_dt": "20260101",
+  "to_dt": "99991231",
+  "intg_com": null,
+  "itrg_cdt": "2026-12-10 07:00:00.000"
+ },
+ {
+  "co_cd": "01",
+  "sggu_cd": "110019",
+  "sggu_nm": "중랑구",
+  "emp_no": "E002",
+  "main_yn": "N",
+  "fr_dt": "20260101",
+  "to_dt": "99991231",
+  "intg_com": null,
+  "itrg_cdt": "2026-12-10 07:00:00.000"
+ },
+ {
+  "co_cd": "01",
+  "sggu_cd": "310401",
+  "sggu_nm": "수원장안구",
+  "emp_no": "E002",
+  "main_yn": "N",
+  "fr_dt": "20260101",
+  "to_dt": null,
+  "intg_com": null,
+  "itrg_cdt": "2026-12-10 07:00:00.000"
+ },
+ {
+  "co_cd": "01",
+  "sggu_cd": "310401",
+  "sggu_nm": "수원장안구",
+  "emp_no": "E003",
+  "main_yn": "N",
+  "fr_dt": "20260101",
+  "to_dt": null,
+  "intg_com": null,
+  "itrg_cdt": "2026-12-10 07:00:00.000"
+ },
+ {
+  "co_cd": "01",
+  "sggu_cd": "220001",
+  "sggu_nm": "남동구",
+  "emp_no": "E009",
+  "main_yn": "Y",
+  "fr_dt": "20260101",
+  "to_dt": null,
+  "intg_com": null,
+  "itrg_cdt": "2026-12-10 07:00:00.000"
+ },
+ {
+  "co_cd": "02",
+  "sggu_cd": "410001",
+  "sggu_nm": "세종시",
+  "emp_no": "E001",
+  "main_yn": "Y",
+  "fr_dt": "20260101",
+  "to_dt": null,
+  "intg_com": null,
+  "itrg_cdt": "2026-12-10 07:00:00.000"
+ }
+]

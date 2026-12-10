@@ -53,6 +53,117 @@
           "field": "updated_at"
         }
       ]
+    },
+    {
+      "columns": [
+        "hospital_name",
+        "status",
+        "owner_name",
+        "sigungu",
+        "phone",
+        "open_date",
+        "hira_check",
+        "updated_at"
+      ],
+      "filter": {
+        "op": "all",
+        "args": [
+          {
+            "field": "lead_source",
+            "op": "eq",
+            "value": "HIRA"
+          },
+          {
+            "field": "status",
+            "op": "eq",
+            "value": "NEW"
+          }
+        ]
+      },
+      "key": "hira_new",
+      "labelKey": "lead.view.hira_new",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "DESC",
+          "field": "open_date"
+        }
+      ]
+    },
+    {
+      "columns": [
+        "hospital_name",
+        "owner_name",
+        "hira_sggu_code",
+        "sigungu",
+        "address",
+        "phone",
+        "updated_at"
+      ],
+      "filter": {
+        "op": "all",
+        "args": [
+          {
+            "field": "lead_source",
+            "op": "eq",
+            "value": "HIRA"
+          },
+          {
+            "field": "hira_assign",
+            "op": "eq",
+            "value": "UNASSIGNED"
+          }
+        ]
+      },
+      "key": "hira_unassigned",
+      "labelKey": "lead.view.hira_unassigned",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "DESC",
+          "field": "updated_at"
+        }
+      ]
+    },
+    {
+      "columns": [
+        "hospital_name",
+        "status",
+        "owner_name",
+        "hira_check",
+        "address",
+        "phone",
+        "updated_at"
+      ],
+      "filter": {
+        "op": "all",
+        "args": [
+          {
+            "field": "lead_source",
+            "op": "eq",
+            "value": "HIRA"
+          },
+          {
+            "op": "not",
+            "arg": {
+              "field": "hira_check",
+              "op": "isEmpty"
+            }
+          }
+        ]
+      },
+      "key": "hira_check",
+      "labelKey": "lead.view.hira_check",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "DESC",
+          "field": "updated_at"
+        }
+      ]
     }
   ]
 }

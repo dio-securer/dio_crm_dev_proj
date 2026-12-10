@@ -96,7 +96,8 @@ describe('object and field permissions through the API', () => {
     await expect(api.list(g, 'lead', { view: 'excluded' })).rejects.toMatchObject({ status: 400, code: 'BAD_VIEW' });
     expect((await api.list(g, 'lead', { view: 'hq_default' })).items.every(i => !('status' in i.values))).toBe(true);
     const ui = await api.ui(g, 'lead', 'en-US');
-    expect(ui.listViews.map(v => v.key)).toEqual(['hq_default']);
+    // REQ-7: hira_new filters on the state too; the other HIRA views do not.
+    expect(ui.listViews.map(v => v.key)).toEqual(['hq_default', 'hira_unassigned', 'hira_check']);
     const failure = await api.create(g, 'lead', { hospital_name: 'H' }).catch(e => e);
     expect(failure).toMatchObject({ status: 400, code: 'INVALID_RECORD' });
     expect(JSON.stringify(failure.errors)).not.toContain('status');
