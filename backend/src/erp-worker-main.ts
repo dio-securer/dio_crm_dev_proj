@@ -68,6 +68,16 @@ async function once(tables: string[] | undefined): Promise<number> {
   }
 }
 
+/** One safe line for a failure: which side failed and its code, never the driver's message (it can hold an address or row text). */
+export function failureLine(e: unknown): string {
+  const err = e as { name?: string; code?: string; message?: string };
+  const message = err.message ?? '';
+  if (/^(missing|invalid) ERP relay settings/.test(message)) return message;
+  if (/client password must be a string/.test(message)) return 'CRM database: CRM_DB_PASSWORD is not set';
+  const side = /^(ConnectionError|RequestError|TransactionError|PreparedStatementError)$/.test(err.name ?? '') ? 'relay DB (158)' : 'CRM database (PostgreSQL)';
+  return `failed at the ${side}: ${err.name ?? 'Error'} ${err.code ?? ''}`.trim();
+}
+
 async function main(argv: string[]): Promise<void> {
   if (argv[0] !== '--check' && argv[0] !== '--once') {
     console.error('usage: erp-worker-main --check [--out <file.json>] | --once [--tables T1,T2]'); process.exitCode = 2; return;
@@ -77,9 +87,7 @@ async function main(argv: string[]): Promise<void> {
     process.exitCode = argv[0] === '--check' ? await check(at('--out')) : await once(at('--tables')?.split(',').filter(Boolean));
   } catch (e) {
     // The driver's message can name the server; print only its kind and code.
-    const err = e as { name?: string; code?: string; message?: string };
-    if (/^(missing|invalid) ERP relay settings/.test(err.message ?? '')) console.error(`[erp-worker] ${err.message}`);
-    else console.error(`[erp-worker] could not check the relay DB: ${err.name ?? 'Error'} ${err.code ?? ''}`.trim());
+    console.error(`[erp-worker] ${failureLine(e)}`);
     process.exitCode = 1;
   }
 }
