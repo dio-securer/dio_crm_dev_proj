@@ -1,10 +1,40 @@
-// Connection settings of the real-database scripts, from environment variables only. No secret has a default.
+// Connection settings of the real-database scripts, from environment variables. No secret has a default.
 // The database is PostgreSQL (F13a):
 //   CRM_META_DB_SERVER, CRM_META_DB_DATABASE, CRM_META_DB_USER, CRM_META_DB_PASSWORD (all required),
 //   CRM_META_DB_PORT (5432), CRM_META_DB_ENCRYPT (true = TLS), CRM_META_DB_TRUST_CERT (false = the certificate is checked)
-const read = env => name => (env[name] ?? '').trim();
+// F15: a value that is not set is taken from the server's own file backend/.env (CRM_DB_SERVER -> CRM_META_DB_SERVER and
+// so on), so the owner's PC keeps the connection in one place. A variable that is set always wins.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-export function settingsFrom(env) {
+const read = env => name => (env[name] ?? '').trim();
+export const SERVER_ENV_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../backend/.env');
+
+/** The CRM_META_DB_* values a .env text gives: its CRM_DB_* lines (and any CRM_META_DB_* lines), quotes and comments removed. */
+export function metaDbFromEnvText(text) {
+  const out = {};
+  for (const line of String(text ?? '').split(/\r?\n/)) {
+    const m = /^\s*(?:export\s+)?CRM_(META_)?DB_([A-Z_]+)\s*=\s*(.*?)\s*$/.exec(line);
+    if (!m) continue;
+    const value = m[3].replace(/^(['"])(.*)\1$/, '$2');
+    const key = `CRM_META_DB_${m[2]}`;
+    if (m[1] || !(key in out)) out[key] = value;
+  }
+  return out;
+}
+
+/** The environment with the unset CRM_META_DB_* values filled from backend/.env (when the file exists). */
+export function withServerEnvFile(env, file = SERVER_ENV_FILE) {
+  let text;
+  try { text = fs.readFileSync(file, 'utf8'); } catch { return env; }
+  const fromFile = metaDbFromEnvText(text), e = read(env), out = { ...env };
+  for (const [k, v] of Object.entries(fromFile)) if (!e(k)) out[k] = v;
+  return out;
+}
+
+export function settingsFrom(given, file = SERVER_ENV_FILE) {
+  const env = withServerEnvFile(given, file);
   const e = read(env), auth = e('CRM_META_DB_AUTH') || 'sql';
   if (auth !== 'sql') throw new Error(`CRM_META_DB_AUTH=${auth} belonged to SQL Server; PostgreSQL signs in with a user and a password (unset it)`);
   const missing = ['CRM_META_DB_SERVER', 'CRM_META_DB_DATABASE', 'CRM_META_DB_USER', 'CRM_META_DB_PASSWORD'].filter(n => !e(n));

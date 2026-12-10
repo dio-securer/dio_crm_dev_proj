@@ -38,6 +38,19 @@ describe('scripts/meta-db', () => {
     });
   });
 
+  it('fills the unset connection values from the server file backend/.env; a variable that is set wins (F15)', () => {
+    const result = run(`import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+      import { metaDbFromEnvText, settingsFrom } from './settings.mjs';
+      const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'envfile-')), '.env');
+      fs.writeFileSync(file, '# comment\\nCRM_DB_SERVER=localhost\\r\\nCRM_DB_PORT=5433\\nCRM_DB_DATABASE="dio_crm"\\nCRM_DB_USER=crm_app\\nCRM_DB_PASSWORD=pw x\\nOTHER=1\\n');
+      const fromFile = settingsFrom({}, file).config, mixed = settingsFrom({ CRM_META_DB_DATABASE: 'other' }, file).config;
+      let missing = ''; try { settingsFrom({}, file + '.none'); } catch (e) { missing = e.message; }
+      console.log(JSON.stringify({ fromFile: [fromFile.host, fromFile.port, fromFile.database, fromFile.user, fromFile.password], db: mixed.database, missing,
+        meta: metaDbFromEnvText('CRM_META_DB_USER=a\\nCRM_DB_USER=b') }));`);
+    expect(result).toEqual({ fromFile: ['localhost', 5433, 'dio_crm', 'crm_app', 'pw x'], db: 'other',
+      missing: 'missing environment variables: CRM_META_DB_SERVER, CRM_META_DB_DATABASE, CRM_META_DB_USER, CRM_META_DB_PASSWORD', meta: { CRM_META_DB_USER: 'a' } });
+  });
+
   it('records a failed step with its code, its message and the driver\'s own message, never the password', () => {
     const result = run(`import { errorLine } from './db.mjs';
       import { secretsOf } from './settings.mjs';
