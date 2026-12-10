@@ -18,7 +18,9 @@ const CONVERT = {
 };
 function files(action: any = CONVERT, base: File[] = leadWorkflowOff(readMetadata())): File[] {
   const a = structuredClone(action);
-  return [...base.filter(f => f.path !== 'metadata/features.json' && f.path !== 'metadata/objects/lead/actions.json' && f.path !== 'metadata/objects/lead/workflow.json' && !f.path.startsWith('metadata/objects/lead/actions/')), { path: 'metadata/features.json', content: JSON.stringify({ items: [{ key: 'lead_conversion', enabled: true }] }) },
+  // The other objects' actions (F16 contract, opportunity) keep their features; only the lead conversion switch is fixed here.
+  const others = JSON.parse(base.find(f => f.path === 'metadata/features.json')?.content ?? '{"items":[]}').items.filter((f: { key: string }) => f.key !== 'lead_conversion');
+  return [...base.filter(f => f.path !== 'metadata/features.json' && f.path !== 'metadata/objects/lead/actions.json' && f.path !== 'metadata/objects/lead/workflow.json' && !f.path.startsWith('metadata/objects/lead/actions/')), { path: 'metadata/features.json', content: JSON.stringify({ items: [...others, { key: 'lead_conversion', enabled: true }] }) },
     { path: 'metadata/objects/lead/actions.json', content: JSON.stringify({ entity: 'lead', actions: [a] }) }];
 }
 const rep = caller('u1', 1, { permissions: ['lead.convert'] });
@@ -136,7 +138,7 @@ describe('engine API: what an action may read and point at (F3-6 review)', () =>
   });
 
   it('an action whose feature is off is not offered and is refused', async () => {
-    const meta = leadWorkflowOff(readMetadata()).map(f => (f.path === 'metadata/features.json' ? { ...f, content: JSON.stringify({ items: [{ key: 'lead_conversion', enabled: false }, { key: 'lead_workflow', enabled: true }] }) } : f));
+    const meta = leadWorkflowOff(readMetadata()).map(f => (f.path === 'metadata/features.json' ? { ...f, content: JSON.stringify({ items: [...JSON.parse(f.content).items.filter((x: { key: string }) => !['lead_conversion', 'lead_workflow'].includes(x.key)), { key: 'lead_conversion', enabled: false }, { key: 'lead_workflow', enabled: true }] }) } : f));
     const { api } = await engineFixture(meta);
     const lead = await api.create(rep, 'lead', LEAD1);
     expect((await api.ui(rep, 'lead', 'en-US')).actions).toEqual([]);
