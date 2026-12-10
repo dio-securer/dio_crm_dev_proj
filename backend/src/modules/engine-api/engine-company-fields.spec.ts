@@ -7,7 +7,7 @@ const HQ = caller('u1');
 const ABROAD = caller('u2', 2);
 const DOMESTIC = {
   account: ['exclude_from_hira_sync', 'institution_code', 'encrypted_institution_code', 'hira_account_type', 'dental_clinic_type_code', 'sido', 'sigungu', 'sido_code', 'sigungu_code', 'eup_myeon_dong', 'beopjeongdong_code'],
-  lead: ['hira_sync_exclude_yn', 'sido', 'sigungu', 'eupmyeondong'],
+  lead: ['hira_sync_exclude_yn', 'sido', 'sigungu', 'eupmyeondong', 'encrypted_institution_code', 'hira_sggu_code', 'hira_check', 'hira_assign'],
 };
 
 describe('engine API: domestic-only fields by company (F13-4)', () => {
