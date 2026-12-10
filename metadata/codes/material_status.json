@@ -1,0 +1,23 @@
+{
+  "key": "material_status",
+  "values": [
+    {
+      "active": true,
+      "code": "DRAFT",
+      "labelKey": "sales_material.code.status.DRAFT",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "PUBLISHED",
+      "labelKey": "sales_material.code.status.PUBLISHED",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "ARCHIVED",
+      "labelKey": "sales_material.code.status.ARCHIVED",
+      "order": 2
+    }
+  ]
+}

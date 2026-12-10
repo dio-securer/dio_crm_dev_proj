@@ -1,6 +1,6 @@
 // Routes of record files (F14-5). The upload body was already read by src/ops/file-upload-body.ts; the logic and every
 // permission check are in engine-files.ts.
-import { Controller, Delete, Get, HttpCode, Injectable, Param, Post, Req, Res, StreamableFile, UseGuards } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, Injectable, Param, Post, Query, Req, Res, StreamableFile, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { env } from '../../config/env';
 import { DatabaseService } from '../../database/database.service';
@@ -41,10 +41,10 @@ export class EngineFilesController {
   }
 
   @Post(':object/records/:id/files')
-  upload(@Req() req: AuthenticatedRequest & UploadRequest, @Param('object') object: string, @Param('id') id: string) {
+  upload(@Req() req: AuthenticatedRequest & UploadRequest, @Param('object') object: string, @Param('id') id: string, @Query('kind') kind?: string) {
     return answer(() => {
       if (!req.uploadedFile) throw new EngineApiError(400, 'FILE_MISSING');
-      return this.svc.files.upload(callerOf(req.authUser), object, id, req.uploadedFile);
+      return this.svc.files.upload(callerOf(req.authUser), object, id, req.uploadedFile, typeof kind === 'string' && kind ? kind : undefined);
     });
   }
 
@@ -62,6 +62,12 @@ export class EngineFilesController {
     res.setHeader('content-disposition', attachment(file.name));
     res.setHeader('cache-control', 'private, no-store');
     return new StreamableFile(stream);
+  }
+
+  @Post(':object/records/:id/files/:fileId/share')
+  @HttpCode(200)
+  share(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Param('id') id: string, @Param('fileId') fileId: string) {
+    return answer(() => this.svc.files.share(callerOf(req.authUser), object, id, fileId));
   }
 
   @Delete(':object/records/:id/files/:fileId')

@@ -9,7 +9,7 @@ import { objectApprovalSchema } from './approval-schemas';
 import { engineMenuSchema } from './menu-schemas';
 import { companyCodesSchema, engineFeaturesSchema } from './company-scope';
 import { linesSchema, rollupSchema } from './schemas-totals';
-import { commentsSchema, objectAccessSchema } from './schemas-access';
+import { commentsSchema, filesSchema, objectAccessSchema } from './schemas-access';
 export * from './schemas-access';
 export * from './schemas-totals';
 export * from './approval-schemas';
@@ -100,7 +100,7 @@ export const objectDefSchema = z.object({
   /** F11-2: the text field that names a record (pickers, reference labels). */
   titleField: lowerSnake.optional(),
   /** F14-3: files attached to each record (upload, download, delete, event log). Absent: off. */
-  files: z.object({ enabled: z.boolean() }).strict().optional(),
+  files: filesSchema.optional(),
   /** F15-2: comments on each record. */
   comments: commentsSchema.optional(),
   /** F16-5: text fields the record picker also searches, besides the title field (e.g. an item code, a model). */

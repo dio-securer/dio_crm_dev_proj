@@ -30,3 +30,17 @@ export type ObjectAccess = z.infer<typeof objectAccessSchema>;
 
 /** F15-2: comments on each record: many people add, nobody overwrites; the writer hides their own. Absent: off. */
 export const commentsSchema = z.object({ enabled: z.boolean() }).strict();
+
+/**
+ * F14-3 record files; F15-4 adds:
+ * `mode: "latest"`: a new upload (of the same kind) makes the earlier live ones "previous versions"; nothing is deleted.
+ * `kinds`: a code group; each upload names one of its codes (contract: SIGNED_CONTRACT, OTHER).
+ * `shareOffWhen`: no "share" button (phones) on records whose enum field holds one of these codes (price lists).
+ */
+export const filesSchema = z.object({
+  enabled: z.boolean(),
+  mode: z.enum(['all', 'latest']).optional(),
+  kinds: key.optional(),
+  shareOffWhen: accessWhereSchema.optional(),
+}).strict();
+export type FilesSetting = z.infer<typeof filesSchema>;

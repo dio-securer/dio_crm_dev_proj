@@ -10,7 +10,8 @@
         "lead.status.change": true,
         "lead.status.revert": true,
         "order.create": true,
-        "return_request.status.change": true
+        "return_request.status.change": true,
+        "sales_material.price_list.read": true
       },
       "fields": {
         "account": {
@@ -82,6 +83,12 @@
         "return_request": {
           "*": {
             "edit": true,
+            "read": true
+          }
+        },
+        "sales_material": {
+          "*": {
+            "edit": false,
             "read": true
           }
         }
@@ -156,6 +163,35 @@
           "read": true
         },
         "return_request": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
+        "sales_material": {
+          "create": false,
+          "delete": false,
+          "edit": false,
+          "read": true
+        }
+      }
+    },
+    {
+      "actions": {
+        "sales_material.price_list.read": true
+      },
+      "fields": {
+        "sales_material": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        }
+      },
+      "key": "material_manager",
+      "name": "자료실 관리",
+      "objects": {
+        "sales_material": {
           "create": true,
           "delete": true,
           "edit": true,

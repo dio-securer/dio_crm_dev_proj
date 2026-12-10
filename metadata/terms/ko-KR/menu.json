@@ -22,5 +22,6 @@
   "menu.pipeline": "파이프라인",
   "menu.product": "품목",
   "menu.return_request": "교환·반품",
-  "menu.sales": "영업"
+  "menu.sales": "영업",
+  "menu.sales_material": "영업 자료실"
 }

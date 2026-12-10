@@ -29,7 +29,15 @@ const client: EngineClient = {
   update: (object, id, values) => apiPatch(engineApi.record(object, id), values),
   remove: (object, id) => apiDelete(engineApi.record(object, id)),
   files: (object, id) => apiGet(engineApi.files(object, id)),
-  uploadFile: (object, id, file) => apiUpload(engineApi.files(object, id), file),
+  uploadFile: (object, id, file, kind) => apiUpload(`${engineApi.files(object, id)}${kind ? `?kind=${encodeURIComponent(kind)}` : ''}`, file),
+  // F15-4: phones hand the file to the share sheet; the share is recorded only once the sheet took it.
+  shareFile: async (object, id, file) => {
+    const out = await apiDownload(engineApi.files(object, id, file.id));
+    const sent = new File([out.blob], out.filename ?? file.name, { type: file.contentType });
+    if (!navigator.canShare?.({ files: [sent] })) { saveBlob(out.blob, sent.name); return; }
+    await navigator.share({ files: [sent], title: sent.name });
+    await apiPost(`${engineApi.files(object, id, file.id)}/share`);
+  },
   downloadFile: async (object, id, file) => {
     const out = await apiDownload(engineApi.files(object, id, file.id));
     saveBlob(out.blob, out.filename ?? file.name);
@@ -39,6 +47,9 @@ const client: EngineClient = {
   comments: (object, id) => apiGet(`${engineApi.record(object, id)}/comments`),
   addComment: (object, id, body) => apiPost(`${engineApi.record(object, id)}/comments`, { body }),
   removeComment: (object, id, commentId) => apiDelete(`${engineApi.record(object, id)}/comments/${encodeURIComponent(commentId)}`),
+  erpReturns: (object, id) => apiGet(`${engineApi.record(object, id)}/erp-returns`),
+  erpReturnLines: (object, id, movNo) => apiGet(`${engineApi.record(object, id)}/erp-returns/${encodeURIComponent(movNo)}`),
+  linkErpReturn: (object, id, movNo) => apiPost(`${engineApi.record(object, id)}/erp-returns/${encodeURIComponent(movNo)}/link`),
   saveLines: (object, id, child, body) => apiPut(`${engineApi.record(object, id)}/lines/${encodeURIComponent(child)}`, body),
 };
 

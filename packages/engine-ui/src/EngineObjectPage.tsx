@@ -22,6 +22,7 @@ import { DisplayOptions, errorWithFix, failureOf } from './text';
 import { useLoad } from './use-load';
 import { FilePanel, showFiles } from './FileList';
 import { CommentPanel, showComments } from './CommentList';
+import { ErpReturnPanel, showErpReturns } from './ErpReturnList';
 import { LinesPanel } from './LinesEditor';
 
 type Notice = { id: string; duplicates: { key: string[]; count: number }[] };
@@ -121,6 +122,7 @@ function DetailScreen({ client, model, locale, id, navigate, display, notice }: 
           {notice?.id === record.data.id && <DuplicateNote model={model} duplicates={notice.duplicates} />}
           {/* F16-4: a relation edited as a lines table is shown as that table, not also as a related list. */}
           {model.related.filter(r => !model.lines?.some(l => l.object === r.object && l.via === r.field)).map(r => <RelatedLoader key={`${r.object}.${r.field}`} client={client} locale={locale} parentId={record.data.id} related={r} navigate={navigate} display={display} />)}
+          {showErpReturns(client, model) && <ErpReturnPanel client={client} model={model} id={record.data.id} navigate={navigate} />}
           {model.lines?.map(l => <LinesPanel key={`${l.object}.${record.data.values.updated_at ?? ''}`} client={client} model={model} record={record.data} def={l} editable={!locked && model.access.edit !== false} display={display} onSaved={refresh} />)}
           {client.action && <Pending loaded={actions} model={model}>{() => actions.state === 'ready' && actions.data && <ActionArea client={client} model={model} id={record.data.id} state={actions.data} onDone={() => { setOpenAction(undefined); refresh(); }} display={display} open={openAction} />}</Pending>}
           {showComments(client, model) && <CommentPanel client={client} model={model} id={record.data.id} />}
