@@ -230,6 +230,33 @@
       "object": "sales_target",
       "order": 40,
       "parentId": "insight"
+    },
+    {
+      "active": true,
+      "icon": "analytics",
+      "id": "home",
+      "labelKey": "menu.home",
+      "order": 0,
+      "parentId": null,
+      "route": "/engine/home"
+    },
+    {
+      "active": true,
+      "icon": "activity",
+      "id": "visits",
+      "labelKey": "menu.visits",
+      "order": 50,
+      "parentId": "insight",
+      "route": "/engine/visits"
+    },
+    {
+      "active": true,
+      "icon": "activity",
+      "id": "visit_idle",
+      "labelKey": "menu.visit_idle",
+      "order": 60,
+      "parentId": "insight",
+      "route": "/engine/visits/idle"
     }
   ]
 }

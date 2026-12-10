@@ -51,6 +51,7 @@ const client: EngineClient = {
   erpReturnLines: (object, id, movNo) => apiGet(`${engineApi.record(object, id)}/erp-returns/${encodeURIComponent(movNo)}`),
   linkErpReturn: (object, id, movNo) => apiPost(`${engineApi.record(object, id)}/erp-returns/${encodeURIComponent(movNo)}/link`),
   saveLines: (object, id, child, body) => apiPut(`${engineApi.record(object, id)}/lines/${encodeURIComponent(child)}`, body),
+  accountVisits: id => apiGet(engineApi.accountVisits(id)),
 };
 
 const inbox: InboxClient = {

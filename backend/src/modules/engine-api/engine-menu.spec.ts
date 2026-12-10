@@ -18,10 +18,11 @@ describe('my menu and the company switch of an object', () => {
     const { api } = await engineFixture(readMetadata({ security: true }));
     const ko = await myMenu(api, callerOf(token('v-sales-gangnam-1', ['SALES_REP'])), 'ko-KR');
     expect(ids(ko.menu!.tree)).toEqual(expect.arrayContaining(['lead', 'account', 'contact', 'activity', 'opportunity']));
-    expect(ko.menu!.tree[0].children[0]).toMatchObject({ id: 'lead', label: koMenu['menu.lead'], to: '/engine/lead' });
+    expect(ko.menu!.tree[0]).toMatchObject({ id: 'home', label: koMenu['menu.home'], to: '/engine/home' });
+    expect(ko.menu!.tree[1].children[0]).toMatchObject({ id: 'lead', label: koMenu['menu.lead'], to: '/engine/lead' });
     expect(ko.menu!.mobile.map(i => i.id)).toEqual(['lead', 'account', 'activity', 'opportunity', 'order']);
     const en = await myMenu(api, callerOf(token('v-sales-gangnam-1', ['SALES_REP'])), 'en-US');
-    expect(en.menu!.tree[0].children[0].label).toBe('Leads');
+    expect(en.menu!.tree[1].children[0].label).toBe('Leads');
     const guest = await myMenu(api, callerOf(token('nobody', ['GUEST'])), 'ko-KR');
     expect(ids(guest.menu!.tree)).not.toContain('lead');
     await expect(myMenu(api, callerOf(token('x', ['SALES_REP'])), 'fr-FR')).rejects.toMatchObject({ status: 400, code: 'BAD_LOCALE' });

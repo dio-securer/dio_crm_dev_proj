@@ -18,7 +18,8 @@ import { useQuery } from '@tanstack/react-query';
 import { apiGet } from './api';
 import type { ScreenKey } from './app/screen-profile';
 import { ApprovalInboxScreen, EngineScreen, NotificationListScreen } from './app/engine-screen';
-import { ENGINE_APPROVALS_PATH, ENGINE_NOTIFICATIONS_PATH } from './app/engine-route';
+import { ENGINE_APPROVALS_PATH, ENGINE_HOME_PATH, ENGINE_IDLE_PATH, ENGINE_NOTIFICATIONS_PATH, ENGINE_VISITS_PATH } from './app/engine-route';
+import { HomeScreen, IdleAccountsScreen, VisitStatsScreen } from './app/insight-screen';
 import { EditorIndexScreen, ScreenEditorScreen } from './admin/screen/ScreenEditorScreen';
 import { useEditorAccess, useEditorIndex } from './admin/screen/use-editor-access';
 import { editorTree } from './admin/mode/editor-tree';
@@ -90,6 +91,8 @@ export default function App() {
   // F10-7: they sit in the admin view, which shows only them; the work view shows the work links.
   const workLinks=engineMenu?shellLinksFromMenu(engineMenu,links):links;
   // F12-5: in the admin view "Screens" opens to the engine objects and their input and detail screens; the menu's older screens are listed as not moved yet.
+  // F17-5: when the menu has the home screen, it is the first screen (the older first screen stays in the menu by its own address).
+  const homeFirst=!!engineMenu&&navLeaves(workLinks).some(l=>l.to===ENGINE_HOME_PATH);
   const notMoved=navLeaves(workLinks).filter(l=>!l.to.startsWith('/engine')).map(l=>({id:l.id??l.to,label:l.label??t(l.labelKey)}));
   const menu_=menuLinks(workLinks,editorTree(EDITOR_LINKS,editorIndex,notMoved,t),editors,adminMode.on);
   if(navigation.pending)return <main role="status">{text('loading')}</main>;
@@ -103,6 +106,10 @@ export default function App() {
       <Routes>
         <Route path={ENGINE_APPROVALS_PATH} element={<ApprovalInboxScreen />} />
         <Route path={ENGINE_NOTIFICATIONS_PATH} element={<NotificationListScreen />} />
+        <Route path={ENGINE_HOME_PATH} element={<HomeScreen />} />
+        <Route path={ENGINE_IDLE_PATH} element={<IdleAccountsScreen />} />
+        <Route path={ENGINE_VISITS_PATH} element={<VisitStatsScreen />} />
+        {homeFirst&&<Route path="/" element={<Navigate to={ENGINE_HOME_PATH} replace />} />}
         <Route path="/engine/:object/*" element={<EngineScreen />} />
         <Route path="/engine-admin/workflow/:object" element={<WorkflowEditorScreen />} />
         <Route path="/engine-admin/workflow" element={<EditorIndexScreen kind="workflow" />} />
@@ -123,7 +130,7 @@ export default function App() {
         {hq.enabled ? hqRoutes.map(route => <Route key={route.path} path={route.path}
           element={permitted.has(route.screenKey) ? (route.path === '/collection-plans' ? <HqCollectionPlansPage /> : renderScreen(route.screenKey)) : <main role="alert">SCREEN_ACCESS_DENIED</main>} />) : activeRoutes.map(route => {
           const screenKey = screenProfile.screens[route.slot];
-          if (!screenKey) return null;
+          if (!screenKey || (homeFirst && route.path === '/')) return null;
           return <Route key={route.path} path={route.path} element={renderScreen(screenKey)} />;
         })}
         <Route path="*" element={hq.enabled||navigation.managed ? <main role="alert">{text('denied')}</main> : <Navigate to="/" replace />} />

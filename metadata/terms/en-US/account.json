@@ -99,5 +99,7 @@
   "account.text.erp.quantity": "Quantity",
   "account.text.erp.slip": "Slip",
   "account.text.erp.title": "ERP returns",
+  "account.text.visitBars.empty": "No visits in the last 12 months.",
+  "account.text.visitBars.title": "Visits, last 12 months",
   "account.view.all": "All accounts"
 }
