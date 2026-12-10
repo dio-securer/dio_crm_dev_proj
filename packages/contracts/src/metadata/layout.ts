@@ -19,6 +19,8 @@ export const GLOBAL_FILE_SCHEMAS = { menu: engineMenuSchema, features: engineFea
 
 /** Security files (F2-7), under metadata/security/: two list files and one org chart per file in org/<key>.json. */
 export const SECURITY_DIR = 'security';
+/** F15-1: permission sets too large for one file are security/permission-sets/01.json, 02.json, … each `{ items }`. */
+export const SETS_DIR = 'permission-sets';
 export const SECURITY_FILES = { 'permission-sets.json': 'permissionSets', 'profiles.json': 'profiles' } as const;
 export const SECURITY_FILE_SCHEMAS = { permissionSets: permissionSetsFileSchema, profiles: profilesFileSchema };
 export const ORG_DIR = 'org';

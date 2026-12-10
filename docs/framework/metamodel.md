@@ -41,9 +41,16 @@ ownerField·unitField 는 있는 필드여야 하고(R02) 글자나 참조 필�
 기준보다 더 많은 행을 보이게 하는 변경은 `diffBundles` 의 D05_ACCESS_WIDENED 오류다(P6). 좁히는 변경은 통과한다.
 이름을 바꾼 필드는 저장소가 열을 찾는 것과 같은 순서(키, 그다음 옛 이름. `field-names.ts` 의 `resolveByNames`)로 전의 필드 하나에 이어진다. 옛 이름들이 전의 필드 둘 이상을 가리키면 D06_ALIAS_MERGES_FIELDS 오류이고, 그 필드는 어느 것도 잇지 않는다(행 권한 규칙이 그 이름을 따라가면 D05).
 
+F15-3: 규칙에 `readOnly: true` 를 두면 그 규칙으로만 보이는 행은 읽기·코멘트만 된다. 고치기·지우기·동작·파일 올리기·여러 줄 저장은 그 행을 "없는 기록"(404)으로 본다(쓰기 조건은 `readOnly` 가 아닌 규칙만으로 만든다, 엔진 `writeRules`). 상세 응답에는 `readOnly: true` 가 붙고 화면은 고치기·지우기 단추를 숨긴다. `all` 규칙에는 `where: { field, values }` 를 둘 수 있다: 그 선택형 필드의 값이 목록에 있는 행만 보인다. 필드는 코드 묶음이 있는 선택형이어야 하고 값은 그 묶음의 코드여야 한다(R11_ACCESS_WHERE). 규칙의 `permission` 은 토큰 권한 말고도 권한 세트의 `actions` 로 줄 수 있다. 넓히기 검사(D05)에서 읽기 전용 기준 규칙은 읽기 전용 규칙만 덮고, `where` 가 있는 기준 규칙은 같은 필드의 더 좁은 `where` 만 덮는다.
+
+F15-4: `object.json` 의 `files` 에 세 값을 더 둘 수 있다. `mode: "latest"` 는 새 파일을 올리면 그 기록의 살아 있는 파일(종류가 있으면 같은 종류)을 "이전 버전"(`superseded_at`)으로 돌린다. 지우지 않고, 목록에는 최신만 보이며 이전 버전은 펼쳐 본다. `kinds` 는 코드 묶음 이름이고 올릴 때마다 그 묶음의 코드 하나를 고른다(계약: `contract_file_kind` 의 `SIGNED_CONTRACT`, `OTHER`). 목록 응답에 종류별 개수가 붙는다. `shareOffWhen: { field, values }` 는 그 선택형 필드 값이 목록에 있는 기록에서 휴대폰 "공유"를 막는다(가격표). 공유는 파일 기록에 `SHARE` 로 남는다. 묶음·필드·코드가 없으면 R11_FILES.
+
+F15-6: 화면 문구는 `engine.` 으로 시작하는 용어에 더해 개체 자신의 `<개체>.text.` 용어도 화면 모델(`texts`)에 실린다. 거래처의 `account.text.erp.*` 가 있으면 거래처 상세에 "ERP 반품" 칸이 보인다(기능 `return_erp_rows` 가 켜진 법인만 서버가 전표를 준다).
+
 ## 권한 세트·프로필·조직도 (F2-7)
 
 - `security/permission-sets.json` 은 `{ items }` 다. 세트마다 `key`, `name`, 개체 권한 `objects`(read/create/edit/delete), 필드 권한 `fields`(개체 → 필드 → read/edit, `*` 은 모든 필드) 가 있다.
+- F15-1: 권한 세트가 한 파일(300줄·15000바이트)에 들어가지 않으면 `security/permission-sets/01.json, 02.json …` 으로 나눈다. 파일마다 `{ items }` 이고 번호 순서대로 이어 읽는다. 한 파일과 폴더를 함께 두거나 번호가 비면 F02 다. `filesFromBundle` 과 `pnpm crm new-object` 는 들어가는 쪽으로 쓴다.
 - `security/profiles.json` 은 `{ items }` 다. 프로필은 `roles`(토큰의 역할) 를 가진 사용자에게 `permissionSets` 를 주고, `restrictions` 의 세트가 `true` 로 적은 동작은 무엇이 허용해도 막는다. 프로필이 하나라도 있으면 맞는 프로필이 없는 사용자는 아무것도 못 한다(닫힘이 기본).
 - `security/org/<키>.json` 은 회사 하나의 조직도다(`key`, `companyId`, `units`, `members`). 조직에는 `headUserId`(권역장·본부장·지점장) 가 있고, 사용자는 한 조직에만 둔다.
 - 조직장은 자기 조직 아래 전체에 속한 사람의 기록을 `subtree` 규칙으로만 본다. `members`·`unit` 규칙은 조직도로 넓어지지 않는다. 그래서 넓히기는 언제나 `access.json` 에 보이고 D05 가 잡는다.
@@ -111,6 +118,8 @@ F10-2: 코드 묶음은 위 묶음 `parentGroup` 을 가질 수 있다. 그러�
 REQ-6: 숫자 필드(integer, decimal)는 `formula` 를 가질 수 있다. 식은 `{ "field": "<같은 개체의 숫자 필드>" }`, `{ "value": 숫자 }`, `{ "op": "add|sub|mul|div", "args": [식, 식, …] }`, `{ "op": "round", "arg": 식, "scale": 자리수 }` 로 짠다. 엔진은 저장할 때마다 기록 전체로 값을 계산해 함께 저장하고, 누구도 직접 쓸 수 없다(READ_ONLY_FIELD). 빈 값을 읽거나 0 으로 나누면 결과는 빈 값이다. 숫자 필드가 아니거나, 필수이거나, 읽는 필드가 같은 개체의 살아 있는 숫자 필드가 아니거나, 계산 필드끼리 돌고 돌면 C11_FORMULA 다.
 
 F16-3: 숫자 필드는 `rollup` 으로 하위 기록의 합계를 가질 수 있다. `{ "object": "<하위 개체>", "via": "<하위 개체에서 이 개체를 가리키는 참조 필드>", "op": "sum|count", "field": "<sum 일 때 하위 개체의 숫자 필드>" }`. 하위 기록을 만들고·고치고(참조를 옮기는 것 포함)·지울 때마다, 그리고 동작 단계가 하위 기록을 만들 때, 같은 트랜잭션에서 상위 행을 잠그고 그 회사의 하위 행 전체(행 권한과 상관없이)로 다시 계산해 저장한다. 상위의 계산 필드와 변경 기록도 함께 따라간다. 하위가 없으면 sum 은 0 이다. 누구도 직접 쓸 수 없다(READ_ONLY_FIELD). 숫자 필드가 아니거나, 필수이거나, `formula` 와 함께 있거나, 하위 개체·via 참조가 맞지 않거나, sum 의 field 가 하위 개체의 살아 있는 숫자 필드가 아니거나 다른 합계이거나, count 에 field 가 있으면 C12_ROLLUP 이다. 합계가 어떤 값과 같아야 하는 조건(예: 수금계획 합계 = 계약 금액)은 계산 필드(차액)와 ACTION 규칙(동작 끄기)으로 표현한다. 데이터 이관(F9) 실행기로 넣은 하위 행은 아직 합계를 다시 계산하지 않는다.
+
+F15-2: 개체 정의(`object.json`)의 `comments: { enabled: true }` 는 상세 화면에 코멘트 칸을 둔다. 코멘트는 표 `crm_record_comment` 에 쌓이고(`GET|POST /api/engine/objects/<개체>/records/<id>/comments`, `DELETE …/comments/<cid>`), 고칠 수 없다. 기록을 읽을 수 있는 사람은 누구나 쓰고(읽기 전용으로 보는 사람, 결재 중인 기록 포함), 쓴 사람이나 그 기록을 쓸 수 있는 개체 delete 권한자가 숨긴다(행은 남음). 1~2000자(COMMENT_BODY), 꺼진 개체는 COMMENTS_OFF.
 
 F16-4: 개체 정의(`object.json`)의 `lines` 는 상세 화면에서 하위 기록을 한 표로 고치고 한 번에 저장하게 한다. `{ "object": "<하위 개체>", "via": "<이 개체를 가리키는 하위 참조 필드>", "columns": [하위 필드…], "numberField": "<정수 필드, 줄 순서대로 1, 2, … 를 엔진이 넣음>", "split": { "amount": "<칸에 있는 하위 숫자 필드>", "of": "<이 개체의 숫자 필드>" } }`. 저장은 `PUT /api/engine/objects/<개체>/records/<id>/lines/<하위 개체>` 에 `{ rows: [{ id?, values }], removed: [id] }` 다. 한 트랜잭션에서 상위 행을 잠그고(결재 중이면 409), 지울 줄·고칠 줄·새 줄을 하나씩 보통 지우기·고치기·만들기와 같은 검사로 쓴다. via 는 상위로, 번호 필드는 줄 자리로 엔진이 정한다. 하나라도 거절되면 모두 되돌리고 오류에 줄 자리(`row`, 0부터; 지울 줄은 `removed`)를 붙인다. 다른 기록의 줄은 404 다. 하위 개체가 없거나, via 가 맞지 않거나, 같은 하위 개체를 두 번 두거나, 칸이 하위의 살아 있는 필드가 아니거나(via·번호 필드 포함), 번호 필드가 정수가 아니거나, split 이 맞지 않으면 C13_LINES 다.
 
@@ -205,6 +214,8 @@ F10-5: 한 파일에 들어가지 않는 화면은 `objects/<개체>/screens/<�
 | `R10_REQUIRED_HIDDEN` | error | `validateBundle` | 필수 필드 "{field}" 이(가) 하나뿐인 입력 화면 "{screen}" 에 보이지 않습니다. |
 | `R11_ACCESS_FIELD_TYPE` | error | `validateBundle` | 행 권한 규칙의 필드 "{field}"({type}) 에는 사용자·조직 ID 를 담을 수 없습니다. 글자(text)나 참조(reference) 필드를 쓰세요. |
 | `R11_ACCESS_NONE_MIXED` | error | `validateBundle` | 행 권한 규칙 "none" 은 다른 규칙과 함께 둘 수 없습니다. 규칙은 하나라도 맞으면 보이므로 "none" 은 아무 뜻이 없습니다. |
+| `R11_ACCESS_WHERE` | error | `validateBundle` | 행 권한 규칙의 값 조건(where)이 맞지 않습니다: 필드 "{field}" 은(는) 코드 묶음이 있는 선택형(enum) 필드여야 하고, 값 "{value}" 은(는) 그 묶음의 코드여야 하며 두 번 나오면 안 됩니다. |
+| `R11_FILES` | error | `validateBundle` | 파일 설정(files)이 맞지 않습니다: "{field}" 의 값 "{value}" 을(를) 찾을 수 없습니다. kinds 는 있는 코드 묶음이어야 하고, shareOffWhen 은 코드 묶음이 있는 선택형(enum) 필드와 그 코드여야 합니다. |
 | `R12_TITLE_FIELD_TYPE` | error | `validateBundle` | 제목 필드 "{field}" 는 글자 필드여야 합니다(지금: {type}). |
 | `R13_MENU_CYCLE` | error | `validateBundle` | 메뉴 "{id}" 의 상위 메뉴가 돌고 돌아 자기 자신에게 돌아옵니다. |
 | `R13_MENU_DEPTH` | error | `validateBundle` | 메뉴 "{id}" 가 너무 깊습니다. 메뉴는 {max}단계까지 둘 수 있습니다. |

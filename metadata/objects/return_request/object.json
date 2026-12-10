@@ -1,0 +1,26 @@
+{
+  "aliases": [],
+  "comments": {
+    "enabled": true
+  },
+  "files": {
+    "enabled": true
+  },
+  "key": "return_request",
+  "labelKey": "return_request.label",
+  "lines": [
+    {
+      "columns": [
+        "product",
+        "item_name",
+        "quantity",
+        "note"
+      ],
+      "numberField": "line_no",
+      "object": "return_item",
+      "via": "return_request"
+    }
+  ],
+  "pluralLabelKey": "return_request.plural",
+  "titleField": "name"
+}

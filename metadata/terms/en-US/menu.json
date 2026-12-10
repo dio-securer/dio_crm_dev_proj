@@ -21,5 +21,7 @@
   "menu.payment_schedule": "Payment schedules",
   "menu.pipeline": "Pipeline",
   "menu.product": "Products",
-  "menu.sales": "Sales"
+  "menu.return_request": "Exchanges/Returns",
+  "menu.sales": "Sales",
+  "menu.sales_material": "Sales materials"
 }

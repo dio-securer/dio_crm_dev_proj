@@ -1,0 +1,40 @@
+{
+  "entity": "sales_material",
+  "rules": [
+    {
+      "kind": "own",
+      "ownerField": "owner_name"
+    },
+    {
+      "kind": "members",
+      "ownerField": "owner_name"
+    },
+    {
+      "kind": "subtree",
+      "ownerField": "owner_name"
+    },
+    {
+      "kind": "all",
+      "readOnly": true,
+      "where": {
+        "field": "category",
+        "values": [
+          "GUIDE",
+          "MARKETING",
+          "OTHER"
+        ]
+      }
+    },
+    {
+      "kind": "all",
+      "readOnly": true,
+      "where": {
+        "field": "category",
+        "values": [
+          "PRICE_LIST"
+        ]
+      },
+      "permission": "sales_material.price_list.read"
+    }
+  ]
+}

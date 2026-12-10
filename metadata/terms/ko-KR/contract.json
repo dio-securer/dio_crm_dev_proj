@@ -27,6 +27,8 @@
   "contract.code.erp_approval.V02": "자동승인",
   "contract.code.erp_approval.V03": "수동승인",
   "contract.code.erp_approval.V04": "수동Reject",
+  "contract.code.file_kind.OTHER": "기타 파일",
+  "contract.code.file_kind.SIGNED_CONTRACT": "날인 계약서",
   "contract.code.integration_status.V01": "연동요청전",
   "contract.code.integration_status.V02": "연동요청중",
   "contract.code.integration_status.V03": "연동실패",

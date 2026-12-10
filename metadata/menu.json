@@ -203,6 +203,24 @@
       "object": "product",
       "order": 50,
       "parentId": "deals"
+    },
+    {
+      "active": true,
+      "icon": "order",
+      "id": "return_request",
+      "labelKey": "menu.return_request",
+      "object": "return_request",
+      "order": 60,
+      "parentId": "deals"
+    },
+    {
+      "active": true,
+      "icon": "report",
+      "id": "sales_material",
+      "labelKey": "menu.sales_material",
+      "object": "sales_material",
+      "order": 90,
+      "parentId": "sales"
     }
   ]
 }

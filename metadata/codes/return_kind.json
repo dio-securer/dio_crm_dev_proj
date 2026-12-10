@@ -1,0 +1,17 @@
+{
+  "key": "return_kind",
+  "values": [
+    {
+      "active": true,
+      "code": "EXCHANGE",
+      "labelKey": "return_request.code.kind.EXCHANGE",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "RETURN",
+      "labelKey": "return_request.code.kind.RETURN",
+      "order": 1
+    }
+  ]
+}

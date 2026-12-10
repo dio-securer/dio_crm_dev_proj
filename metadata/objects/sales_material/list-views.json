@@ -1,0 +1,59 @@
+{
+  "entity": "sales_material",
+  "views": [
+    {
+      "columns": [
+        "name",
+        "category",
+        "language",
+        "status",
+        "published_on",
+        "expires_on",
+        "owner_name"
+      ],
+      "filter": {
+        "field": "status",
+        "op": "eq",
+        "value": "PUBLISHED"
+      },
+      "key": "published",
+      "labelKey": "sales_material.view.published",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "DESC",
+          "field": "published_on"
+        }
+      ]
+    },
+    {
+      "columns": [
+        "name",
+        "category",
+        "language",
+        "status",
+        "published_on",
+        "expires_on",
+        "owner_name"
+      ],
+      "filter": {
+        "arg": {
+          "field": "name",
+          "op": "isEmpty"
+        },
+        "op": "not"
+      },
+      "key": "all",
+      "labelKey": "sales_material.view.all",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "DESC",
+          "field": "published_on"
+        }
+      ]
+    }
+  ]
+}

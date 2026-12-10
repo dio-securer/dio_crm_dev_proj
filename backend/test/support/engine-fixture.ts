@@ -45,6 +45,15 @@ export function editJson(files: File[], file: string, edit: (doc: any) => void):
   const chunks = files.filter(f => f.path.startsWith(prefix) && /^\d{2}\.json$/.test(f.path.slice(prefix.length))).sort((a, b) => a.path.localeCompare(b.path));
   if (!chunks.length) return files;
   const docs = chunks.map(c => JSON.parse(c.content)), others = files.filter(f => !chunks.includes(f));
+  if (file.endsWith('/security/permission-sets.json')) {
+    // F15-1: the permission sets in chunks: joined for the edit, each set back in its chunk (new sets in the last).
+    const doc = { items: docs.flatMap(d => d.items) };
+    edit(doc);
+    const home = new Map<string, number>(docs.flatMap((d, i) => d.items.map((x: { key: string }) => [x.key, i] as [string, number])));
+    const parts: unknown[][] = docs.map(() => []);
+    for (const x of doc.items) parts[home.get(x.key) ?? parts.length - 1].push(x);
+    return [...others, ...chunks.map((c, i) => ({ ...c, content: JSON.stringify({ items: parts[i] }) }))];
+  }
   if (file.endsWith('/fields.json')) {
     const doc = { fields: docs.flatMap(d => d.fields) };
     edit(doc);

@@ -1,0 +1,15 @@
+{
+  "return_item.field.item_name": "Item name",
+  "return_item.field.line_no": "No.",
+  "return_item.field.name": "Name",
+  "return_item.field.note": "Note",
+  "return_item.field.owner_name": "Owner",
+  "return_item.field.product": "Item",
+  "return_item.field.quantity": "Quantity",
+  "return_item.field.return_request": "Exchange/Return",
+  "return_item.label": "Exchange/Return item",
+  "return_item.plural": "Exchange/Return items",
+  "return_item.section.info": "Basic information",
+  "return_item.tab.basic": "Basic",
+  "return_item.view.all": "Exchange/Return items"
+}

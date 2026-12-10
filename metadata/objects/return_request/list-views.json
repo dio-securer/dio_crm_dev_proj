@@ -1,0 +1,89 @@
+{
+  "entity": "return_request",
+  "views": [
+    {
+      "columns": [
+        "name",
+        "account",
+        "kind",
+        "reason",
+        "received_on",
+        "status",
+        "owner_name"
+      ],
+      "filter": {
+        "arg": {
+          "field": "name",
+          "op": "isEmpty"
+        },
+        "op": "not"
+      },
+      "key": "all",
+      "labelKey": "return_request.view.all",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "DESC",
+          "field": "received_on"
+        }
+      ]
+    },
+    {
+      "columns": [
+        "name",
+        "account",
+        "kind",
+        "reason",
+        "received_on",
+        "status",
+        "owner_name"
+      ],
+      "filter": {
+        "field": "status",
+        "op": "in",
+        "value": [
+          "RECEIVED",
+          "IN_PROGRESS"
+        ]
+      },
+      "key": "open",
+      "labelKey": "return_request.view.open",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "DESC",
+          "field": "received_on"
+        }
+      ]
+    },
+    {
+      "columns": [
+        "received_on",
+        "kind",
+        "reason",
+        "status",
+        "name",
+        "item_count"
+      ],
+      "filter": {
+        "arg": {
+          "field": "name",
+          "op": "isEmpty"
+        },
+        "op": "not"
+      },
+      "key": "related",
+      "labelKey": "return_request.view.related",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "DESC",
+          "field": "received_on"
+        }
+      ]
+    }
+  ]
+}

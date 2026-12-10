@@ -2,7 +2,7 @@
 // already canonical, screens and views in display order. Pure. It carries settings only: no rows, no access rules.
 import { actionFeatureOn } from './records/actions';
 import { REQUIRED_LOCALES, isCreateScreen } from '@dio-crm/contracts/metadata';
-import type { FieldDef, FieldFormat, ObjectBundle } from '@dio-crm/contracts/metadata';
+import type { FieldDef, FieldFormat, FilesSetting, ObjectBundle } from '@dio-crm/contracts/metadata';
 import { activeChoices } from './model';
 import type { RuntimeModel } from './model';
 import { readOnlyFields } from './records/validate';
@@ -49,17 +49,21 @@ export interface UiModel {
   related: UiRelated[];
   /** Engine actions (with steps) of the object; narrowed to what the actor may run by uiForActor. */
   actions: UiAction[];
-  /** Fixed screen texts (buttons, error messages): every term whose key starts with `engine.`. */
+  /** Fixed screen texts (buttons, error messages): every term whose key starts with `engine.`, and the object's own `<object>.text.` terms (F15-6). */
   texts: Record<string, string>;
   /** Admin rules (F7): conditions with field keys, tightening effects only, the message in the locale. The server enforces them again. */
   rules?: UiRule[];
   /** F10-4: the workflow's states in order and, per state, the key fields shown under the stage bar; absent when the workflow is off. */
   stages?: UiStages;
-  /** F14-3: records of the object take attached files. */
-  files?: { enabled: true };
+  /** F14-3: records of the object take attached files. F15-4: `latest` keeps one current file (per kind), `kinds` the upload
+   * choices, `shareOffWhen` records (enum field, codes) without a share button. */
+  files?: UiFiles;
+  /** F15-2: records of the object take comments. */
+  comments?: { enabled: true };
   /** F16-4: child records edited as rows of one table on the detail screen (the child's own screen model gives the columns' fields). */
   lines?: UiLines[];
 }
+export interface UiFiles { enabled: true; latest?: true; kinds?: { code: string; label: string }[]; shareOffWhen?: { field: string; values: string[] } }
 export interface UiLines { object: string; via: string; label: string; columns: string[]; numberField?: string; split?: { amount: string; of: string } }
 /** `ends`: states no transition leaves (the closing stages, shown last). */
 export interface UiStages { field: string; states: string[]; ends: string[]; details: { state: string; keyFields: string[]; guide?: string }[] }
@@ -98,6 +102,11 @@ function uiScreens(model: RuntimeModel, ob: ObjectBundle, text: (key: string) =>
 }
 
 /** Reference fields of any object that point at `objectKey`, in object then field order. */
+function uiFiles(model: RuntimeModel, files: FilesSetting, text: (key: string) => string, real: (name: string) => string): UiFiles {
+  return { enabled: true, ...(files.mode === 'latest' ? { latest: true as const } : {}),
+    ...(files.kinds ? { kinds: model.codeValues(files.kinds).filter(c => c.active).map(c => ({ code: c.code, label: text(c.labelKey) })) } : {}),
+    ...(files.shareOffWhen ? { shareOffWhen: { field: real(files.shareOffWhen.field), values: [...files.shareOffWhen.values] } } : {}) };
+}
 function related(model: RuntimeModel, objectKey: string, text: (key: string) => string): UiRelated[] {
   const out: UiRelated[] = [];
   for (const key of model.objectKeys()) {
@@ -119,7 +128,7 @@ export function buildUiModel(model: RuntimeModel, objectKey: string, locale: str
   const readOnly = readOnlyFields(model, objectKey);
   const real = (name: string) => model.field(objectKey, name)?.key ?? name;
   const texts: Record<string, string> = {};
-  for (const t of model.bundle.terms?.translations ?? []) if (t.locale === locale && t.termKey.startsWith(UI_TEXT_PREFIX)) texts[t.termKey] = t.text;
+  for (const t of model.bundle.terms?.translations ?? []) if (t.locale === locale && (t.termKey.startsWith(UI_TEXT_PREFIX) || t.termKey.startsWith(`${objectKey}.text.`))) texts[t.termKey] = t.text;
   return {
     locale,
     object: { key: ob.object.key, label: text(ob.object.labelKey), pluralLabel: text(ob.object.pluralLabelKey) },
@@ -134,7 +143,8 @@ export function buildUiModel(model: RuntimeModel, objectKey: string, locale: str
         ...(i.codeGroup || i.commonCode ? { options: activeChoices(model, i, locale, text) } : {}) })),
     })),
     texts,
-    ...(ob.object.files?.enabled ? { files: { enabled: true as const } } : {}),
+    ...(ob.object.files?.enabled ? { files: uiFiles(model, ob.object.files, text, real) } : {}),
+    ...(ob.object.comments?.enabled ? { comments: { enabled: true as const } } : {}),
     ...(ob.object.lines?.length ? { lines: ob.object.lines.map(l => ({ object: l.object, via: l.via, label: text(model.object(l.object)?.object.pluralLabelKey ?? ''), columns: [...l.columns],
       ...(l.numberField ? { numberField: l.numberField } : {}), ...(l.split ? { split: { ...l.split } } : {}) })) } : {}),
     ...(ob.workflow?.enabled ? { stages: {

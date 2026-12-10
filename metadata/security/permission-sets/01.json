@@ -1,0 +1,178 @@
+{
+  "items": [
+    {
+      "actions": {
+        "contract.create": true,
+        "contract.request": true,
+        "lead.convert": true,
+        "lead.status.change": true,
+        "lead.status.revert": true,
+        "order.create": true,
+        "return_request.status.change": true,
+        "sales_material.price_list.read": true
+      },
+      "fields": {
+        "account": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
+        "activity": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
+        "contact": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
+        "contract": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
+        "lead": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
+        "opportunity": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
+        "order": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
+        "order_item": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
+        "payment_schedule": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
+        "product": {
+          "*": {
+            "edit": false,
+            "read": true
+          }
+        },
+        "return_item": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
+        "return_request": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
+        "sales_material": {
+          "*": {
+            "edit": false,
+            "read": true
+          }
+        }
+      },
+      "key": "lead_sales",
+      "name": "리드 영업 담당",
+      "objects": {
+        "account": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
+        "activity": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
+        "contact": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
+        "contract": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
+        "lead": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
+        "opportunity": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
+        "order": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
+        "order_item": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
+        "payment_schedule": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
+        "product": {
+          "create": false,
+          "delete": false,
+          "edit": false,
+          "read": true
+        },
+        "return_item": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
+        "return_request": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
+        "sales_material": {
+          "create": false,
+          "delete": false,
+          "edit": false,
+          "read": true
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "entity": "return_item",
+  "views": [
+    {
+      "columns": [
+        "return_request",
+        "line_no",
+        "product",
+        "item_name",
+        "quantity"
+      ],
+      "filter": {
+        "arg": {
+          "field": "quantity",
+          "op": "isEmpty"
+        },
+        "op": "not"
+      },
+      "key": "all",
+      "labelKey": "return_item.view.all",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "ASC",
+          "field": "line_no"
+        }
+      ]
+    }
+  ]
+}

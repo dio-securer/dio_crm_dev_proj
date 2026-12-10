@@ -34,5 +34,7 @@ export type { LineDraft, LinesTableProps } from './LinesEditor';
 export { dividedRows, splitAmounts, sumOf } from './lines';
 export { badgeOf, basicOf, cardOf, ownerOf, phoneOf } from './mobile';
 export { FileList, FilePanel, fileSize, showFiles } from './FileList';
+export { CommentList, CommentPanel, showComments } from './CommentList';
+export { ErpReturnList, ErpReturnPanel, showErpReturns } from './ErpReturnList';
 export type { FileListProps } from './FileList';
-export type { FileItem, FilePage, FileEvent } from './types';
+export type { FileItem, FilePage, FileEvent, ErpSlip, ErpSlipLine } from './types';

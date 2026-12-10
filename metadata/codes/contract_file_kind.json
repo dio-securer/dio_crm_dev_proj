@@ -1,0 +1,17 @@
+{
+  "key": "contract_file_kind",
+  "values": [
+    {
+      "active": true,
+      "code": "SIGNED_CONTRACT",
+      "labelKey": "contract.code.file_kind.SIGNED_CONTRACT",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "OTHER",
+      "labelKey": "contract.code.file_kind.OTHER",
+      "order": 1
+    }
+  ]
+}

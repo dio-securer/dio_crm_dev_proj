@@ -7,7 +7,8 @@ export type FieldValue = string | number | boolean | null;
 /** `duplicates` (F10-5): on a save's answer, the likely duplicates (counts per key). */
 /** `labels` (F11-2): per reference field, the names of the records it points at; null for a record the user cannot read. */
 export type RecordLabels = Record<string, Record<string, string | null>>;
-export interface RecordData { id: string; values: Record<string, FieldValue>; duplicates?: { key: string[]; count: number }[]; labels?: RecordLabels }
+/** `readOnly` (F15-3): the user reads this record only through a read-only rule; no edit, delete or action. */
+export interface RecordData { id: string; values: Record<string, FieldValue>; duplicates?: { key: string[]; count: number }[]; labels?: RecordLabels; readOnly?: boolean }
 /** The engine API's screen model: the object's settings in one language and what the signed-in user may do. */
 /** `delete` (F11): absent means no delete button (an older server or a preview). */
 export type EngineUiModel = UiModel & { access: { read: boolean; create: boolean; edit?: boolean; delete?: boolean; ownerChange?: boolean } };
@@ -28,9 +29,16 @@ export interface RecordHit { id: string; name: string | null }
 /** `for` (F16-5): the reference field asking, as `<object>.<field>`, so the server applies its referenceFilter. */
 export interface LookupQuery { text: string; ref?: { field: string; value: string }; for?: string }
 /** F14-6: one attached file of a record, and the record's file list with what the user may do. */
-export interface FileItem { id: string; name: string; size: number; contentType: string; uploadedAt: string; uploadedBy: string; canDelete: boolean }
-export interface FilePage { enabled: boolean; canUpload: boolean; items: FileItem[]; accept?: string[]; maxBytes?: number }
-export interface FileEvent { fileId: string; name: string; kind: 'UPLOAD' | 'DOWNLOAD' | 'DELETE'; at: string; by: string }
+export interface FileItem { id: string; name: string; size: number; contentType: string; uploadedAt: string; uploadedBy: string; canDelete: boolean; kind?: string; supersededAt?: string }
+/** F15-4: `previous` replaced versions, `kinds` current files per kind, `canShare` whether the record may be shared. */
+export interface FilePage { enabled: boolean; canUpload: boolean; items: FileItem[]; accept?: string[]; maxBytes?: number; previous?: FileItem[]; kinds?: Record<string, number>; canShare?: boolean }
+export interface FileEvent { fileId: string; name: string; kind: 'UPLOAD' | 'DOWNLOAD' | 'DELETE' | 'SHARE'; at: string; by: string }
+/** F15-6: an ERP return slip of an account (read-only) and the CRM record that carries notes on it. */
+export interface ErpSlip { movNo: string; outDate: string | null; kindName: string | null; payName: string | null; currency: string | null; lines: number; quantity: string; amount: string; recordId?: string }
+export interface ErpSlipLine { seq: number; itemCode: string | null; model: string | null; itemName: string | null; quantity: string | null; amount: string | null }
+/** F15-2: one comment of a record, and the record's comments with what the user may do. */
+export interface CommentItem { id: string; body: string; createdAt: string; createdBy: string; canDelete: boolean }
+export interface CommentPage { enabled: boolean; canAdd: boolean; max: number; items: CommentItem[] }
 export interface EngineClient {
   model(object: string, locale: string): Promise<EngineUiModel>;
   list(object: string, query: ListQuery): Promise<ListPage>;
@@ -59,10 +67,20 @@ export interface EngineClient {
   remove?(object: string, id: string): Promise<unknown>;
   /** Optional (F14-6): a host without `files` shows no file section; the others add upload, download, delete, history. */
   files?(object: string, id: string): Promise<FilePage>;
-  uploadFile?(object: string, id: string, file: File): Promise<FileItem>;
+  uploadFile?(object: string, id: string, file: File, kind?: string): Promise<FileItem>;
+  /** Optional (F15-4): shares the file from the device (phones) and records it; a host without it shows no share button. */
+  shareFile?(object: string, id: string, file: FileItem): Promise<void>;
   downloadFile?(object: string, id: string, file: FileItem): Promise<void>;
   removeFile?(object: string, id: string, fileId: string): Promise<unknown>;
   fileEvents?(object: string, id: string): Promise<{ items: FileEvent[] }>;
+  /** Optional (F15-2): a host without `comments` shows no comment section. */
+  comments?(object: string, id: string): Promise<CommentPage>;
+  addComment?(object: string, id: string, body: string): Promise<CommentItem>;
+  removeComment?(object: string, id: string, commentId: string): Promise<unknown>;
+  /** Optional (F15-6): the ERP return slips of a record (accounts), their lines, and the CRM record for notes on one. */
+  erpReturns?(object: string, id: string): Promise<{ enabled: boolean; erpCode: string | null; items: ErpSlip[] }>;
+  erpReturnLines?(object: string, id: string, movNo: string): Promise<{ items: ErpSlipLine[] }>;
+  linkErpReturn?(object: string, id: string, movNo: string): Promise<{ id: string; created: boolean; object: string }>;
   /** Optional (F16-4): saves a record's child rows of one `lines` table together; a host without it shows the table read-only. */
   saveLines?(object: string, id: string, child: string, body: LinesBody): Promise<unknown>;
 }

@@ -1,0 +1,86 @@
+{
+  "actions": [
+    {
+      "condition": {
+        "field": "status",
+        "op": "in",
+        "value": [
+          "RECEIVED"
+        ]
+      },
+      "confirmKey": "return_request.action.start_confirm",
+      "enabled": true,
+      "featureKey": "return_request",
+      "key": "start",
+      "labelKey": "return_request.action.start",
+      "permission": "return_request.status.change",
+      "steps": [
+        {
+          "key": "done",
+          "kind": "update-self",
+          "values": {
+            "status": {
+              "from": "value",
+              "value": "IN_PROGRESS"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "condition": {
+        "field": "status",
+        "op": "in",
+        "value": [
+          "IN_PROGRESS"
+        ]
+      },
+      "confirmKey": "return_request.action.complete_confirm",
+      "enabled": true,
+      "featureKey": "return_request",
+      "key": "complete",
+      "labelKey": "return_request.action.complete",
+      "permission": "return_request.status.change",
+      "steps": [
+        {
+          "key": "done",
+          "kind": "update-self",
+          "values": {
+            "status": {
+              "from": "value",
+              "value": "DONE"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "condition": {
+        "field": "status",
+        "op": "in",
+        "value": [
+          "DONE"
+        ]
+      },
+      "confirmKey": "return_request.action.reopen_confirm",
+      "enabled": true,
+      "featureKey": "return_request",
+      "key": "reopen",
+      "labelKey": "return_request.action.reopen",
+      "permission": "return_request.status.change",
+      "steps": [
+        {
+          "key": "done",
+          "kind": "update-self",
+          "values": {
+            "status": {
+              "from": "value",
+              "value": "IN_PROGRESS"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "entity": "return_request"
+}

@@ -1,0 +1,17 @@
+{
+  "aliases": [],
+  "files": {
+    "enabled": true,
+    "mode": "latest",
+    "shareOffWhen": {
+      "field": "category",
+      "values": [
+        "PRICE_LIST"
+      ]
+    }
+  },
+  "key": "sales_material",
+  "labelKey": "sales_material.label",
+  "pluralLabelKey": "sales_material.plural",
+  "titleField": "name"
+}

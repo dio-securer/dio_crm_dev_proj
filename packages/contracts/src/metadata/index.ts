@@ -10,7 +10,7 @@ export { isCreateScreen } from './check-object';
 export { diffBundles, SAFE_TYPE_WIDENINGS } from './diff';
 export { bundleFromFiles } from './files';
 export type { MetadataFile, LoadResult } from './files';
-export { filesFromBundle, fieldEntryFiles } from './write';
+export { filesFromBundle, fieldEntryFiles, permissionSetFiles } from './write';
 export { screenFilePath, screenChunkPrefix, isScreenFile, joinScreenChunks, screenEntryFiles } from './screen-files';
 export * from './layout';
 export { fieldNames, resolveByNames } from './field-names';

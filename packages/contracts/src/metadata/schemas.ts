@@ -9,6 +9,8 @@ import { objectApprovalSchema } from './approval-schemas';
 import { engineMenuSchema } from './menu-schemas';
 import { companyCodesSchema, engineFeaturesSchema } from './company-scope';
 import { linesSchema, rollupSchema } from './schemas-totals';
+import { commentsSchema, filesSchema, objectAccessSchema } from './schemas-access';
+export * from './schemas-access';
 export * from './schemas-totals';
 export * from './approval-schemas';
 export * from './menu-schemas';
@@ -101,7 +103,9 @@ export const objectDefSchema = z.object({
   /** F11-2: the text field that names a record (pickers, reference labels). */
   titleField: lowerSnake.optional(),
   /** F14-3: files attached to each record (upload, download, delete, event log). Absent: off. */
-  files: z.object({ enabled: z.boolean() }).strict().optional(),
+  files: filesSchema.optional(),
+  /** F15-2: comments on each record. */
+  comments: commentsSchema.optional(),
   /** F16-5: text fields the record picker also searches, besides the title field (e.g. an item code, a model). */
   lookupFields: z.array(lowerSnake).min(1).max(5).optional(),
   /** F16-4: child records edited as rows of one table on this record's detail screen, saved together. */
@@ -109,23 +113,6 @@ export const objectDefSchema = z.object({
 }).strict();
 export type ObjectDef = z.infer<typeof objectDefSchema>;
 
-/**
- * Row access (F2-2): which rows of an object an actor may see. Rules are ORed; an object without rules is closed.
- * `permission`: the rule counts only for an actor who has that permission (closed universe: admin permissionCatalog).
- */
-const accessPermission = { permission: key.optional() };
-export const rowAccessRuleSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('all'), ...accessPermission }).strict(),
-  z.object({ kind: z.literal('none') }).strict(),
-  z.object({ kind: z.literal('own'), ownerField: lowerSnake, ...accessPermission }).strict(),
-  z.object({ kind: z.literal('members'), ownerField: lowerSnake, ...accessPermission }).strict(),
-  z.object({ kind: z.literal('unit'), unitField: lowerSnake, ...accessPermission }).strict(),
-  /** F2-7: rows owned by anyone in the subtree of the units the actor heads (metadata/security/org). */
-  z.object({ kind: z.literal('subtree'), ownerField: lowerSnake, ...accessPermission }).strict(),
-]);
-export type RowAccessRule = z.infer<typeof rowAccessRuleSchema>;
-export const objectAccessSchema = z.object({ entity: lowerSnake, rules: z.array(rowAccessRuleSchema).min(1) }).strict();
-export type ObjectAccess = z.infer<typeof objectAccessSchema>;
 /** Field types that can hold a user or unit id, so they can be an ownerField / unitField. */
 export const ACCESS_FIELD_TYPES: readonly string[] = ['text', 'reference'];
 

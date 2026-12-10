@@ -1,0 +1,29 @@
+{
+  "key": "material_category",
+  "values": [
+    {
+      "active": true,
+      "code": "GUIDE",
+      "labelKey": "sales_material.code.category.GUIDE",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "MARKETING",
+      "labelKey": "sales_material.code.category.MARKETING",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "PRICE_LIST",
+      "labelKey": "sales_material.code.category.PRICE_LIST",
+      "order": 2
+    },
+    {
+      "active": true,
+      "code": "OTHER",
+      "labelKey": "sales_material.code.category.OTHER",
+      "order": 3
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 // in `data` (the relay query writes decimals, dates and times as text, so nothing is rounded), the ERP stamp (itrg_cdt)
 // and the ERP flag (intg_com: NULL new, '1' sent, 'D' deleted in ERP). Business screens read from here in later steps.
 import type { MetaQuery } from './crm-meta-version-store';
+import { CRM_ERP_RETURN_INDEX } from './crm-erp-returns';
 
 export const CRM_ERP_ROW_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS "crm_erp_row" ("interface_key" VARCHAR(64) NOT NULL, "row_key" VARCHAR(400) NOT NULL, "data" JSONB NOT NULL,
@@ -11,6 +12,8 @@ export const CRM_ERP_ROW_SCHEMA = [
   // F13b-4: the full pass. mark = the last full pass that saw the key; gone_at = when a full pass no longer found it.
   `ALTER TABLE "crm_erp_row" ADD COLUMN IF NOT EXISTS "mark" BIGINT NULL`,
   `ALTER TABLE "crm_erp_row" ADD COLUMN IF NOT EXISTS "gone_at" TIMESTAMPTZ NULL`,
+  // F15-6: a customer's return slips (account screen).
+  CRM_ERP_RETURN_INDEX,
 ];
 const KEY = /^[A-Z][A-Z0-9_]{0,63}$/;
 

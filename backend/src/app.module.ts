@@ -30,6 +30,8 @@ import { MarketFeatureGuard } from './globalization/feature.guard';
 import { ConfigurationModule } from './customization/config.module';
 import { EngineApiController } from './modules/engine-api/engine-api.controller';
 import { EngineFilesController, EngineFilesService } from './modules/engine-api/engine-files.controller';
+import { EngineCommentsController, EngineCommentsService } from './modules/engine-api/engine-comments.controller';
+import { EngineErpReturnsController, EngineErpReturnsService } from './modules/engine-api/engine-erp-returns.controller';
 import { EngineUsersController } from './modules/engine-api/engine-users';
 import { EngineApiService } from './modules/engine-api/engine-api.service';
 import { EngineApprovalsController } from './modules/engine-api/engine-approvals.controller';
@@ -70,6 +72,8 @@ import { OrgChartAdminController, OrgChartAdminService } from './modules/engine-
     GlobalizationController,
     EngineApiController,
     EngineFilesController,
+    EngineCommentsController,
+    EngineErpReturnsController,
     EngineUsersController,
     EngineApprovalsController,
     EngineNotificationsController,
@@ -88,6 +92,8 @@ import { OrgChartAdminController, OrgChartAdminService } from './modules/engine-
   providers: [
     DatabaseService,
     EngineFilesService,
+    EngineCommentsService,
+    EngineErpReturnsService,
     AuthService,
     PlatformService,
     CustomerService,

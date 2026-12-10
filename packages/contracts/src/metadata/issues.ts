@@ -65,6 +65,8 @@ export const ISSUE_CODES: Record<IssueCode, { severity: Severity; check: string 
   R10_REQUIRED_HIDDEN: { severity: 'error', check: 'validateBundle' },
   R11_ACCESS_FIELD_TYPE: { severity: 'error', check: 'validateBundle' },
   R11_ACCESS_NONE_MIXED: { severity: 'error', check: 'validateBundle' },
+  R11_ACCESS_WHERE: { severity: 'error', check: 'validateBundle' },
+  R11_FILES: { severity: 'error', check: 'validateBundle' },
   R12_TITLE_FIELD_TYPE: { severity: 'error', check: 'validateBundle' },
   R13_MENU_TARGET: { severity: 'error', check: 'validateBundle' },
   R13_MENU_MOBILE_SLOT: { severity: 'error', check: 'validateBundle' },
