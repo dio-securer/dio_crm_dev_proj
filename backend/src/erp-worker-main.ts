@@ -12,6 +12,10 @@
 //   node dist/src/erp-worker-main.js --send-preview [--for-real]
 //     the send plan (F13b-5): counts the requests waiting for the ERP and says what would be written. Writes nothing:
 //     sending needs CRM_ERP_SEND_ENABLED=true, CRM_ERP_SEND_INTERFACES, --for-real and an approved column map (none yet).
+//   node dist/src/erp-worker-main.js --fill-products
+//     F16-6: fills the product records of the companies that take the ERP item master (features.json erp_integration)
+//     from the copy of DMA100_CRM: only the items changed since the last fill; new records only for items that can be
+//     ordered. Prints the counts a company. --loop runs it after each pass that wrote item rows.
 //   node dist/src/erp-worker-main.js --loop
 //     keeps running: each minute it takes the tables that are due (the relay task list: items daily in the morning, the rest every 60-65 minutes) until Ctrl+C.
 import fs from 'node:fs';
@@ -25,6 +29,8 @@ import { reconcile } from './integration/erp-relay/relay-reconcile';
 import { planSend } from '@dio-crm/engine';
 import { waitingRequests } from './database/crm-erp-send';
 import { DatabaseService } from './database/database.service';
+import { fillProducts } from './database/crm-product-fill';
+import { PublishedModels, sqlPublishedPorts } from './modules/engine-api/published-model';
 
 const LAG_MS = 30 * 60000, LEASE_MS = 30 * 60000, BATCH = 500;
 
@@ -106,6 +112,19 @@ async function sendPreview(forReal: boolean): Promise<number> {
   }
 }
 
+/** F16-6: one product fill; prints a line a company. */
+async function fillOnce(crm: DatabaseService): Promise<void> {
+  const published = new PublishedModels(sqlPublishedPorts(crm));
+  for (const c of await fillProducts(crm, () => published.current())) {
+    console.log(`[erp-worker] products of company ${c.companyId}: read ${c.read}, created ${c.created}, updated ${c.updated}, position ${c.position ?? '-'}`);
+  }
+}
+
+async function fill(): Promise<number> {
+  const crm = new DatabaseService();
+  try { await fillOnce(crm); return 0; } finally { await crm.onModuleDestroy(); }
+}
+
 export interface LoopOptions { tickMs: number; stop: { stopped: boolean }; sleep: (ms: number) => Promise<void>; onError: (e: unknown) => void }
 
 /** Runs pass after pass with a pause between them; a failed pass is reported and the loop goes on. */
@@ -130,6 +149,7 @@ async function loop(): Promise<number> {
     await runLoop(async () => {
       const results = await runOnce(relay, crm, { owner, leaseMs: LEASE_MS, lagMs: LAG_MS, batch: BATCH, onSchedule: true });
       for (const r of results) console.log(`[erp-worker] ${new Date().toISOString()} ${r.table}: read ${r.read}, written ${r.written}${r.error ? `, error ${r.error}` : ''}`);
+      if (results.some(r => r.table === 'DMA100_CRM' && r.written > 0)) await fillOnce(crm);
     }, {
       tickMs: 60000, stop,
       sleep: ms => new Promise(res => { const t = setTimeout(res, ms); wake = () => { clearTimeout(t); res(); }; }),
@@ -154,12 +174,12 @@ export function failureLine(e: unknown): string {
 }
 
 async function main(argv: string[]): Promise<void> {
-  if (argv[0] !== '--check' && argv[0] !== '--once' && argv[0] !== '--loop' && argv[0] !== '--full' && argv[0] !== '--send-preview') {
-    console.error('usage: erp-worker-main --check [--out <file.json>] | --once [--tables T1,T2] | --full [--tables T1,T2] | --send-preview [--for-real] | --loop'); process.exitCode = 2; return;
+  if (!['--check', '--once', '--loop', '--full', '--send-preview', '--fill-products'].includes(argv[0])) {
+    console.error('usage: erp-worker-main --check [--out <file.json>] | --once [--tables T1,T2] | --full [--tables T1,T2] | --send-preview [--for-real] | --fill-products | --loop'); process.exitCode = 2; return;
   }
   const at = (name: string) => { const i = argv.indexOf(name); return i > 0 ? argv[i + 1] : undefined; };
   try {
-    process.exitCode = argv[0] === '--check' ? await check(at('--out'))
+    process.exitCode = argv[0] === '--check' ? await check(at('--out')) : argv[0] === '--fill-products' ? await fill()
       : argv[0] === '--loop' ? await loop() : argv[0] === '--send-preview' ? await sendPreview(argv.includes('--for-real'))
       : argv[0] === '--full' ? await full(at('--tables')?.split(',').filter(Boolean)) : await once(at('--tables')?.split(',').filter(Boolean));
   } catch (e) {
