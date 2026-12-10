@@ -1,0 +1,86 @@
+{
+  "fields": {
+    "entity": "contract",
+    "extensionDefinitions": [],
+    "fields": [
+      {
+        "key": "approval_office",
+        "labelKey": "contract.field.approval_office",
+        "order": 24,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "approval",
+        "visible": true
+      },
+      {
+        "key": "approval_sales",
+        "labelKey": "contract.field.approval_sales",
+        "order": 25,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "approval",
+        "visible": true
+      },
+      {
+        "key": "new_contract",
+        "labelKey": "contract.field.new_contract",
+        "order": 26,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "approval",
+        "visible": true
+      },
+      {
+        "key": "renewal",
+        "labelKey": "contract.field.renewal",
+        "order": 27,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "approval",
+        "visible": true
+      },
+      {
+        "key": "closed",
+        "labelKey": "contract.field.closed",
+        "order": 28,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "approval",
+        "visible": true
+      },
+      {
+        "key": "erp_contract_no",
+        "labelKey": "contract.field.erp_contract_no",
+        "order": 29,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "integration",
+        "visible": true
+      },
+      {
+        "key": "integration_status",
+        "labelKey": "contract.field.integration_status",
+        "order": 30,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "integration",
+        "visible": true
+      },
+      {
+        "key": "integration_error",
+        "labelKey": "contract.field.integration_error",
+        "order": 31,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "integration",
+        "visible": true
+      }
+    ]
+  },
+  "screen": {
+    "entity": "contract",
+    "screenKey": "detail",
+    "sections": [],
+    "tabs": []
+  }
+}

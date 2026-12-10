@@ -1,0 +1,89 @@
+{
+  "entity": "payment_schedule",
+  "views": [
+    {
+      "columns": [
+        "name",
+        "contract",
+        "line_no",
+        "method",
+        "first_date",
+        "first_amount",
+        "collected_amount"
+      ],
+      "filter": {
+        "arg": {
+          "field": "first_date",
+          "op": "isEmpty"
+        },
+        "op": "not"
+      },
+      "key": "all",
+      "labelKey": "payment_schedule.view.all",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "ASC",
+          "field": "first_date"
+        }
+      ]
+    },
+    {
+      "columns": [
+        "name",
+        "contract",
+        "first_date",
+        "first_amount",
+        "due_date",
+        "due_amount"
+      ],
+      "filter": {
+        "arg": {
+          "field": "paid",
+          "op": "eq",
+          "value": true
+        },
+        "op": "not"
+      },
+      "key": "unpaid",
+      "labelKey": "payment_schedule.view.unpaid",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "ASC",
+          "field": "first_date"
+        }
+      ]
+    },
+    {
+      "columns": [
+        "line_no",
+        "method",
+        "first_date",
+        "first_amount",
+        "due_date",
+        "due_amount",
+        "collected_amount"
+      ],
+      "filter": {
+        "arg": {
+          "field": "first_date",
+          "op": "isEmpty"
+        },
+        "op": "not"
+      },
+      "key": "related",
+      "labelKey": "payment_schedule.view.related",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "ASC",
+          "field": "line_no"
+        }
+      ]
+    }
+  ]
+}

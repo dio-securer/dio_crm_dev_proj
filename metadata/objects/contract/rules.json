@@ -1,0 +1,60 @@
+{
+  "entity": "contract",
+  "rules": [
+    {
+      "condition": {
+        "field": "status",
+        "op": "in",
+        "value": [
+          "REQUESTED",
+          "APPROVED"
+        ]
+      },
+      "effects": [
+        {
+          "readOnly": true,
+          "target": "account"
+        },
+        {
+          "readOnly": true,
+          "target": "contract_date"
+        },
+        {
+          "readOnly": true,
+          "target": "package_division"
+        },
+        {
+          "readOnly": true,
+          "target": "package_name"
+        },
+        {
+          "readOnly": true,
+          "target": "package_type"
+        },
+        {
+          "readOnly": true,
+          "target": "package_detail"
+        },
+        {
+          "readOnly": true,
+          "target": "product_amount"
+        },
+        {
+          "readOnly": true,
+          "target": "goods_amount"
+        },
+        {
+          "readOnly": true,
+          "target": "surcharge_rate"
+        },
+        {
+          "readOnly": true,
+          "target": "currency"
+        }
+      ],
+      "errorKey": "contract.rule.approval_lock",
+      "id": "approval_lock",
+      "trigger": "DISPLAY"
+    }
+  ]
+}

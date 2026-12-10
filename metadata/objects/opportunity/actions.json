@@ -1,0 +1,153 @@
+{
+  "actions": [
+    {
+      "condition": {
+        "arg": {
+          "field": "create_contract",
+          "op": "eq",
+          "value": true
+        },
+        "op": "not"
+      },
+      "confirmKey": "opportunity.action.create_contract_confirm",
+      "enabled": true,
+      "featureKey": "contract_creation",
+      "inputs": [
+        {
+          "key": "contract_name",
+          "labelKey": "opportunity.action.input.contract_name",
+          "maxLength": 200,
+          "required": false,
+          "type": "text"
+        },
+        {
+          "key": "contract_date",
+          "labelKey": "opportunity.action.input.contract_date",
+          "required": true,
+          "type": "date"
+        },
+        {
+          "codeGroup": "contract_package_division",
+          "key": "package_division",
+          "labelKey": "opportunity.action.input.package_division",
+          "required": true,
+          "type": "enum"
+        },
+        {
+          "codeGroup": "contract_package_type",
+          "key": "package_type",
+          "labelKey": "opportunity.action.input.package_type",
+          "required": true,
+          "type": "enum"
+        },
+        {
+          "codeGroup": "contract_package_detail",
+          "key": "package_detail",
+          "labelKey": "opportunity.action.input.package_detail",
+          "required": true,
+          "type": "enum"
+        },
+        {
+          "key": "package_name",
+          "labelKey": "opportunity.action.input.package_name",
+          "maxLength": 255,
+          "required": false,
+          "type": "text"
+        },
+        {
+          "key": "special_terms",
+          "labelKey": "opportunity.action.input.special_terms",
+          "maxLength": 4000,
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "key": "create_contract",
+      "labelKey": "opportunity.action.create_contract",
+      "permission": "contract.create",
+      "steps": [
+        {
+          "key": "contract",
+          "kind": "create",
+          "object": "contract",
+          "values": {
+            "account": {
+              "field": "account",
+              "from": "self"
+            },
+            "contract_date": {
+              "from": "input",
+              "input": "contract_date"
+            },
+            "from_opportunity": {
+              "from": "value",
+              "value": true
+            },
+            "goods_amount": {
+              "from": "value",
+              "value": 0
+            },
+            "name": {
+              "from": "input",
+              "input": "contract_name",
+              "otherwise": {
+                "field": "name",
+                "from": "self"
+              }
+            },
+            "opportunity": {
+              "from": "record"
+            },
+            "owner_name": {
+              "field": "owner_name",
+              "from": "self"
+            },
+            "package_detail": {
+              "from": "input",
+              "input": "package_detail"
+            },
+            "package_division": {
+              "from": "input",
+              "input": "package_division"
+            },
+            "package_name": {
+              "from": "input",
+              "input": "package_name",
+              "otherwise": {
+                "field": "name",
+                "from": "self"
+              }
+            },
+            "package_type": {
+              "from": "input",
+              "input": "package_type"
+            },
+            "product_amount": {
+              "field": "amount",
+              "from": "self"
+            },
+            "special_terms": {
+              "from": "input",
+              "input": "special_terms"
+            }
+          }
+        },
+        {
+          "key": "done",
+          "kind": "update-self",
+          "values": {
+            "create_contract": {
+              "from": "value",
+              "value": true
+            },
+            "stage": {
+              "from": "value",
+              "value": "WON"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "entity": "opportunity"
+}

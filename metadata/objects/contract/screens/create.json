@@ -1,0 +1,202 @@
+{
+  "fields": {
+    "entity": "contract",
+    "extensionDefinitions": [],
+    "fields": [
+      {
+        "key": "name",
+        "labelKey": "contract.field.name",
+        "order": 0,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "account",
+        "labelKey": "contract.field.account",
+        "order": 1,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "opportunity",
+        "labelKey": "contract.field.opportunity",
+        "order": 2,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "contract_date",
+        "labelKey": "contract.field.contract_date",
+        "order": 3,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "status",
+        "labelKey": "contract.field.status",
+        "order": 4,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "owner_name",
+        "labelKey": "contract.field.owner_name",
+        "order": 5,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "exclude",
+        "labelKey": "contract.field.exclude",
+        "order": 6,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "package_division",
+        "labelKey": "contract.field.package_division",
+        "order": 7,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "package",
+        "visible": true
+      },
+      {
+        "key": "package_name",
+        "labelKey": "contract.field.package_name",
+        "order": 8,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "package",
+        "visible": true
+      },
+      {
+        "key": "package_type",
+        "labelKey": "contract.field.package_type",
+        "order": 9,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "package",
+        "visible": true
+      },
+      {
+        "key": "package_detail",
+        "labelKey": "contract.field.package_detail",
+        "order": 10,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "package",
+        "visible": true
+      },
+      {
+        "key": "product_amount",
+        "labelKey": "contract.field.product_amount",
+        "order": 11,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "amount",
+        "visible": true
+      },
+      {
+        "key": "goods_amount",
+        "labelKey": "contract.field.goods_amount",
+        "order": 12,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "amount",
+        "visible": true
+      },
+      {
+        "key": "surcharge_rate",
+        "labelKey": "contract.field.surcharge_rate",
+        "order": 13,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "amount",
+        "visible": true
+      },
+      {
+        "key": "currency",
+        "labelKey": "contract.field.currency",
+        "order": 14,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "amount",
+        "visible": true
+      },
+      {
+        "key": "special_terms",
+        "labelKey": "contract.field.special_terms",
+        "order": 15,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "terms",
+        "visible": true
+      },
+      {
+        "key": "description",
+        "labelKey": "contract.field.description",
+        "order": 16,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "terms",
+        "visible": true
+      }
+    ]
+  },
+  "screen": {
+    "entity": "contract",
+    "screenKey": "create",
+    "sections": [
+      {
+        "columns": 2,
+        "id": "info",
+        "order": 0,
+        "tabId": "basic",
+        "titleKey": "contract.section.info"
+      },
+      {
+        "columns": 2,
+        "id": "package",
+        "order": 1,
+        "tabId": "basic",
+        "titleKey": "contract.section.package"
+      },
+      {
+        "columns": 2,
+        "id": "amount",
+        "order": 2,
+        "tabId": "basic",
+        "titleKey": "contract.section.amount"
+      },
+      {
+        "columns": 2,
+        "id": "terms",
+        "order": 3,
+        "tabId": "basic",
+        "titleKey": "contract.section.terms"
+      }
+    ],
+    "tabs": [
+      {
+        "id": "basic",
+        "labelKey": "contract.tab.basic",
+        "order": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "aliases": [],
+  "files": {
+    "enabled": true
+  },
+  "key": "order",
+  "labelKey": "order.label",
+  "pluralLabelKey": "order.plural",
+  "titleField": "name"
+}

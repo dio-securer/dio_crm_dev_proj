@@ -1,0 +1,23 @@
+{
+  "key": "contract_package_division",
+  "values": [
+    {
+      "active": true,
+      "code": "V01",
+      "labelKey": "contract.code.package_division.V01",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "V02",
+      "labelKey": "contract.code.package_division.V02",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "V03",
+      "labelKey": "contract.code.package_division.V03",
+      "order": 2
+    }
+  ]
+}

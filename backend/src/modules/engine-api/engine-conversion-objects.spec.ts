@@ -13,7 +13,7 @@ describe('engine API: account, contact and opportunity (F3-6 step 1)', () => {
     expect((await api.list(u1, 'contact', { 'ref.account': acc.id })).items.map(r => r.values.surname)).toEqual(['Kim']);
     expect((await api.list(u2, 'opportunity', { 'ref.account': acc.id })).items).toEqual([]);
     const ui = await api.ui(u1, 'account', 'en-US');
-    expect(ui.related.map(r => `${r.object}.${r.field}`).sort()).toEqual(['account.parent_account', 'activity.account', 'contact.account', 'opportunity.account', 'lead.converted_account'].sort());
+    expect(ui.related.map(r => `${r.object}.${r.field}`).sort()).toEqual(['account.parent_account', 'activity.account', 'contact.account', 'contract.account', 'opportunity.account', 'order.account', 'payment_schedule.account', 'lead.converted_account'].sort());
   });
 
   it('keeps the lead\'s converted_* fields read-only, and opens the objects to roles as approved (F3-6 step 5)', async () => {

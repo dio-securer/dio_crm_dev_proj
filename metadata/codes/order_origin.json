@@ -1,0 +1,113 @@
+{
+  "key": "order_origin",
+  "values": [
+    {
+      "active": true,
+      "code": "V01",
+      "labelKey": "order.code.origin.V01",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "V02",
+      "labelKey": "order.code.origin.V02",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "V03",
+      "labelKey": "order.code.origin.V03",
+      "order": 2
+    },
+    {
+      "active": true,
+      "code": "V04",
+      "labelKey": "order.code.origin.V04",
+      "order": 3
+    },
+    {
+      "active": true,
+      "code": "V05",
+      "labelKey": "order.code.origin.V05",
+      "order": 4
+    },
+    {
+      "active": true,
+      "code": "V06",
+      "labelKey": "order.code.origin.V06",
+      "order": 5
+    },
+    {
+      "active": true,
+      "code": "V07",
+      "labelKey": "order.code.origin.V07",
+      "order": 6
+    },
+    {
+      "active": true,
+      "code": "V08",
+      "labelKey": "order.code.origin.V08",
+      "order": 7
+    },
+    {
+      "active": true,
+      "code": "V09",
+      "labelKey": "order.code.origin.V09",
+      "order": 8
+    },
+    {
+      "active": true,
+      "code": "V10",
+      "labelKey": "order.code.origin.V10",
+      "order": 9
+    },
+    {
+      "active": true,
+      "code": "V11",
+      "labelKey": "order.code.origin.V11",
+      "order": 10
+    },
+    {
+      "active": true,
+      "code": "V12",
+      "labelKey": "order.code.origin.V12",
+      "order": 11
+    },
+    {
+      "active": true,
+      "code": "V13",
+      "labelKey": "order.code.origin.V13",
+      "order": 12
+    },
+    {
+      "active": true,
+      "code": "V14",
+      "labelKey": "order.code.origin.V14",
+      "order": 13
+    },
+    {
+      "active": true,
+      "code": "V15",
+      "labelKey": "order.code.origin.V15",
+      "order": 14
+    },
+    {
+      "active": true,
+      "code": "V16",
+      "labelKey": "order.code.origin.V16",
+      "order": 15
+    },
+    {
+      "active": true,
+      "code": "V17",
+      "labelKey": "order.code.origin.V17",
+      "order": 16
+    },
+    {
+      "active": true,
+      "code": "V18",
+      "labelKey": "order.code.origin.V18",
+      "order": 17
+    }
+  ]
+}

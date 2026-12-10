@@ -2,6 +2,7 @@
 // user's inputs, decides whether the action may run on a record, and turns a step's value sources into values.
 // The data layer runs the steps in one transaction (backend); nothing here does IO.
 import type { ActionValueSource, EngineAction, FieldDef } from '@dio-crm/contracts/metadata';
+import { featureOnFor } from '@dio-crm/contracts/metadata';
 import type { RuntimeModel } from '../model';
 import type { FieldAccessOf } from '../security/permissions';
 import { checkValue } from './values';
@@ -16,8 +17,12 @@ export function engineAction(model: RuntimeModel, objectKey: string, actionKey: 
   return a && a.enabled && a.steps?.length ? a : undefined;
 }
 
-/** The action's feature (features.json) is on. A feature that is missing counts as off (closed). */
-export function actionFeatureOn(model: RuntimeModel, action: Pick<EngineAction, 'featureKey'>): boolean {
+/**
+ * The action's feature (features.json) is on. A feature that is missing counts as off (closed). F16-2: with a company,
+ * also for that company (`companyCodes`, `exceptCompanyCodes`); without one, on wherever it is switched on at all.
+ */
+export function actionFeatureOn(model: RuntimeModel, action: Pick<EngineAction, 'featureKey'>, companyCode?: string): boolean {
+  if (companyCode !== undefined) return featureOnFor(model.bundle.features, action.featureKey, companyCode);
   return (model.bundle.features?.items ?? []).some(f => f.key === action.featureKey && f.enabled);
 }
 

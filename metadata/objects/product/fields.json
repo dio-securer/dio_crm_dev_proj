@@ -1,0 +1,129 @@
+{
+  "fields": [
+    {
+      "aliases": [],
+      "key": "name",
+      "labelKey": "product.field.name",
+      "maxLength": 200,
+      "required": true,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "item_code",
+      "labelKey": "product.field.item_code",
+      "maxLength": 40,
+      "required": true,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "model",
+      "labelKey": "product.field.model",
+      "maxLength": 80,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "spec",
+      "labelKey": "product.field.spec",
+      "maxLength": 80,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "group1",
+      "labelKey": "product.field.group1",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "group2",
+      "labelKey": "product.field.group2",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "group3",
+      "labelKey": "product.field.group3",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "order_group1",
+      "labelKey": "product.field.order_group1",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "order_group2",
+      "labelKey": "product.field.order_group2",
+      "maxLength": 100,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "orderable",
+      "labelKey": "product.field.orderable",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "discontinued",
+      "labelKey": "product.field.discontinued",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "stock",
+      "labelKey": "product.field.stock",
+      "precision": 18,
+      "required": false,
+      "scale": 2,
+      "system": false,
+      "type": "decimal"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "product_source",
+      "key": "source",
+      "labelKey": "product.field.source",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "format": "user",
+      "key": "owner_name",
+      "labelKey": "product.field.owner_name",
+      "required": false,
+      "system": false,
+      "type": "text"
+    }
+  ]
+}

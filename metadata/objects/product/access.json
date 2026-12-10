@@ -1,0 +1,8 @@
+{
+  "entity": "product",
+  "rules": [
+    {
+      "kind": "all"
+    }
+  ]
+}

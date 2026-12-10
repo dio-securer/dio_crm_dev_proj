@@ -2,9 +2,12 @@
   "items": [
     {
       "actions": {
+        "contract.create": true,
+        "contract.request": true,
         "lead.convert": true,
         "lead.status.change": true,
-        "lead.status.revert": true
+        "lead.status.revert": true,
+        "order.create": true
       },
       "fields": {
         "account": {
@@ -25,6 +28,12 @@
             "read": true
           }
         },
+        "contract": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
         "lead": {
           "*": {
             "edit": true,
@@ -34,6 +43,30 @@
         "opportunity": {
           "*": {
             "edit": true,
+            "read": true
+          }
+        },
+        "order": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
+        "order_item": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
+        "payment_schedule": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
+        "product": {
+          "*": {
+            "edit": false,
             "read": true
           }
         }
@@ -59,6 +92,12 @@
           "edit": true,
           "read": true
         },
+        "contract": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
         "lead": {
           "create": true,
           "delete": true,
@@ -70,15 +109,43 @@
           "delete": true,
           "edit": true,
           "read": true
+        },
+        "order": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
+        "order_item": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
+        "payment_schedule": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
+        "product": {
+          "create": false,
+          "delete": false,
+          "edit": false,
+          "read": true
         }
       }
     },
     {
       "actions": {
+        "contract.create": true,
+        "contract.erp_result": true,
+        "contract.request": true,
         "lead.convert": true,
         "lead.owner.change": true,
         "lead.status.change": true,
-        "lead.status.revert": true
+        "lead.status.revert": true,
+        "order.create": true
       },
       "fields": {
         "account": {
@@ -99,6 +166,12 @@
             "read": true
           }
         },
+        "contract": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
         "lead": {
           "*": {
             "edit": true,
@@ -106,6 +179,30 @@
           }
         },
         "opportunity": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
+        "order": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
+        "order_item": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
+        "payment_schedule": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
+        "product": {
           "*": {
             "edit": true,
             "read": true
@@ -133,6 +230,12 @@
           "edit": true,
           "read": true
         },
+        "contract": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
         "lead": {
           "create": true,
           "delete": true,
@@ -140,6 +243,30 @@
           "read": true
         },
         "opportunity": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
+        "order": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
+        "order_item": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
+        "payment_schedule": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        },
+        "product": {
           "create": true,
           "delete": true,
           "edit": true,

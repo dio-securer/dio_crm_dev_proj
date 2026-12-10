@@ -1,0 +1,10 @@
+{
+  "aliases": [],
+  "files": {
+    "enabled": true
+  },
+  "key": "contract",
+  "labelKey": "contract.label",
+  "pluralLabelKey": "contract.plural",
+  "titleField": "name"
+}

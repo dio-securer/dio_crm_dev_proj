@@ -1,0 +1,7 @@
+{
+  "aliases": [],
+  "key": "payment_schedule",
+  "labelKey": "payment_schedule.label",
+  "pluralLabelKey": "payment_schedule.plural",
+  "titleField": "name"
+}

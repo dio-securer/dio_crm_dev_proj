@@ -1,0 +1,114 @@
+{
+  "enabled": true,
+  "entity": "contract",
+  "startState": "DRAFT",
+  "stateDetails": [
+    {
+      "guideKey": "contract.guide.DRAFT",
+      "keyFields": [
+        "package_type",
+        "package_detail",
+        "product_amount",
+        "goods_amount",
+        "amount",
+        "contract_date"
+      ],
+      "state": "DRAFT"
+    },
+    {
+      "guideKey": "contract.guide.REQUESTED",
+      "keyFields": [
+        "approval_requested_at",
+        "integration_status",
+        "approval_office",
+        "approval_sales"
+      ],
+      "state": "REQUESTED"
+    },
+    {
+      "guideKey": "contract.guide.APPROVED",
+      "keyFields": [
+        "erp_contract_no",
+        "amount",
+        "closed"
+      ],
+      "state": "APPROVED"
+    },
+    {
+      "guideKey": "contract.guide.REJECTED",
+      "keyFields": [
+        "integration_error",
+        "approval_office"
+      ],
+      "state": "REJECTED"
+    }
+  ],
+  "states": [
+    "DRAFT",
+    "REQUESTED",
+    "APPROVED",
+    "REJECTED"
+  ],
+  "transitions": [
+    {
+      "actionKey": "request_erp",
+      "from": "DRAFT",
+      "guard": {
+        "field": "status",
+        "op": "eq",
+        "value": "DRAFT"
+      },
+      "to": "REQUESTED"
+    },
+    {
+      "actionKey": "request_erp",
+      "from": "REJECTED",
+      "guard": {
+        "field": "status",
+        "op": "eq",
+        "value": "REJECTED"
+      },
+      "to": "REQUESTED"
+    },
+    {
+      "actionKey": "request_approval",
+      "from": "DRAFT",
+      "guard": {
+        "field": "status",
+        "op": "eq",
+        "value": "DRAFT"
+      },
+      "to": "APPROVED"
+    },
+    {
+      "actionKey": "request_approval",
+      "from": "REJECTED",
+      "guard": {
+        "field": "status",
+        "op": "eq",
+        "value": "REJECTED"
+      },
+      "to": "APPROVED"
+    },
+    {
+      "actionKey": "erp_approve",
+      "from": "REQUESTED",
+      "guard": {
+        "field": "status",
+        "op": "eq",
+        "value": "REQUESTED"
+      },
+      "to": "APPROVED"
+    },
+    {
+      "actionKey": "erp_reject",
+      "from": "REQUESTED",
+      "guard": {
+        "field": "status",
+        "op": "eq",
+        "value": "REQUESTED"
+      },
+      "to": "REJECTED"
+    }
+  ]
+}

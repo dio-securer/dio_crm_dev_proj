@@ -1,0 +1,121 @@
+{
+  "entity": "contract",
+  "views": [
+    {
+      "columns": [
+        "name",
+        "account",
+        "contract_date",
+        "status",
+        "amount",
+        "erp_contract_no",
+        "owner_name"
+      ],
+      "filter": {
+        "arg": {
+          "field": "name",
+          "op": "isEmpty"
+        },
+        "op": "not"
+      },
+      "key": "all",
+      "labelKey": "contract.view.all",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "DESC",
+          "field": "contract_date"
+        }
+      ]
+    },
+    {
+      "columns": [
+        "name",
+        "account",
+        "contract_date",
+        "amount",
+        "erp_contract_no",
+        "owner_name"
+      ],
+      "filter": {
+        "args": [
+          {
+            "field": "status",
+            "op": "eq",
+            "value": "APPROVED"
+          },
+          {
+            "arg": {
+              "field": "closed",
+              "op": "eq",
+              "value": true
+            },
+            "op": "not"
+          }
+        ],
+        "op": "all"
+      },
+      "key": "orderable",
+      "labelKey": "contract.view.orderable",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "DESC",
+          "field": "contract_date"
+        }
+      ]
+    },
+    {
+      "columns": [
+        "name",
+        "account",
+        "approval_requested_at",
+        "amount",
+        "owner_name"
+      ],
+      "filter": {
+        "field": "status",
+        "op": "eq",
+        "value": "REQUESTED"
+      },
+      "key": "requested",
+      "labelKey": "contract.view.requested",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "DESC",
+          "field": "contract_date"
+        }
+      ]
+    },
+    {
+      "columns": [
+        "name",
+        "contract_date",
+        "status",
+        "amount",
+        "erp_contract_no"
+      ],
+      "filter": {
+        "arg": {
+          "field": "name",
+          "op": "isEmpty"
+        },
+        "op": "not"
+      },
+      "key": "related",
+      "labelKey": "contract.view.related",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "DESC",
+          "field": "contract_date"
+        }
+      ]
+    }
+  ]
+}

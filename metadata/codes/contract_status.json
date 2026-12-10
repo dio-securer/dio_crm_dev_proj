@@ -1,0 +1,29 @@
+{
+  "key": "contract_status",
+  "values": [
+    {
+      "active": true,
+      "code": "DRAFT",
+      "labelKey": "contract.code.status.DRAFT",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "REQUESTED",
+      "labelKey": "contract.code.status.REQUESTED",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "APPROVED",
+      "labelKey": "contract.code.status.APPROVED",
+      "order": 2
+    },
+    {
+      "active": true,
+      "code": "REJECTED",
+      "labelKey": "contract.code.status.REJECTED",
+      "order": 3
+    }
+  ]
+}

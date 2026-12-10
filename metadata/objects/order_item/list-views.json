@@ -1,0 +1,59 @@
+{
+  "entity": "order_item",
+  "views": [
+    {
+      "columns": [
+        "name",
+        "order",
+        "product",
+        "quantity",
+        "unit_price",
+        "amount"
+      ],
+      "filter": {
+        "arg": {
+          "field": "product",
+          "op": "isEmpty"
+        },
+        "op": "not"
+      },
+      "key": "all",
+      "labelKey": "order_item.view.all",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "DESC",
+          "field": "order"
+        }
+      ]
+    },
+    {
+      "columns": [
+        "line_no",
+        "product",
+        "quantity",
+        "unit_price",
+        "amount",
+        "erp_status"
+      ],
+      "filter": {
+        "arg": {
+          "field": "product",
+          "op": "isEmpty"
+        },
+        "op": "not"
+      },
+      "key": "related",
+      "labelKey": "order_item.view.related",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "ASC",
+          "field": "line_no"
+        }
+      ]
+    }
+  ]
+}

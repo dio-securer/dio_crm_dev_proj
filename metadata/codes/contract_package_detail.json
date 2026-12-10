@@ -1,0 +1,137 @@
+{
+  "key": "contract_package_detail",
+  "values": [
+    {
+      "active": true,
+      "code": "V01",
+      "labelKey": "contract.code.package_detail.V01",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "V02",
+      "labelKey": "contract.code.package_detail.V02",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "V03",
+      "labelKey": "contract.code.package_detail.V03",
+      "order": 2
+    },
+    {
+      "active": true,
+      "code": "V04",
+      "labelKey": "contract.code.package_detail.V04",
+      "order": 3
+    },
+    {
+      "active": true,
+      "code": "V05",
+      "labelKey": "contract.code.package_detail.V05",
+      "order": 4
+    },
+    {
+      "active": true,
+      "code": "V06",
+      "labelKey": "contract.code.package_detail.V06",
+      "order": 5
+    },
+    {
+      "active": true,
+      "code": "V07",
+      "labelKey": "contract.code.package_detail.V07",
+      "order": 6
+    },
+    {
+      "active": true,
+      "code": "V08",
+      "labelKey": "contract.code.package_detail.V08",
+      "order": 7
+    },
+    {
+      "active": true,
+      "code": "V09",
+      "labelKey": "contract.code.package_detail.V09",
+      "order": 8
+    },
+    {
+      "active": true,
+      "code": "V10",
+      "labelKey": "contract.code.package_detail.V10",
+      "order": 9
+    },
+    {
+      "active": true,
+      "code": "V11",
+      "labelKey": "contract.code.package_detail.V11",
+      "order": 10
+    },
+    {
+      "active": true,
+      "code": "V12",
+      "labelKey": "contract.code.package_detail.V12",
+      "order": 11
+    },
+    {
+      "active": true,
+      "code": "V13",
+      "labelKey": "contract.code.package_detail.V13",
+      "order": 12
+    },
+    {
+      "active": true,
+      "code": "V14",
+      "labelKey": "contract.code.package_detail.V14",
+      "order": 13
+    },
+    {
+      "active": true,
+      "code": "V15",
+      "labelKey": "contract.code.package_detail.V15",
+      "order": 14
+    },
+    {
+      "active": true,
+      "code": "V16",
+      "labelKey": "contract.code.package_detail.V16",
+      "order": 15
+    },
+    {
+      "active": true,
+      "code": "V17",
+      "labelKey": "contract.code.package_detail.V17",
+      "order": 16
+    },
+    {
+      "active": true,
+      "code": "V18",
+      "labelKey": "contract.code.package_detail.V18",
+      "order": 17
+    },
+    {
+      "active": true,
+      "code": "V19",
+      "labelKey": "contract.code.package_detail.V19",
+      "order": 18
+    },
+    {
+      "active": true,
+      "code": "V20",
+      "labelKey": "contract.code.package_detail.V20",
+      "order": 19
+    },
+    {
+      "active": true,
+      "code": "V21",
+      "labelKey": "contract.code.package_detail.V21",
+      "order": 20
+    },
+    {
+      "active": true,
+      "code": "V22",
+      "labelKey": "contract.code.package_detail.V22",
+      "order": 21
+    }
+  ]
+}

@@ -95,9 +95,9 @@
       "icon": "contract",
       "id": "contract",
       "labelKey": "menu.contract",
+      "object": "contract",
       "order": 10,
-      "parentId": "deals",
-      "route": "/contracts"
+      "parentId": "deals"
     },
     {
       "active": true,
@@ -105,9 +105,9 @@
       "id": "order",
       "labelKey": "menu.order",
       "mobile": 5,
+      "object": "order",
       "order": 20,
-      "parentId": "deals",
-      "route": "/orders"
+      "parentId": "deals"
     },
     {
       "active": true,
@@ -185,6 +185,24 @@
       "order": 20,
       "parentId": "inbox",
       "route": "/engine/notifications"
+    },
+    {
+      "active": true,
+      "icon": "ledger",
+      "id": "payment_schedule",
+      "labelKey": "menu.payment_schedule",
+      "object": "payment_schedule",
+      "order": 15,
+      "parentId": "deals"
+    },
+    {
+      "active": true,
+      "icon": "order",
+      "id": "product",
+      "labelKey": "menu.product",
+      "object": "product",
+      "order": 50,
+      "parentId": "deals"
     }
   ]
 }

@@ -1,0 +1,41 @@
+{
+  "entity": "opportunity",
+  "rules": [
+    {
+      "condition": {
+        "field": "create_contract",
+        "op": "eq",
+        "value": true
+      },
+      "effects": [
+        {
+          "readOnly": true,
+          "target": "name"
+        },
+        {
+          "readOnly": true,
+          "target": "account"
+        },
+        {
+          "readOnly": true,
+          "target": "stage"
+        },
+        {
+          "readOnly": true,
+          "target": "amount"
+        },
+        {
+          "readOnly": true,
+          "target": "close_date"
+        },
+        {
+          "readOnly": true,
+          "target": "probability"
+        }
+      ],
+      "errorKey": "opportunity.rule.contract_lock",
+      "id": "contract_lock",
+      "trigger": "DISPLAY"
+    }
+  ]
+}

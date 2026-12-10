@@ -1,0 +1,17 @@
+{
+  "entity": "order",
+  "rules": [
+    {
+      "kind": "own",
+      "ownerField": "owner_name"
+    },
+    {
+      "kind": "members",
+      "ownerField": "owner_name"
+    },
+    {
+      "kind": "subtree",
+      "ownerField": "owner_name"
+    }
+  ]
+}

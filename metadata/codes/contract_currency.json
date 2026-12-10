@@ -1,0 +1,59 @@
+{
+  "key": "contract_currency",
+  "values": [
+    {
+      "active": true,
+      "code": "KRW",
+      "labelKey": "contract.code.currency.KRW",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "USD",
+      "labelKey": "contract.code.currency.USD",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "EUR",
+      "labelKey": "contract.code.currency.EUR",
+      "order": 2
+    },
+    {
+      "active": true,
+      "code": "CNY",
+      "labelKey": "contract.code.currency.CNY",
+      "order": 3
+    },
+    {
+      "active": true,
+      "code": "JPY",
+      "labelKey": "contract.code.currency.JPY",
+      "order": 4
+    },
+    {
+      "active": true,
+      "code": "TWD",
+      "labelKey": "contract.code.currency.TWD",
+      "order": 5
+    },
+    {
+      "active": true,
+      "code": "AUD",
+      "labelKey": "contract.code.currency.AUD",
+      "order": 6
+    },
+    {
+      "active": true,
+      "code": "MXN",
+      "labelKey": "contract.code.currency.MXN",
+      "order": 7
+    },
+    {
+      "active": true,
+      "code": "TRY",
+      "labelKey": "contract.code.currency.TRY",
+      "order": 8
+    }
+  ]
+}

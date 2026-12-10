@@ -1,0 +1,249 @@
+{
+  "actions": [
+    {
+      "condition": {
+        "field": "status",
+        "op": "in",
+        "value": [
+          "DRAFT",
+          "REJECTED"
+        ]
+      },
+      "confirmKey": "contract.action.request_erp_confirm",
+      "enabled": true,
+      "featureKey": "contract_erp_request",
+      "key": "request_erp",
+      "labelKey": "contract.action.request_erp",
+      "permission": "contract.request",
+      "steps": [
+        {
+          "key": "done",
+          "kind": "update-self",
+          "values": {
+            "integration_status": {
+              "from": "value",
+              "value": "V01"
+            },
+            "status": {
+              "from": "value",
+              "value": "REQUESTED"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "condition": {
+        "field": "status",
+        "op": "in",
+        "value": [
+          "DRAFT",
+          "REJECTED"
+        ]
+      },
+      "confirmKey": "contract.action.request_approval_confirm",
+      "enabled": true,
+      "featureKey": "contract_internal_approval",
+      "key": "request_approval",
+      "labelKey": "contract.action.request_approval",
+      "permission": "contract.request",
+      "steps": [
+        {
+          "key": "done",
+          "kind": "update-self",
+          "values": {
+            "status": {
+              "from": "value",
+              "value": "APPROVED"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "condition": {
+        "field": "status",
+        "op": "eq",
+        "value": "REQUESTED"
+      },
+      "confirmKey": "contract.action.erp_approve_confirm",
+      "enabled": true,
+      "featureKey": "contract_erp_request",
+      "inputs": [
+        {
+          "key": "erp_contract_no",
+          "labelKey": "contract.action.input.erp_contract_no",
+          "maxLength": 40,
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "key": "erp_approve",
+      "labelKey": "contract.action.erp_approve",
+      "permission": "contract.erp_result",
+      "steps": [
+        {
+          "key": "done",
+          "kind": "update-self",
+          "values": {
+            "approval_office": {
+              "from": "value",
+              "value": "V03"
+            },
+            "approval_sales": {
+              "from": "value",
+              "value": "V03"
+            },
+            "erp_contract_no": {
+              "from": "input",
+              "input": "erp_contract_no"
+            },
+            "integration_status": {
+              "from": "value",
+              "value": "V04"
+            },
+            "status": {
+              "from": "value",
+              "value": "APPROVED"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "condition": {
+        "field": "status",
+        "op": "eq",
+        "value": "REQUESTED"
+      },
+      "confirmKey": "contract.action.erp_reject_confirm",
+      "enabled": true,
+      "featureKey": "contract_erp_request",
+      "inputs": [
+        {
+          "key": "reason",
+          "labelKey": "contract.action.input.reason",
+          "maxLength": 1000,
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "key": "erp_reject",
+      "labelKey": "contract.action.erp_reject",
+      "permission": "contract.erp_result",
+      "steps": [
+        {
+          "key": "done",
+          "kind": "update-self",
+          "values": {
+            "approval_office": {
+              "from": "value",
+              "value": "V04"
+            },
+            "integration_error": {
+              "from": "input",
+              "input": "reason"
+            },
+            "integration_status": {
+              "from": "value",
+              "value": "V03"
+            },
+            "status": {
+              "from": "value",
+              "value": "REJECTED"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "condition": {
+        "args": [
+          {
+            "field": "status",
+            "op": "eq",
+            "value": "APPROVED"
+          },
+          {
+            "arg": {
+              "field": "closed",
+              "op": "eq",
+              "value": true
+            },
+            "op": "not"
+          }
+        ],
+        "op": "all"
+      },
+      "confirmKey": "contract.action.place_order_confirm",
+      "enabled": true,
+      "featureKey": "contract_order",
+      "inputs": [
+        {
+          "key": "order_date",
+          "labelKey": "contract.action.input.order_date",
+          "required": true,
+          "type": "date"
+        },
+        {
+          "codeGroup": "order_delivery_type",
+          "key": "delivery_type",
+          "labelKey": "contract.action.input.delivery_type",
+          "required": true,
+          "type": "enum"
+        },
+        {
+          "codeGroup": "order_type",
+          "key": "order_type",
+          "labelKey": "contract.action.input.order_type",
+          "required": false,
+          "type": "enum"
+        }
+      ],
+      "key": "place_order",
+      "labelKey": "contract.action.place_order",
+      "permission": "order.create",
+      "steps": [
+        {
+          "key": "order",
+          "kind": "create",
+          "object": "order",
+          "values": {
+            "account": {
+              "field": "account",
+              "from": "self"
+            },
+            "contract": {
+              "from": "record"
+            },
+            "delivery_type": {
+              "from": "input",
+              "input": "delivery_type"
+            },
+            "name": {
+              "field": "name",
+              "from": "self"
+            },
+            "order_date": {
+              "from": "input",
+              "input": "order_date"
+            },
+            "order_type": {
+              "from": "input",
+              "input": "order_type"
+            },
+            "origin": {
+              "from": "value",
+              "value": "V17"
+            },
+            "owner_name": {
+              "field": "owner_name",
+              "from": "self"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "entity": "contract"
+}

@@ -1,0 +1,17 @@
+{
+  "key": "product_source",
+  "values": [
+    {
+      "active": true,
+      "code": "ERP",
+      "labelKey": "product.code.source.ERP",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "MANUAL",
+      "labelKey": "product.code.source.MANUAL",
+      "order": 1
+    }
+  ]
+}

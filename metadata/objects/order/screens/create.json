@@ -1,0 +1,161 @@
+{
+  "fields": {
+    "entity": "order",
+    "extensionDefinitions": [],
+    "fields": [
+      {
+        "key": "name",
+        "labelKey": "order.field.name",
+        "order": 0,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "contract",
+        "labelKey": "order.field.contract",
+        "order": 1,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "account",
+        "labelKey": "order.field.account",
+        "order": 2,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "order_date",
+        "labelKey": "order.field.order_date",
+        "order": 3,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "order_type",
+        "labelKey": "order.field.order_type",
+        "order": 4,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "origin",
+        "labelKey": "order.field.origin",
+        "order": 5,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "owner_name",
+        "labelKey": "order.field.owner_name",
+        "order": 6,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "remarks",
+        "labelKey": "order.field.remarks",
+        "order": 7,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "delivery_type",
+        "labelKey": "order.field.delivery_type",
+        "order": 8,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "delivery",
+        "visible": true
+      },
+      {
+        "key": "quick",
+        "labelKey": "order.field.quick",
+        "order": 9,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "delivery",
+        "visible": true
+      },
+      {
+        "key": "ship_name",
+        "labelKey": "order.field.ship_name",
+        "order": 10,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "delivery",
+        "visible": true
+      },
+      {
+        "key": "ship_phone",
+        "labelKey": "order.field.ship_phone",
+        "order": 11,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "delivery",
+        "visible": true
+      },
+      {
+        "key": "ship_zip",
+        "labelKey": "order.field.ship_zip",
+        "order": 12,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "delivery",
+        "visible": true
+      },
+      {
+        "key": "ship_address",
+        "labelKey": "order.field.ship_address",
+        "order": 13,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "delivery",
+        "visible": true
+      }
+    ]
+  },
+  "screen": {
+    "entity": "order",
+    "screenKey": "create",
+    "sections": [
+      {
+        "columns": 2,
+        "id": "info",
+        "order": 0,
+        "tabId": "basic",
+        "titleKey": "order.section.info"
+      },
+      {
+        "columns": 2,
+        "id": "delivery",
+        "order": 1,
+        "tabId": "basic",
+        "titleKey": "order.section.delivery"
+      }
+    ],
+    "tabs": [
+      {
+        "id": "basic",
+        "labelKey": "order.tab.basic",
+        "order": 0
+      }
+    ]
+  }
+}

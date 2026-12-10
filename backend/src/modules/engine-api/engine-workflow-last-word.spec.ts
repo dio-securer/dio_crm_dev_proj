@@ -2,6 +2,9 @@
 // than its transition's `to`, or create a record outside the start state, the transaction rolls back and nothing is written.
 // The load checks (W01, W06) stop such bundles, so the engine functions are replaced here to get past them. Synthetic.
 import { LEAD, caller, engineFixture, leadApprovalOff, readMetadata } from '../../../test/support/engine-fixture';
+// The other objects' actions (F16 contract, opportunity) keep their features; only the lead conversion switch is fixed here.
+const otherFeatures = () => JSON.parse(readMetadata().find(f => f.path === 'metadata/features.json')?.content ?? '{"items":[]}').items
+  .filter((f: { key: string }) => f.key !== 'lead_conversion');
 
 const mockState: { wrongTo?: boolean; createAs?: string } = {};
 jest.mock('@dio-crm/engine', () => {
@@ -33,7 +36,7 @@ const set = (to: string) => [{ kind: 'update-self', key: 'done', values: { statu
 function files() {
   const drop = new Set(['metadata/features.json', 'metadata/objects/lead/actions.json', 'metadata/objects/lead/workflow.json']);
   return [...leadApprovalOff(readMetadata()).filter(f => !drop.has(f.path) && !f.path.startsWith('metadata/objects/lead/actions/')),
-    { path: 'metadata/features.json', content: JSON.stringify({ items: [{ key: 'lead_conversion', enabled: true }] }) },
+    { path: 'metadata/features.json', content: JSON.stringify({ items: [...otherFeatures(), { key: 'lead_conversion', enabled: true }] }) },
     { path: 'metadata/objects/lead/actions.json', content: JSON.stringify({ entity: 'lead', actions: [visit, act('meet', set('KEYMAN_MEETING')), act('finish', set('CONVERTED')), act('out', set('CONTACT_EXCLUDED'))] }) },
     { path: 'metadata/objects/account/actions.json', content: JSON.stringify({ entity: 'account', actions: [spawn] }) },
     { path: 'metadata/objects/lead/workflow.json', content: JSON.stringify(WORKFLOW) }];

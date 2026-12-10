@@ -47,7 +47,7 @@ describe('engine API: delete (F11)', () => {
     const { api } = await engineFixture();
     const model = await api.model();
     expect(referencesTo(model, 'account').map(r => `${r.object}.${r.field}`).sort())
-      .toEqual(['account.parent_account', 'activity.account', 'contact.account', 'lead.converted_account', 'opportunity.account']);
+      .toEqual(['account.parent_account', 'activity.account', 'contact.account', 'contract.account', 'lead.converted_account', 'opportunity.account', 'order.account', 'payment_schedule.account']);
   });
 
   it('with security settings on, a salesperson may delete an own record; a role without grants may not', async () => {

@@ -1,0 +1,72 @@
+{
+  "entity": "product",
+  "views": [
+    {
+      "columns": [
+        "item_code",
+        "name",
+        "model",
+        "spec",
+        "group1",
+        "group2",
+        "orderable",
+        "source"
+      ],
+      "filter": {
+        "arg": {
+          "field": "item_code",
+          "op": "isEmpty"
+        },
+        "op": "not"
+      },
+      "key": "all",
+      "labelKey": "product.view.all",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "ASC",
+          "field": "item_code"
+        }
+      ]
+    },
+    {
+      "columns": [
+        "item_code",
+        "name",
+        "model",
+        "spec",
+        "group1",
+        "group2"
+      ],
+      "filter": {
+        "args": [
+          {
+            "field": "orderable",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "arg": {
+              "field": "discontinued",
+              "op": "eq",
+              "value": true
+            },
+            "op": "not"
+          }
+        ],
+        "op": "all"
+      },
+      "key": "orderable",
+      "labelKey": "product.view.orderable",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "ASC",
+          "field": "item_code"
+        }
+      ]
+    }
+  ]
+}
