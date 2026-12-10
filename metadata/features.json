@@ -43,6 +43,10 @@
     {
       "enabled": true,
       "key": "lead_workflow"
+    },
+    {
+      "enabled": true,
+      "key": "return_request"
     }
   ]
 }

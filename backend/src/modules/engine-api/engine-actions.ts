@@ -77,7 +77,8 @@ export async function availableEngineActions(records: EngineRecords, caller: Cal
       isApprover: step?.approver === me, isRequester: open.requester === me };
     return { id: row.id, actions: [], approvalActions: [], pending };
   }
-  const editable = await records.open(caller, objectKey, 'edit').then(() => true, () => false);
+  // F15-3: a row seen only through read-only rules offers no actions (the run would not find it).
+  const editable = await records.open(caller, objectKey, 'edit').then(o => matchesPredicate(o.predicate, row.values), () => false);
   if (!editable) return { id: row.id, actions: [], approvalActions: [], pending: null };
   const offered = (await records.ui(caller, objectKey, 'en-US')).actions.map(a => a.key);
   const possible = offered.filter(key => { const a = engineAction(current.model, objectKey, key); return !!a && actionAvailable(current.model, objectKey, a, row.values); });

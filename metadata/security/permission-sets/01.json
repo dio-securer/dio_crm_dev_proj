@@ -7,7 +7,8 @@
         "lead.convert": true,
         "lead.status.change": true,
         "lead.status.revert": true,
-        "order.create": true
+        "order.create": true,
+        "return_request.status.change": true
       },
       "fields": {
         "account": {
@@ -67,6 +68,18 @@
         "product": {
           "*": {
             "edit": false,
+            "read": true
+          }
+        },
+        "return_item": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        },
+        "return_request": {
+          "*": {
+            "edit": true,
             "read": true
           }
         }
@@ -133,140 +146,14 @@
           "delete": false,
           "edit": false,
           "read": true
-        }
-      }
-    },
-    {
-      "actions": {
-        "contract.create": true,
-        "contract.erp_result": true,
-        "contract.request": true,
-        "lead.convert": true,
-        "lead.owner.change": true,
-        "lead.status.change": true,
-        "lead.status.revert": true,
-        "order.create": true
-      },
-      "fields": {
-        "account": {
-          "*": {
-            "edit": true,
-            "read": true
-          }
         },
-        "activity": {
-          "*": {
-            "edit": true,
-            "read": true
-          }
-        },
-        "contact": {
-          "*": {
-            "edit": true,
-            "read": true
-          }
-        },
-        "contract": {
-          "*": {
-            "edit": true,
-            "read": true
-          }
-        },
-        "lead": {
-          "*": {
-            "edit": true,
-            "read": true
-          }
-        },
-        "opportunity": {
-          "*": {
-            "edit": true,
-            "read": true
-          }
-        },
-        "order": {
-          "*": {
-            "edit": true,
-            "read": true
-          }
-        },
-        "order_item": {
-          "*": {
-            "edit": true,
-            "read": true
-          }
-        },
-        "payment_schedule": {
-          "*": {
-            "edit": true,
-            "read": true
-          }
-        },
-        "product": {
-          "*": {
-            "edit": true,
-            "read": true
-          }
-        }
-      },
-      "key": "lead_manager",
-      "name": "리드 관리",
-      "objects": {
-        "account": {
+        "return_item": {
           "create": true,
           "delete": true,
           "edit": true,
           "read": true
         },
-        "activity": {
-          "create": true,
-          "delete": true,
-          "edit": true,
-          "read": true
-        },
-        "contact": {
-          "create": true,
-          "delete": true,
-          "edit": true,
-          "read": true
-        },
-        "contract": {
-          "create": true,
-          "delete": true,
-          "edit": true,
-          "read": true
-        },
-        "lead": {
-          "create": true,
-          "delete": true,
-          "edit": true,
-          "read": true
-        },
-        "opportunity": {
-          "create": true,
-          "delete": true,
-          "edit": true,
-          "read": true
-        },
-        "order": {
-          "create": true,
-          "delete": true,
-          "edit": true,
-          "read": true
-        },
-        "order_item": {
-          "create": true,
-          "delete": true,
-          "edit": true,
-          "read": true
-        },
-        "payment_schedule": {
-          "create": true,
-          "delete": true,
-          "edit": true,
-          "read": true
-        },
-        "product": {
+        "return_request": {
           "create": true,
           "delete": true,
           "edit": true,

@@ -35,6 +35,8 @@ export function continuedField(base: ObjectBundle, head: ObjectBundle, baseKey: 
 /**
  * A head rule is covered when some base rule already granted at least the same rows to at least the same actors:
  * - `none` grants nothing, so it is always covered;
+ * - a read-only base rule covers only read-only head rules (F15-3);
+ * - a base `all` with `where` covers only an `all` whose `where` reads the same column and keeps a part of its values;
  * - a base `all` covers every rule whose actors it already covered (no permission, or the same permission);
  * - otherwise the base rule must be the same kind on the same field, with no permission or the same permission.
  *   "The same field" follows a rename only as continuedField does: the same stored column, never another field's.
@@ -45,11 +47,22 @@ function covered(rule: RowAccessRule, head: ObjectBundle, base: ObjectBundle, ba
   return baseRules.some(b => {
     if (b.kind === 'none') return false;
     if (b.permission !== undefined && b.permission !== perm) return false;
+    // F15-3: a read-only base rule covers only read-only head rules; it never granted writing.
+    if (b.readOnly && !rule.readOnly) return false;
+    if (b.kind === 'all' && b.where) return whereCovered(b.where, rule, head, base);
     if (b.kind === 'all') return true;
     const baseField = fieldOf(b, base);
     const now = baseField === undefined ? undefined : continuedField(base, head, baseField);
     return b.kind === rule.kind && now !== undefined && now.key === fieldOf(rule, head);
   });
+}
+
+function whereCovered(where: { field: string; values: string[] }, rule: RowAccessRule, head: ObjectBundle, base: ObjectBundle): boolean {
+  if (rule.kind !== 'all' || !rule.where) return false;
+  const baseKey = base.object.fields.find(f => f.key === where.field || f.aliases.includes(where.field))?.key ?? where.field;
+  const now = continuedField(base, head, baseKey);
+  const headKey = head.object.fields.find(f => f.key === rule.where!.field || f.aliases.includes(rule.where!.field))?.key;
+  return now !== undefined && now.key === headKey && rule.where.values.every(v => where.values.includes(v));
 }
 
 /**

@@ -1,0 +1,15 @@
+{
+  "return_item.field.item_name": "품목명",
+  "return_item.field.line_no": "순번",
+  "return_item.field.name": "이름",
+  "return_item.field.note": "메모",
+  "return_item.field.owner_name": "담당자",
+  "return_item.field.product": "품목",
+  "return_item.field.quantity": "수량",
+  "return_item.field.return_request": "교환·반품",
+  "return_item.label": "교환·반품 품목",
+  "return_item.plural": "교환·반품 품목",
+  "return_item.section.info": "기본 정보",
+  "return_item.tab.basic": "기본",
+  "return_item.view.all": "교환·반품 품목"
+}

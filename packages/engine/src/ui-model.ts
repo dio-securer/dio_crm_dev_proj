@@ -56,6 +56,8 @@ export interface UiModel {
   stages?: UiStages;
   /** F14-3: records of the object take attached files. */
   files?: { enabled: true };
+  /** F15-2: records of the object take comments. */
+  comments?: { enabled: true };
   /** F16-4: child records edited as rows of one table on the detail screen (the child's own screen model gives the columns' fields). */
   lines?: UiLines[];
 }
@@ -133,6 +135,7 @@ export function buildUiModel(model: RuntimeModel, objectKey: string, locale: str
     })),
     texts,
     ...(ob.object.files?.enabled ? { files: { enabled: true as const } } : {}),
+    ...(ob.object.comments?.enabled ? { comments: { enabled: true as const } } : {}),
     ...(ob.object.lines?.length ? { lines: ob.object.lines.map(l => ({ object: l.object, via: l.via, label: text(model.object(l.object)?.object.pluralLabelKey ?? ''), columns: [...l.columns],
       ...(l.numberField ? { numberField: l.numberField } : {}), ...(l.split ? { split: { ...l.split } } : {}) })) } : {}),
     ...(ob.workflow?.enabled ? { stages: {

@@ -60,5 +60,6 @@ function canonical(rule: RowAccessRule, byKey: Map<string, FieldDef> | undefined
   const real = (name: string) => byKey?.get(name)?.key ?? name;
   if (rule.kind === 'own' || rule.kind === 'members' || rule.kind === 'subtree') return { ...rule, ownerField: real(rule.ownerField) };
   if (rule.kind === 'unit') return { ...rule, unitField: real(rule.unitField) };
+  if (rule.kind === 'all' && rule.where) return { ...rule, where: { ...rule.where, field: real(rule.where.field) } };
   return { ...rule };
 }

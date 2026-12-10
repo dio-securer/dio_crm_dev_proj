@@ -1,0 +1,35 @@
+{
+  "key": "return_reason",
+  "values": [
+    {
+      "active": true,
+      "code": "DEFECT",
+      "labelKey": "return_request.code.reason.DEFECT",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "WRONG_ITEM",
+      "labelKey": "return_request.code.reason.WRONG_ITEM",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "CHANGE_OF_MIND",
+      "labelKey": "return_request.code.reason.CHANGE_OF_MIND",
+      "order": 2
+    },
+    {
+      "active": true,
+      "code": "EXPIRY",
+      "labelKey": "return_request.code.reason.EXPIRY",
+      "order": 3
+    },
+    {
+      "active": true,
+      "code": "OTHER",
+      "labelKey": "return_request.code.reason.OTHER",
+      "order": 4
+    }
+  ]
+}

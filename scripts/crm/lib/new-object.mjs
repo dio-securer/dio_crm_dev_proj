@@ -84,6 +84,10 @@ export function runNewObject(root, args) {
     fs.mkdirSync(path.dirname(path.join(root, f.path)), { recursive: true });
     fs.writeFileSync(path.join(root, f.path), f.content);
   }
+  // F15-1: a file the engine dropped (the permission sets moving into chunks) leaves metadata/ too.
+  const after = new Set(applied.files.map(f => f.path)), removed = files.map(f => f.path).filter(p => !after.has(p)).sort();
+  if (!parsed.flags.dryRun) for (const p of removed) fs.rmSync(path.join(root, p), { force: true });
+  written.push(...removed);
   const widenings = declarations(diffBundles(model.bundle, loaded.model.bundle));
   return { exitCode: 0, files: written, dryRun: parsed.flags.dryRun === true, widenings, input: made.input };
 }

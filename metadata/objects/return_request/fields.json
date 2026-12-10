@@ -1,0 +1,138 @@
+{
+  "fields": [
+    {
+      "aliases": [],
+      "key": "name",
+      "labelKey": "return_request.field.name",
+      "maxLength": 200,
+      "required": true,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "account",
+      "labelKey": "return_request.field.account",
+      "referenceObject": "account",
+      "required": true,
+      "system": false,
+      "type": "reference"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "return_kind",
+      "key": "kind",
+      "labelKey": "return_request.field.kind",
+      "required": true,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "received_on",
+      "labelKey": "return_request.field.received_on",
+      "required": true,
+      "system": false,
+      "type": "date"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "return_reason",
+      "key": "reason",
+      "labelKey": "return_request.field.reason",
+      "required": true,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "enumCodeGroup": "return_status",
+      "key": "status",
+      "labelKey": "return_request.field.status",
+      "required": false,
+      "system": false,
+      "type": "enum"
+    },
+    {
+      "aliases": [],
+      "key": "contract",
+      "labelKey": "return_request.field.contract",
+      "referenceObject": "contract",
+      "required": false,
+      "system": false,
+      "type": "reference"
+    },
+    {
+      "aliases": [],
+      "key": "order",
+      "labelKey": "return_request.field.order",
+      "referenceObject": "order",
+      "required": false,
+      "system": false,
+      "type": "reference"
+    },
+    {
+      "aliases": [],
+      "key": "result",
+      "labelKey": "return_request.field.result",
+      "maxLength": 1000,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "key": "description",
+      "labelKey": "return_request.field.description",
+      "maxLength": 2000,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "companyCodes": [
+        "01"
+      ],
+      "key": "erp_ref",
+      "labelKey": "return_request.field.erp_ref",
+      "maxLength": 40,
+      "required": false,
+      "system": false,
+      "type": "text"
+    },
+    {
+      "aliases": [],
+      "companyCodes": [
+        "01"
+      ],
+      "key": "from_erp",
+      "labelKey": "return_request.field.from_erp",
+      "required": false,
+      "system": false,
+      "type": "boolean"
+    },
+    {
+      "aliases": [],
+      "key": "item_count",
+      "labelKey": "return_request.field.item_count",
+      "required": false,
+      "rollup": {
+        "object": "return_item",
+        "op": "count",
+        "via": "return_request"
+      },
+      "system": false,
+      "type": "integer"
+    },
+    {
+      "aliases": [],
+      "format": "user",
+      "key": "owner_name",
+      "labelKey": "return_request.field.owner_name",
+      "required": false,
+      "system": false,
+      "type": "text"
+    }
+  ]
+}

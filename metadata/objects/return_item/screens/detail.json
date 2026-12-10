@@ -1,0 +1,73 @@
+{
+  "fields": {
+    "entity": "return_item",
+    "extensionDefinitions": [],
+    "fields": [
+      {
+        "key": "return_request",
+        "labelKey": "return_item.field.return_request",
+        "order": 0,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "product",
+        "labelKey": "return_item.field.product",
+        "order": 1,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "item_name",
+        "labelKey": "return_item.field.item_name",
+        "order": 2,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "quantity",
+        "labelKey": "return_item.field.quantity",
+        "order": 3,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "note",
+        "labelKey": "return_item.field.note",
+        "order": 4,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      }
+    ]
+  },
+  "screen": {
+    "entity": "return_item",
+    "screenKey": "detail",
+    "sections": [
+      {
+        "columns": 2,
+        "id": "info",
+        "order": 0,
+        "tabId": "basic",
+        "titleKey": "return_item.section.info"
+      }
+    ],
+    "tabs": [
+      {
+        "id": "basic",
+        "labelKey": "return_item.tab.basic",
+        "order": 0
+      }
+    ]
+  }
+}

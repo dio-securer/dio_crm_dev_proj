@@ -1,5 +1,5 @@
 // Engine actions (F3-6 step 3) on the SQLite fake: steps in one transaction, permission, condition, all-or-nothing.
-import { LEAD, caller, engineFixture, readMetadata, leadWorkflowOff } from '../../../test/support/engine-fixture';
+import { LEAD, caller, editJson, engineFixture, readMetadata, leadWorkflowOff } from '../../../test/support/engine-fixture';
 
 type File = { path: string; content: string };
 const CONVERT = {
@@ -68,7 +68,7 @@ describe('engine API: actions (F3-6 step 3)', () => {
   });
 
   it('with security settings, a token permission alone opens nothing: only a permission set can grant the action', async () => {
-    const meta = leadWorkflowOff(readMetadata({ security: true })).map(f => (f.path !== 'metadata/security/permission-sets.json' ? f : { ...f, content: JSON.stringify({ items: JSON.parse(f.content).items.map((s: any) => ({ ...s, actions: {} })) }) }));
+    const meta = editJson(leadWorkflowOff(readMetadata({ security: true })), 'metadata/security/permission-sets.json', doc => { for (const s of doc.items) s.actions = {}; });
     const { api } = await engineFixture(files(CONVERT, meta));
     const manager = caller('u1', 1, { roles: ['BRANCH_MANAGER'], permissions: ['lead.convert'] });
     const lead = await api.create(manager, 'lead', LEAD1);
@@ -125,11 +125,8 @@ describe('engine API: what an action may read and point at (F3-6 review)', () =>
   });
 
   it('refuses a run that would copy a lead field the actor cannot read', async () => {
-    const meta = leadWorkflowOff(readMetadata({ security: true })).map(f => {
-      if (f.path !== 'metadata/security/permission-sets.json') return f;
-      const doc = JSON.parse(f.content);
+    const meta = editJson(leadWorkflowOff(readMetadata({ security: true })), 'metadata/security/permission-sets.json', doc => {
       for (const s of doc.items) s.fields.lead.keyman_surname = { read: false, edit: false };
-      return { ...f, content: JSON.stringify(doc) };
     });
     const { api } = await engineFixture(meta);
     const sales = caller('u1', 1, { roles: ['SALES_REP'] });
