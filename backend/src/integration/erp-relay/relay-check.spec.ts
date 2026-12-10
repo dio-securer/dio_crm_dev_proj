@@ -40,6 +40,17 @@ describe('the relay structure check (F13b-1)', () => {
     expect(r.withoutKey).toEqual(['SDE100_CRM']);
     expect(r.notes.join(' ')).toMatch(/no primary or unique key/);
   });
+  it('accepts the differences already seen on 158, and still reports a new one', async () => {
+    const real = asDocumented().filter(c => !(c.table === 'SDE100_CRM' && c.column === 'co_cd') && !(c.table === 'PRICE_IF'))
+      .map(c => (c.table === 'SDE100_CRM' && c.column === 'ex_rt' ? { ...c, precision: 18 } : c))
+      .concat([{ table: 'SDB150_CRM', column: 'dlv_bc', type: 'varchar', length: 10, precision: null, scale: null, nullable: true }]);
+    const r = await checkRelay(db(real));
+    expect(r.schema.missingTables).toEqual([]);
+    expect(r.schema.missingColumns).toEqual(['SDE100_CRM.co_cd']);
+    expect([r.schema.typeDiffs, r.schema.extraColumns]).toEqual([[], []]);
+    expect(r.known).toBe(3);
+    expect(r.verdict).toBe('FAIL');
+  });
   it('fails when the account cannot read', async () => {
     expect((await checkRelay(db(asDocumented(), { ...readOnly, select: false }))).verdict).toBe('FAIL');
   });

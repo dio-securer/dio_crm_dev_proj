@@ -19,10 +19,12 @@ export function summaryOf(r: RelayCheckReport): string[] {
     `  server ${r.server.version} (${r.server.edition}), collation ${r.server.collation}, compatibility ${r.server.compatibility}`,
     `  account: read ${p.select}, write ${p.insert || p.update || p.delete}, execute ${p.execute}, owner ${p.owner} -> read-only ${r.readOnly}`,
     `  tables found ${r.schema.tables}, missing ${r.schema.missingTables.length}, missing columns ${r.schema.missingColumns.length}, ` +
-      `extra columns ${r.schema.extraColumns.length}, other types ${r.schema.typeDiffs.length}, other NULL rules ${r.schema.nullDiffs.length}`,
+      `extra columns ${r.schema.extraColumns.length}, other types ${r.schema.typeDiffs.length}, other NULL rules ${r.schema.nullDiffs.length}` +
+      ` (already known and accepted: ${r.known})`,
     ...list(r.schema.missingTables).map(t => `  missing table ${t}`),
     ...list(r.schema.missingColumns).map(c => `  missing column ${c}`),
     ...Object.entries(r.keys).map(([t, ks]) => `  key ${t}: ${ks.map(k => `${k.primary ? 'PK' : 'UQ'}(${k.columns.join(',')})`).join(' ')}`),
+    ...list(r.schema.extraColumns).map(c => `  extra column ${c}`),
     ...list(r.withoutKey).map(t => `  no key ${t}`),
     ...list(r.schema.typeDiffs.map(d => `${d.column}: ${d.expected} -> ${d.actual}`)).map(t => `  type ${t}`),
     ...r.notes.map(n => `  note: ${n}`),
