@@ -96,4 +96,5 @@
 .engine-lines-sum strong { color: var(--text); }
 .engine-lines-sum .engine-error strong { color: var(--danger); }
 .engine-lines-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
-.engine-lines-tools input { width: 6em; }
+.engine-lines-tools input { flex: 0 0 7em; width: 7em; min-width: 0; }
+.engine-lines-table [data-line-remove] { white-space: nowrap; }
