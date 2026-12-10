@@ -45,6 +45,13 @@
       "key": "lead_workflow"
     },
     {
+      "companyCodes": [
+        "01"
+      ],
+      "enabled": true,
+      "key": "return_erp_rows"
+    },
+    {
       "enabled": true,
       "key": "return_request"
     }

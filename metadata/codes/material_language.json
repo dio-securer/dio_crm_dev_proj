@@ -1,0 +1,59 @@
+{
+  "key": "material_language",
+  "values": [
+    {
+      "active": true,
+      "code": "ko",
+      "labelKey": "sales_material.code.language.ko",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "en",
+      "labelKey": "sales_material.code.language.en",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "zh_TW",
+      "labelKey": "sales_material.code.language.zh_TW",
+      "order": 2
+    },
+    {
+      "active": true,
+      "code": "zh_CN",
+      "labelKey": "sales_material.code.language.zh_CN",
+      "order": 3
+    },
+    {
+      "active": true,
+      "code": "ja",
+      "labelKey": "sales_material.code.language.ja",
+      "order": 4
+    },
+    {
+      "active": true,
+      "code": "tr",
+      "labelKey": "sales_material.code.language.tr",
+      "order": 5
+    },
+    {
+      "active": true,
+      "code": "pt",
+      "labelKey": "sales_material.code.language.pt",
+      "order": 6
+    },
+    {
+      "active": true,
+      "code": "es",
+      "labelKey": "sales_material.code.language.es",
+      "order": 7
+    },
+    {
+      "active": true,
+      "code": "other",
+      "labelKey": "sales_material.code.language.other",
+      "order": 8
+    }
+  ]
+}

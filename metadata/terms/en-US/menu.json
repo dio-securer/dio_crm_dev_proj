@@ -22,5 +22,6 @@
   "menu.pipeline": "Pipeline",
   "menu.product": "Products",
   "menu.return_request": "Exchanges/Returns",
-  "menu.sales": "Sales"
+  "menu.sales": "Sales",
+  "menu.sales_material": "Sales materials"
 }

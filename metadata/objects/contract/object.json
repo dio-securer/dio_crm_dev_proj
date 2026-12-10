@@ -1,7 +1,8 @@
 {
   "aliases": [],
   "files": {
-    "enabled": true
+    "enabled": true,
+    "kinds": "contract_file_kind"
   },
   "key": "contract",
   "labelKey": "contract.label",

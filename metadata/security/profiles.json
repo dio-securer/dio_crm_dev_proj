@@ -27,7 +27,8 @@
       "key": "admin",
       "name": "CRM 관리자",
       "permissionSets": [
-        "lead_manager"
+        "lead_manager",
+        "material_manager"
       ],
       "restrictions": [],
       "roles": [

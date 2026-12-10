@@ -27,6 +27,8 @@
   "contract.code.erp_approval.V02": "Auto approved",
   "contract.code.erp_approval.V03": "Manually approved",
   "contract.code.erp_approval.V04": "Manually rejected",
+  "contract.code.file_kind.OTHER": "Other file",
+  "contract.code.file_kind.SIGNED_CONTRACT": "Signed contract",
   "contract.code.integration_status.V01": "Not requested",
   "contract.code.integration_status.V02": "Requesting",
   "contract.code.integration_status.V03": "Failed",
