@@ -13,7 +13,7 @@
 //     the send plan (F13b-5): counts the requests waiting for the ERP and says what would be written. Writes nothing:
 //     sending needs CRM_ERP_SEND_ENABLED=true, CRM_ERP_SEND_INTERFACES, --for-real and an approved column map (none yet).
 //   node dist/src/erp-worker-main.js --loop
-//     keeps running: each minute it takes the tables that are due (items daily, the rest hourly) until Ctrl+C.
+//     keeps running: each minute it takes the tables that are due (the relay task list: items daily in the morning, the rest every 60-65 minutes) until Ctrl+C.
 import fs from 'node:fs';
 import path from 'node:path';
 import { RelayDb } from './integration/erp-relay/relay-db.tsql';
