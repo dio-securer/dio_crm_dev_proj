@@ -107,7 +107,11 @@ F10-1: 글자 필드에는 입력 형식 `format`(email, phone, url, bizno, zip,
 
 F10-2: 코드 묶음은 위 묶음 `parentGroup` 을 가질 수 있다. 그러면 모든 값에 위 묶음의 코드 `parent` 가 있어야 하고, 위아래 연결이 돌면 안 된다. 선택형 필드의 `dependsOn` 은 같은 개체의 다른 선택형 필드이고, 그 필드의 코드 묶음이 이 필드 코드 묶음의 `parentGroup` 이어야 한다. 어기면 C10_PARENT 다. 엔진은 저장할 때 아래 값의 `parent` 가 위 값과 다르면 PARENT_MISMATCH 로 거절한다. 한 파일에 들어가지 않는 코드 묶음은 `codes/<묶음>/01.json, 02.json …` 으로 나눈다(각 파일은 값 일부를 가진 같은 묶음).
 
-REQ-6: 숫자 필드(integer, decimal)는 `formula` 를 가질 수 있다. 식은 `{ "field": "<같은 개체의 숫자 필드>" }`, `{ "value": 숫자 }`, `{ "op": "add|sub|mul|div", "args": [식, 식, …] }`, `{ "op": "round", "arg": 식, "scale": 자리수 }` 로 짠다. 엔진은 저장할 때마다 기록 전체로 값을 계산해 함께 저장하고, 누구도 직접 쓸 수 없다(READ_ONLY_FIELD). 빈 값을 읽거나 0 으로 나누면 결과는 빈 값이다. 숫자 필드가 아니거나, 필수이거나, 읽는 필드가 같은 개체의 살아 있는 숫자 필드가 아니거나, 계산 필드끼리 돌고 돌면 C11_FORMULA 다. 다른 개체의 합계(롤업)는 아직 없다.
+REQ-6: 숫자 필드(integer, decimal)는 `formula` 를 가질 수 있다. 식은 `{ "field": "<같은 개체의 숫자 필드>" }`, `{ "value": 숫자 }`, `{ "op": "add|sub|mul|div", "args": [식, 식, …] }`, `{ "op": "round", "arg": 식, "scale": 자리수 }` 로 짠다. 엔진은 저장할 때마다 기록 전체로 값을 계산해 함께 저장하고, 누구도 직접 쓸 수 없다(READ_ONLY_FIELD). 빈 값을 읽거나 0 으로 나누면 결과는 빈 값이다. 숫자 필드가 아니거나, 필수이거나, 읽는 필드가 같은 개체의 살아 있는 숫자 필드가 아니거나, 계산 필드끼리 돌고 돌면 C11_FORMULA 다.
+
+F16-3: 숫자 필드는 `rollup` 으로 하위 기록의 합계를 가질 수 있다. `{ "object": "<하위 개체>", "via": "<하위 개체에서 이 개체를 가리키는 참조 필드>", "op": "sum|count", "field": "<sum 일 때 하위 개체의 숫자 필드>" }`. 하위 기록을 만들고·고치고(참조를 옮기는 것 포함)·지울 때마다, 그리고 동작 단계가 하위 기록을 만들 때, 같은 트랜잭션에서 상위 행을 잠그고 그 회사의 하위 행 전체(행 권한과 상관없이)로 다시 계산해 저장한다. 상위의 계산 필드와 변경 기록도 함께 따라간다. 하위가 없으면 sum 은 0 이다. 누구도 직접 쓸 수 없다(READ_ONLY_FIELD). 숫자 필드가 아니거나, 필수이거나, `formula` 와 함께 있거나, 하위 개체·via 참조가 맞지 않거나, sum 의 field 가 하위 개체의 살아 있는 숫자 필드가 아니거나 다른 합계이거나, count 에 field 가 있으면 C12_ROLLUP 이다. 합계가 어떤 값과 같아야 하는 조건(예: 수금계획 합계 = 계약 금액)은 계산 필드(차액)와 ACTION 규칙(동작 끄기)으로 표현한다. 데이터 이관(F9) 실행기로 넣은 하위 행은 아직 합계를 다시 계산하지 않는다.
+
+F16-4: 개체 정의(`object.json`)의 `lines` 는 상세 화면에서 하위 기록을 한 표로 고치고 한 번에 저장하게 한다. `{ "object": "<하위 개체>", "via": "<이 개체를 가리키는 하위 참조 필드>", "columns": [하위 필드…], "numberField": "<정수 필드, 줄 순서대로 1, 2, … 를 엔진이 넣음>", "split": { "amount": "<칸에 있는 하위 숫자 필드>", "of": "<이 개체의 숫자 필드>" } }`. 저장은 `PUT /api/engine/objects/<개체>/records/<id>/lines/<하위 개체>` 에 `{ rows: [{ id?, values }], removed: [id] }` 다. 한 트랜잭션에서 상위 행을 잠그고(결재 중이면 409), 지울 줄·고칠 줄·새 줄을 하나씩 보통 지우기·고치기·만들기와 같은 검사로 쓴다. via 는 상위로, 번호 필드는 줄 자리로 엔진이 정한다. 하나라도 거절되면 모두 되돌리고 오류에 줄 자리(`row`, 0부터; 지울 줄은 `removed`)를 붙인다. 다른 기록의 줄은 404 다. 하위 개체가 없거나, via 가 맞지 않거나, 같은 하위 개체를 두 번 두거나, 칸이 하위의 살아 있는 필드가 아니거나(via·번호 필드 포함), 번호 필드가 정수가 아니거나, split 이 맞지 않으면 C13_LINES 다.
 
 F10-4: 업무 흐름(workflow.json)의 `stateDetails` 는 상태마다 상세 화면 단계 막대 아래 보일 핵심 항목 `keyFields`(필드, 최대 8개)와 안내 문구 `guideKey`(용어 키, 선택)를 둔다. 상태가 `states` 에 없거나 두 번 나오거나, 필드가 개체에 없거나 두 번 나오면 W10_STATE_DETAIL 이다. 핵심 항목은 쓰이는 필드로 세어 숨길 수 없다.
 
@@ -151,6 +155,9 @@ F10-5: 한 파일에 들어가지 않는 화면은 `objects/<개체>/screens/<�
 | `B05_APPROVAL_FIRST_STEP` | error | `validateBundle` | 결재선 "{route}" 의 첫 단계 결재자는 requester(기안자 조직의 조직장)여야 하고, 둘째 단계부터는 next 여야 합니다. |
 | `C10_PARENT` | error | `validateBundle` | 연결 선택 "{name}" 이(가) 맞지 않습니다: {detail}. |
 | `C11_FORMULA` | error | `validateBundle` | 계산 필드 "{name}" 의 식이 맞지 않습니다: {detail}. |
+| `C12_ROLLUP` | error | `validateBundle` | 하위 합계 필드 "{name}" 이(가) 맞지 않습니다: {detail}. |
+| `C13_LINES` | error | `validateBundle` | 여러 줄 편집 "{name}" 이(가) 맞지 않습니다: {detail}. |
+| `C14_REFERENCE_FILTER` | error | `validateBundle` | 필드 "{field}" 은(는) 참조 필드가 아니어서 고르기 조건(referenceFilter)을 둘 수 없습니다. |
 | `D01_REMOVED_WITHOUT_DEPRECATION` | error | `diffBundles` | {kind} "{key}" 이(가) 폐기 예정 표시 없이 사라졌습니다. |
 | `D02_RENAMED_WITHOUT_ALIAS` | error | `diffBundles` | {kind} "{key}" 의 이름이 "{to}" 로 바뀐 것 같지만 옛 이름(alias)이 없습니다. |
 | `D03_TYPE_CHANGED` | error | `diffBundles` | 필드 "{key}" 의 형식이 {from} 에서 {to} 로 바뀌었습니다. 허용된 넓힘이 아닙니다. |

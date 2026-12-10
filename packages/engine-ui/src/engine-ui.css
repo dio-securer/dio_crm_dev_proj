@@ -89,3 +89,12 @@
 .engine-file { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--border); }
 .engine-file-name { font-weight: 600; overflow-wrap: anywhere; }
 .engine-file-meta { color: var(--text-muted); font-size: 0.9em; }
+
+/* F16-4: the lines table of a record (payment plans, order lines). */
+.engine-lines-table td input, .engine-lines-table td select { width: 100%; min-width: 7em; }
+.engine-lines-sum { display: flex; flex-wrap: wrap; gap: 16px; margin: 10px 0; color: var(--text-muted); }
+.engine-lines-sum strong { color: var(--text); }
+.engine-lines-sum .engine-error strong { color: var(--danger); }
+.engine-lines-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.engine-lines-tools input { flex: 0 0 7em; width: 7em; min-width: 0; }
+.engine-lines-table [data-line-remove] { white-space: nowrap; }

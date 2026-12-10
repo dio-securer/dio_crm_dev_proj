@@ -55,6 +55,35 @@
       "errorKey": "contract.rule.approval_lock",
       "id": "approval_lock",
       "trigger": "DISPLAY"
+    },
+    {
+      "condition": {
+        "op": "any",
+        "args": [
+          {
+            "field": "plan_total",
+            "op": "isEmpty"
+          },
+          {
+            "field": "plan_diff",
+            "op": "ne",
+            "value": 0
+          }
+        ]
+      },
+      "effects": [
+        {
+          "target": "request_erp",
+          "actionEnabled": false
+        },
+        {
+          "target": "request_approval",
+          "actionEnabled": false
+        }
+      ],
+      "errorKey": "contract.rule.plan_total",
+      "id": "plan_total",
+      "trigger": "ACTION"
     }
   ]
 }

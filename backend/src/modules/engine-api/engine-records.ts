@@ -8,6 +8,7 @@ import { availableEngineActions, runEngineAction } from './engine-actions';
 import { readHistory } from './engine-history';
 import { createRecord, updateRecord } from './engine-writes';
 import { deleteRecord } from './engine-delete';
+import { saveLines } from './engine-lines';
 import { referenceLabels, type RecordLabels } from './engine-lookup';
 import { listQuery } from './engine-list-query';
 import { accessPredicate, buildUiModel, canAction, canObject, fieldAccessOf, isUiLocale, matchesPredicate, objectOffForCompany, readableValues, uiForActor, uiForCompany, secureActor } from '@dio-crm/engine';
@@ -205,6 +206,11 @@ export class EngineRecords {
 
   async update(caller: Caller, objectKey: string, rawId: string, body: unknown): Promise<StoredRecord> {
     return updateRecord(this, caller, objectKey, idOf(rawId), body);
+  }
+
+  /** F16-4: saves the child rows of one record together (object.json `lines`). */
+  async lines(caller: Caller, objectKey: string, rawId: string, childKey: string, body: unknown) {
+    return saveLines(this, caller, objectKey, idOf(rawId), childKey, body);
   }
 
   /** F11: deletes a record the caller may delete; refused (409) while any row still points at it. */

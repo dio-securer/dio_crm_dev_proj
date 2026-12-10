@@ -13,6 +13,8 @@ export type RecordErrorCode =
   | 'USER_NOT_FOUND'
   /** A reference value that points at no record the actor can see (F3-6). */
   | 'NOT_FOUND'
+  /** A reference value whose record does not meet the field's `referenceFilter` (F16-5), e.g. a contract that cannot take orders. */
+  | 'NOT_ALLOWED'
   /** The state field of an active workflow, written directly instead of through a transition's action (F4-2). */
   | 'STATE_CHANGE_NEEDS_ACTION'
   /** An admin rule (F7) refused the write (a required or read-only effect) or turned the action off; `rule` names it. */

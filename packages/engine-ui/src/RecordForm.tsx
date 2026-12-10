@@ -51,7 +51,7 @@ export function RecordForm({ model, mode, record, errors = NO_ERRORS, busy = fal
         <label htmlFor={id}>{placed.label}{required && <span className="engine-required" title={textOf(model, TEXT.required)}> *</span>}</label>
         {field.type === 'reference' && field.lookup && field.referenceObject && findRecords
           ? <RecordPicker model={model} id={id} name={field.key} object={field.referenceObject} value={String(state[field.key] ?? '')} disabled={disabled} required={required} invalid={messages.length > 0}
-            describedBy={messages.length ? `${id}-error` : undefined} label={record?.labels?.[field.key]?.[String(state[field.key] ?? '')]} findRecords={findRecords} onChange={value => setState(s => ({ ...s, [field.key]: value }))} />
+            describedBy={messages.length ? `${id}-error` : undefined} label={record?.labels?.[field.key]?.[String(state[field.key] ?? '')]} asking={`${model.object.key}.${field.key}`} findRecords={findRecords} onChange={value => setState(s => ({ ...s, [field.key]: value }))} />
           : field.format === 'user' && findUsers
           ? <UserInput model={model} id={id} name={field.key} value={String(state[field.key] ?? '')} disabled={disabled} required={required} invalid={messages.length > 0}
             describedBy={messages.length ? `${id}-error` : undefined} findUsers={findUsers} onChange={value => setState(s => ({ ...s, [field.key]: value }))} />

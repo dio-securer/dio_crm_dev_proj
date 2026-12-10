@@ -7,6 +7,10 @@
 // schedule. A rep of another company code does not see the ERP request, is refused it (ACTION_DISABLED), and asks the
 // internal approval instead: the branch head approves and the contract is APPROVED. Deletes, at the end, the records it
 // created with their approval requests, notifications and change rows. No row content is printed.
+// F16 second part: the ERP request stays off until the payment plan (saved as lines) adds up to the contract amount; the
+// order lines are saved together and the order shows their total and count; the product picker offers only products that
+// can be ordered (searched by item code or model too) and a line of another product is refused (NOT_ALLOWED); the product
+// fill writes synthetic ERP items into the products of company -1 (crm_erp_row is not touched).
 // Connection settings come from environment variables only; the password is never printed. Needs
 // seed-virtual-erp-org.mjs and an APPROVED org chart snapshot (approve-org-chart.mjs), like F3-F14.
 //
@@ -29,6 +33,11 @@ async function main() {
   try {
     const { api, people, who } = await openCheck(step, secrets, ctx, { actor: ACTOR, note: 'F16 check: repository metadata' });
     const { decideApproval } = dist('modules/engine-api/engine-approval-decide.js');
+    const { lookupRecords } = dist('modules/engine-api/engine-lookup.js');
+    const { applyItems } = dist('database/crm-product-fill.js');
+    const { PublishedModels, sqlPublishedPorts } = dist('modules/engine-api/published-model.js');
+    const childIds = async (actor, object, via, id) => (await api.list(actor, object, { [`ref.${via}`]: id })).items.map(r => r.id);
+    const plan = (amount, date) => ({ values: { method: 'V01', first_date: date, first_amount: amount } });
     const as = (user, role, code) => ({ ...who(user, role), companyCode: code });
     const rep = as(people.rep, 'SALES_REP', HQ), repAbroad = as(people.rep, 'SALES_REP', ABROAD);
     const head = as(people.head, 'BRANCH_MANAGER', HQ), headAbroad = as(people.head, 'BRANCH_MANAGER', ABROAD);
@@ -56,6 +65,24 @@ async function main() {
         ['DRAFT', 1200000, 0, 1200000, opp.acc, opp.id], 'contract');
       return id;
     });
+    await step('the ERP request is off while the payment plan is missing or does not add up (409 RULE_ACTION_OFF)', async () => {
+      await expectCode(() => api.action(rep, 'contract', contract, 'request_erp', {}), 409, 'RULE_ACTION_OFF');
+      same(await api.lines(rep, 'contract', contract, 'payment_schedule', { rows: [plan(700000, today), plan(300000, today)], removed: [] }), { object: 'payment_schedule', parent: contract, created: 2, updated: 0, removed: 0 }, 'lines');
+      const ids = await childIds(rep, 'payment_schedule', 'contract', contract);
+      ids.forEach(id => add('payment_schedule', id));
+      const c = (await api.get(rep, 'contract', contract)).values;
+      same([Number(c.plan_total), Number(c.plan_diff)], [1000000, 200000], 'plan');
+      await expectCode(() => api.action(rep, 'contract', contract, 'request_erp', {}), 409, 'RULE_ACTION_OFF');
+      return { lines: ids.length };
+    });
+    await step('the payment plan lines are changed together until they add up: plan_total = amount, difference 0', async () => {
+      const rows = (await api.list(rep, 'payment_schedule', { 'ref.contract': contract })).items;
+      const first = rows.find(r => Number(r.values.first_amount) === 700000);
+      const r = await api.lines(rep, 'contract', contract, 'payment_schedule', { rows: rows.map(x => ({ id: x.id, values: x.id === first.id ? { first_amount: 900000 } : {} })), removed: [] });
+      same([r.created, r.updated], [0, 2], 'lines');
+      const c = (await api.get(rep, 'contract', contract)).values;
+      same([Number(c.plan_total), Number(c.plan_diff), rows.map(x => x.values.line_no).sort()], [1200000, 0, [1, 2]], 'plan');
+    });
     await step('01: the rep asks the ERP (REQUESTED) and cannot record the answer (403)', async () => {
       same((await api.action(rep, 'contract', contract, 'request_erp', {})).values.status, 'REQUESTED', 'status');
       await expectCode(() => api.action(rep, 'contract', contract, 'erp_approve', { erp_contract_no: 'F16-1' }), 403);
@@ -71,14 +98,41 @@ async function main() {
       same([o.contract, o.account, o.origin], [contract, opp.acc, 'V17'], 'order');
       return id;
     });
-    await step('an order line of a product: amount = quantity x unit price', async () => {
-      const product = add('product', (await api.create(head, 'product', { name: `F16 product ${started}`, item_code: 'F16CHK', orderable: true })).id);
-      const line = add('order_item', (await api.create(rep, 'order_item', { order, product, quantity: 3, unit_price: 25000 })).id);
-      same(Number((await api.get(rep, 'order_item', line)).values.amount), 75000, 'amount');
+    const products = await step('product fill: synthetic ERP items become products of company -1, only orderable ones', async () => {
+      const current = await new PublishedModels(sqlPublishedPorts(ctx.db)).current();
+      const code = `F16F${Date.now() % 1000000}`;
+      const item = (suffix, more = {}) => ({ key: code + suffix, item: { flag: null, gone: false, data: { itm_cd: code + suffix, itm_nm: `F16 fill ${suffix}`, model_cd: `${code}-MODEL-${suffix}`, order_yn: 'Y', end_yn: 'N', st_qty: '5', ...more } } });
+      const fill = items => ctx.db.transaction(async q => applyItems(q, current, await current.shape('product'), -1, items, new Date()));
+      same(await fill([item('A'), item('B', { order_yn: 'N' }), item('C', { end_yn: 'Y' })]), { created: 1, updated: 0 }, 'first fill');
+      const found = (await api.list(head, 'product', {})).items.filter(r => String(r.values.item_code).startsWith(code));
+      same(found.map(r => [r.values.item_code, r.values.orderable, Number(r.values.stock), r.values.source]), [[`${code}A`, true, 5, 'ERP']], 'products');
+      const a = add('product', found[0].id);
+      same(await fill([item('A', { st_qty: '8' })]), { created: 0, updated: 1 }, 'second fill');
+      same(Number((await api.get(head, 'product', a)).values.stock), 8, 'stock');
+      const closed = add('product', (await api.create(head, 'product', { name: `F16 closed ${started}`, item_code: `${code}X`, model: `${code}-MODEL-X`, orderable: false })).id);
+      return { a, closed, code, fill, item };
     });
-    await step('a payment schedule of the contract', async () => {
-      const id = add('payment_schedule', (await api.create(rep, 'payment_schedule', { contract, method: 'V01', first_date: today, first_amount: 1200000 })).id);
-      same((await api.get(rep, 'payment_schedule', id)).values.contract, contract, 'contract');
+    await step('the product picker offers only orderable products, found by item code or model', async () => {
+      const pick = async q => (await lookupRecords(api, rep, 'product', { q, for: 'order_item.product' })).items.map(h => h.id);
+      same([await pick(products.code), await pick(`${products.code}-MODEL`)], [[products.a], [products.a]], 'picker');
+      same((await lookupRecords(api, rep, 'product', { q: products.code })).items.length, 2, 'plain lookup');
+    });
+    await step('order lines saved together: amount = quantity x unit price, the order shows the total and count', async () => {
+      const line = (quantity, unit_price, product = products.a) => ({ values: { product, quantity, unit_price } });
+      same((await api.lines(rep, 'order', order, 'order_item', { rows: [line(3, 25000), line(1, 5000)], removed: [] })).created, 2, 'lines');
+      const items = (await api.list(rep, 'order_item', { 'ref.order': order })).items;
+      items.forEach(r => add('order_item', r.id));
+      same(items.map(r => Number(r.values.amount)).sort((x, y) => x - y), [5000, 75000], 'amounts');
+      const o = (await api.get(rep, 'order', order)).values;
+      same([Number(o.item_total), Number(o.item_count)], [80000, 2], 'order');
+    });
+    await step('a line of a product that cannot be ordered is refused (400 NOT_ALLOWED), and so is one after the ERP stops it', async () => {
+      const bad = { rows: [{ values: { product: products.closed, quantity: 1, unit_price: 1 } }], removed: [] };
+      try { await api.lines(rep, 'order', order, 'order_item', bad); throw new Error('accepted'); } catch (e) { same([e.status, e.details?.[0]?.code ?? e.errors?.[0]?.code ?? e.code], [400, 'NOT_ALLOWED'], 'refusal'); }
+      same(await products.fill([{ ...products.item('A'), item: { ...products.item('A').item, flag: 'D' } }]), { created: 0, updated: 1 }, 'deleted in ERP');
+      same((await api.get(head, 'product', products.a)).values.orderable, false, 'orderable');
+      await expectCode(() => api.create(rep, 'order_item', { order, product: products.a, quantity: 1, unit_price: 1 }), 400);
+      same(Number((await api.get(rep, 'order', order)).values.item_count), 2, 'count');
     });
     const abroad = await step('another company code: the ERP request is refused (ACTION_DISABLED)', async () => {
       const r = await api.action(repAbroad, 'opportunity', add('opportunity', (await api.create(repAbroad, 'opportunity', { name: `F16 abroad ${started}`, account: opp.acc, amount: 500 })).id), 'create_contract', { contract_date: today, ...PACKAGE });
@@ -86,7 +140,10 @@ async function main() {
       await expectCode(() => api.action(repAbroad, 'contract', id, 'request_erp', {}), 403, 'ACTION_DISABLED');
       return id;
     });
-    await step('another company code: the internal approval goes to the branch head, who approves it (APPROVED)', async () => {
+    await step('another company code: after its payment plan, the internal approval goes to the branch head, who approves it (APPROVED)', async () => {
+      await expectCode(() => api.action(repAbroad, 'contract', abroad, 'request_approval', {}), 409, 'RULE_ACTION_OFF');
+      await api.lines(repAbroad, 'contract', abroad, 'payment_schedule', { rows: [plan(500, today)], removed: [] });
+      (await childIds(repAbroad, 'payment_schedule', 'contract', abroad)).forEach(id => add('payment_schedule', id));
       const r = await api.action(repAbroad, 'contract', abroad, 'request_approval', {});
       must(r.approval?.status === 'PENDING', `no pending approval: ${JSON.stringify(r.approval ?? null)}`);
       same((await api.get(repAbroad, 'contract', abroad)).values.status, 'DRAFT', 'before');
@@ -99,6 +156,6 @@ async function main() {
     if (ctx.db && created.length) await deleteCreated(step, ctx.db, created.reverse());
     if (ctx.pool) await ctx.pool.close().catch(() => undefined);
   }
-  finish('f16-check', 'F16 contracts, orders and payment schedules on company -1', { steps, started, cfg: ctx.cfg, reached: 'another company code: the internal approval' });
+  finish('f16-check', 'F16 contracts, orders and payment schedules on company -1', { steps, started, cfg: ctx.cfg, reached: 'another company code: after its payment plan' });
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

@@ -3,6 +3,7 @@
 import { matchesPredicate, titleFieldOf, titleText } from '@dio-crm/engine';
 import type { FieldAccessOf, RuntimeModel } from '@dio-crm/engine';
 import type { StoredRecord } from '../../database/crm-obj-store';
+import type { Condition } from '../../database/crm-obj-filter';
 import type { Caller, EngineRecords } from './engine-records';
 import { EngineApiError, REF_PREFIX } from './engine-records';
 
@@ -20,17 +21,29 @@ export async function lookupRecords(records: EngineRecords, caller: Caller, obje
   const q = query.q === undefined ? '' : typeof query.q === 'string' ? query.q.trim() : undefined;
   if (q === undefined || q.length > 100) throw new EngineApiError(400, 'BAD_SEARCH');
   const refs = Object.keys(query).filter(k => k.startsWith(REF_PREFIX));
-  if (refs.length > 1 || Object.keys(query).some(k => k !== 'q' && !k.startsWith(REF_PREFIX))) throw new EngineApiError(400, 'BAD_FILTER');
+  if (refs.length > 1 || Object.keys(query).some(k => k !== 'q' && k !== 'for' && !k.startsWith(REF_PREFIX))) throw new EngineApiError(400, 'BAD_FILTER');
+  // F16-5: `for=<object>.<field>`: the picker of that reference field offers only the records its referenceFilter allows.
+  const filter = query.for === undefined ? undefined : pickerFilter(current.model, objectKey, query.for);
   let equals: { field: string; value: string } | undefined;
   for (const name of refs) {
     const field = current.model.field(objectKey, name.slice(REF_PREFIX.length)), value = query[name];
     if (!field || field.type !== 'reference' || (access && !access(field.key).read) || typeof value !== 'string' || !ID.test(value)) throw new EngineApiError(400, 'BAD_FILTER');
     equals = { field: field.key, value };
   }
+  // F16-5: the object's lookup fields (an item code, a model) are searched too, where the caller may read them.
+  const searched = [title, ...(current.model.object(objectKey)?.object.lookupFields ?? []).filter(f => !access || access(f).read)];
   const rows = await records.store.list(shape, scope, predicate, { limit: LOOKUP_LIMIT, offset: 0 }, {
-    sort: [{ field: title, direction: 'ASC' }], ...(q ? { search: { fields: [title], text: q } } : {}), ...(equals ? { equals } : {}),
+    sort: [{ field: title, direction: 'ASC' }], ...(q ? { search: { fields: searched, text: q } } : {}), ...(equals ? { equals } : {}), ...(filter ? { filter } : {}),
   });
   return { object: shape.key, items: rows.filter(r => matchesPredicate(predicate, r.values)).map(r => ({ id: r.id, name: titleText(r.values[title]) })) };
+}
+
+/** The referenceFilter of the reference field `for` names (`<object>.<field>`), which must point at `objectKey`; 400 BAD_FILTER otherwise. */
+function pickerFilter(model: RuntimeModel, objectKey: string, raw: unknown): Condition | undefined {
+  const [object, name, extra] = typeof raw === 'string' ? raw.split('.') : [];
+  const field = object && name && extra === undefined ? model.field(object, name) : undefined;
+  if (!field || field.type !== 'reference' || field.referenceObject !== objectKey) throw new EngineApiError(400, 'BAD_FILTER');
+  return field.referenceFilter as Condition | undefined;
 }
 
 /** The names of the records `rows` point at through the reference fields the caller may read; one read per referenced object. */

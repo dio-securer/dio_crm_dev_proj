@@ -56,7 +56,10 @@ export interface UiModel {
   stages?: UiStages;
   /** F14-3: records of the object take attached files. */
   files?: { enabled: true };
+  /** F16-4: child records edited as rows of one table on the detail screen (the child's own screen model gives the columns' fields). */
+  lines?: UiLines[];
 }
+export interface UiLines { object: string; via: string; label: string; columns: string[]; numberField?: string; split?: { amount: string; of: string } }
 /** `ends`: states no transition leaves (the closing stages, shown last). */
 export interface UiStages { field: string; states: string[]; ends: string[]; details: { state: string; keyFields: string[]; guide?: string }[] }
 export type UiRuleEffect = 'hidden' | 'required' | 'readOnly' | 'actionOff';
@@ -130,6 +133,8 @@ export function buildUiModel(model: RuntimeModel, objectKey: string, locale: str
     })),
     texts,
     ...(ob.object.files?.enabled ? { files: { enabled: true as const } } : {}),
+    ...(ob.object.lines?.length ? { lines: ob.object.lines.map(l => ({ object: l.object, via: l.via, label: text(model.object(l.object)?.object.pluralLabelKey ?? ''), columns: [...l.columns],
+      ...(l.numberField ? { numberField: l.numberField } : {}), ...(l.split ? { split: { ...l.split } } : {}) })) } : {}),
     ...(ob.workflow?.enabled ? { stages: {
       field: real('status'), states: ob.workflow.states, ends: ob.workflow.states.filter(st => !ob.workflow!.transitions.some(t => t.from === st)),
       details: (ob.workflow.stateDetails ?? []).map(d => ({ state: d.state, keyFields: d.keyFields.map(real), ...(d.guideKey ? { guide: text(d.guideKey) } : {}) })),

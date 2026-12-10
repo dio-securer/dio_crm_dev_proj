@@ -74,6 +74,24 @@
         "required": false,
         "sectionId": "integration",
         "visible": true
+      },
+      {
+        "key": "plan_total",
+        "labelKey": "contract.field.plan_total",
+        "order": 32,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "amount",
+        "visible": true
+      },
+      {
+        "key": "plan_diff",
+        "labelKey": "contract.field.plan_diff",
+        "order": 33,
+        "readOnly": true,
+        "required": false,
+        "sectionId": "amount",
+        "visible": true
       }
     ]
   },

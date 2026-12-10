@@ -10,7 +10,7 @@ import { RecordFiles } from './crm-record-files';
 import { RecordChange, readChanges, writeChanges } from './crm-record-changes';
 import { ApprovalTx, approvalTx } from './crm-approvals';
 import { NotificationTx, notificationTx } from './crm-engine-notifications';
-import { ListQuery, Page, RecordScope, Statement, countStatement, deleteStatement, getStatement, insertStatement, listStatement, referencedStatement, updateStatement } from './crm-obj-sql';
+import { ListQuery, Page, RecordScope, Statement, countStatement, deleteStatement, totalStatement, getStatement, insertStatement, listStatement, referencedStatement, updateStatement } from './crm-obj-sql';
 
 export interface StoredRecord { id: string; values: Record<string, RecordValue> }
 const run = (query: MetaQuery, s: Statement) => query(s.text, s.params);
@@ -43,6 +43,8 @@ export interface RecordTx {
   update(object: ObjectShape, scope: RecordScope, before: StoredRecord, values: Record<string, RecordValue>): Promise<StoredRecord>;
   /** F11: whether any row of `object` in the company points at `id` through the reference `field`. */
   referenced(object: ObjectShape, scope: RecordScope, field: string, id: number): Promise<boolean>;
+  /** F16-3: the sum of `field` and the row count of `object` whose reference `via` is `id` (every row of the company). */
+  total(object: ObjectShape, scope: RecordScope, via: string, id: number, field?: string): Promise<{ sum: number; count: number }>;
   /** F11: deletes the locked row `before`; the change log keeps every old value (new value empty). */
   remove(object: ObjectShape, scope: RecordScope, before: StoredRecord): Promise<void>;
   /** F14-5: the record's attached files are marked deleted with it (the bytes stay, see crm-record-files.ts). */
@@ -70,6 +72,10 @@ export function recordTx(query: MetaQuery, at: Date): RecordTx {
     },
     async referenced(object, scope, field, id) {
       return (await run(query, referencedStatement(object, scope, field, id))).recordset.length > 0;
+    },
+    async total(object, scope, via, id, field) {
+      const [row] = (await run(query, totalStatement(object, scope, via, id, field))).recordset;
+      return { sum: Number(row?.total ?? 0), count: Number(row?.n ?? 0) };
     },
     async remove(object, scope, before) {
       const id = Number(before.id);

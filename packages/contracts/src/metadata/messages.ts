@@ -1,6 +1,8 @@
 // Every human-readable message of the metamodel checks, in one table, so the texts can move to TERM later.
 // `{name}` is replaced with the value of the same name. Messages are for a non-developer: say what is wrong and where.
+import { TOTAL_DETAILS, TOTAL_ISSUES } from './messages-totals';
 export const ISSUE_MESSAGES = {
+  ...TOTAL_ISSUES,
   A01_ACTION_UNKNOWN_INPUT: '동작의 입력 "{input}" 이(가) 없습니다. 동작의 inputs 에 먼저 적으세요.',
   A02_ACTION_UNKNOWN_STEP: '동작 단계 "{step}" 이(가) 없거나 이 단계보다 뒤에 있습니다. 앞 단계에서 만든 기록만 가리킬 수 있습니다.',
   A03_ACTION_VALUE_TYPE: '동작이 필드 "{field}" 에 넣는 값의 종류가 맞지 않습니다(필요: {expected}, 주는 것: {given}).',
@@ -95,6 +97,7 @@ export const KIND_LABELS = {
 
 /** Fixed texts used as the {detail} parameter. */
 export const DETAILS = {
+  ...TOTAL_DETAILS,
   whole: '(전체)',
   entityOnlyForObjects: 'entity/screenKey 는 개체 설정에만 씁니다',
   entityRequired: 'entity 가 필요합니다',

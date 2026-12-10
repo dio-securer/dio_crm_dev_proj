@@ -135,6 +135,14 @@ export function referencedStatement(object: ObjectShape, scope: RecordScope, fie
   return { text: `SELECT "id" FROM ${quote(tableOf(object))} WHERE "company_id" = @company AND ${col} COLLATE ${EXACT} = @ref LIMIT 1`, params: params.values };
 }
 
+/** F16-3: the sum of `field` (0 when no row) and the number of rows of the company whose reference `via` is `id`; no access condition. */
+export function totalStatement(object: ObjectShape, scope: RecordScope, via: string, id: number, field?: string): Statement {
+  const params = new Params({ company: scope.companyId, ref: String(id) });
+  const ref = quote(columnFor(object, fieldOf(object, via)));
+  const sum = field ? `COALESCE(SUM(${quote(columnFor(object, fieldOf(object, field)))}), 0)` : '0';
+  return { text: `SELECT ${sum} AS "total", COUNT(*) AS "n" FROM ${quote(tableOf(object))} WHERE "company_id" = @company AND ${ref} COLLATE ${EXACT} = @ref`, params: params.values };
+}
+
 /** F11: deletes one row of the company; the engine API has locked and checked it first. */
 export function deleteStatement(object: ObjectShape, scope: RecordScope, id: number): Statement {
   return { text: `DELETE FROM ${quote(tableOf(object))} WHERE "id" = @id AND "company_id" = @company`, params: { company: scope.companyId, id } };

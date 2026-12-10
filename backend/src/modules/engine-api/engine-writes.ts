@@ -1,7 +1,7 @@
 // Create and update of engine records (F2-4, F3-6): the write checks of the engine, then one transaction in which every
 // reference value is confirmed to point at a record the actor can see (the target's read grant, row access and company,
 // as a get would) before the row is written. On update only the reference fields that change are confirmed again.
-import { flowCreateBody, flowUpdateValues, matchesPredicate, parentMismatches, readableValues, ruleErrors, rulesOf, ruleWriteRefusals, unusedFields, validateWrite, withOwnerDefault } from '@dio-crm/engine';
+import { conditionHolds, flowCreateBody, flowUpdateValues, matchesPredicate, parentMismatches, readableValues, ruleErrors, rulesOf, ruleWriteRefusals, unusedFields, validateWrite, withOwnerDefault } from '@dio-crm/engine';
 import type { RecordError, RecordValue, RuntimeModel } from '@dio-crm/engine';
 import { StaleVersionError } from '../../database/crm-meta-published';
 import type { RecordTx, StoredRecord } from '../../database/crm-obj-store';
@@ -11,6 +11,7 @@ import type { Caller, EngineRecords } from './engine-records';
 import { EngineApiError } from './engine-records';
 import { confirmUsers } from './engine-user-check';
 import { duplicatesOf } from './engine-duplicates';
+import { PreparedRollups, prepareRollups, refreshRollups } from './engine-rollups';
 import type { Duplicate } from './engine-duplicates';
 
 const ID = /^[1-9][0-9]{0,17}$/;
@@ -38,6 +39,8 @@ export async function confirmReferences(records: EngineRecords, caller: Caller, 
     const target = await records.open(caller, field.referenceObject, 'read').catch(() => undefined);
     const found = target && ID.test(String(value)) ? await tx.getForUpdate(target.shape, target.scope, target.predicate, Number(value)) : undefined;
     if (!target || !found || !matchesPredicate(target.predicate, found.values)) errors.push({ code: 'NOT_FOUND', field: field.key });
+    // F16-5: the record must also meet the field's condition (e.g. an order only on an approved, open contract).
+    else if (field.referenceFilter && !conditionHolds(field.referenceFilter as any, found.values)) errors.push({ code: 'NOT_ALLOWED', field: field.key });
   }
   if (errors.length) throw new EngineApiError(400, 'INVALID_RECORD', errors);
 }
@@ -47,9 +50,11 @@ export function transact<T>(records: EngineRecords, work: (tx: RecordTx) => Prom
   return records.store.transact(records.now(), work, check as any).catch(stale);
 }
 
-export async function createRecord(records: EngineRecords, caller: Caller, objectKey: string, body: unknown): Promise<StoredRecord> {
-  const opened = await records.open(caller, objectKey, 'create');
-  const { current, shape, rules, scope, predicate, access, caller: secure } = opened;
+type Opened = Awaited<ReturnType<EngineRecords['open']>>;
+
+/** The checks of a create that need no lock (F16-4 splits them from the write): the values to insert. */
+export async function checkCreate(records: EngineRecords, caller: Caller, opened: Opened, objectKey: string, body: unknown): Promise<Record<string, RecordValue>> {
+  const { current, rules, predicate, access, caller: secure } = opened;
   // An active workflow (F4-2): a new record starts in the start state; another state is refused.
   const flow = flowCreateBody(current.model, objectKey, body);
   if (!flow.ok) throw new EngineApiError(400, 'STATE_CHANGE_NEEDS_ACTION', flow.errors);
@@ -62,22 +67,34 @@ export async function createRecord(records: EngineRecords, caller: Caller, objec
   // The new row must be one the actor can see: nobody creates rows for others or outside their access.
   if (!matchesPredicate(predicate, values)) throw new EngineApiError(403, 'ACCESS_DENIED');
   await confirmUsers(records.people, current.model, objectKey, caller.companyId, checked.values);
+  return values;
+}
+
+/** The write of a checked create inside a transaction: references confirmed, the row inserted, parent totals worked out. */
+export async function insertInTx(records: EngineRecords, caller: Caller, opened: Opened, objectKey: string, values: Record<string, RecordValue>, tx: RecordTx, rollups: PreparedRollups): Promise<StoredRecord> {
+  await confirmReferences(records, caller, opened.current.model, objectKey, values, tx);
+  const made = await tx.insert(opened.shape, opened.scope, values);
+  await refreshRollups(rollups, opened.scope, undefined, made.values, tx);
+  return made;
+}
+
+export async function createRecord(records: EngineRecords, caller: Caller, objectKey: string, body: unknown): Promise<StoredRecord> {
+  const opened = await records.open(caller, objectKey, 'create');
+  const values = await checkCreate(records, caller, opened, objectKey, body);
+  const rollups = await prepareRollups(opened.current, objectKey);
   const saved = await transact(records, async tx => {
-    await confirmReferences(records, caller, current.model, objectKey, values, tx);
-    const made = await tx.insert(shape, scope, values);
-    return { stored: made.values, record: { id: made.id, values: readableValues(made.values, access) } };
-  }, current.check);
+    const made = await insertInTx(records, caller, opened, objectKey, values, tx, rollups);
+    return { stored: made.values, record: { id: made.id, values: readableValues(made.values, opened.access) } };
+  }, opened.current.check);
   return withDuplicates(saved.record, await duplicatesOf(records, opened, objectKey, saved.stored));
 }
 
 /** F10-5: the save's answer, with `duplicates` when there are likely ones. */
 const withDuplicates = (record: StoredRecord, found: Duplicate[]): StoredRecord & { duplicates?: Duplicate[] } => (found.length ? { ...record, duplicates: found } : record);
 
-type Opened = Awaited<ReturnType<EngineRecords['open']>>;
-
 /** One update inside a transaction: the locked row, the workflow, access before and after, rules, links, references, users. */
 export async function updateInTx(records: EngineRecords, caller: Caller, opened: Opened, objectKey: string, id: number, sent: Record<string, RecordValue>, tx: RecordTx,
-  keep?: (stored: Record<string, RecordValue>) => void): Promise<StoredRecord> {
+  keep?: (stored: Record<string, RecordValue>) => void, rollups?: PreparedRollups): Promise<StoredRecord> {
   const { current, shape, scope, predicate, access } = opened;
   const row = await tx.getForUpdate(shape, scope, predicate, id);
   if (!row || !matchesPredicate(predicate, row.values)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
@@ -96,6 +113,7 @@ export async function updateInTx(records: EngineRecords, caller: Caller, opened:
   await confirmReferences(records, caller, current.model, objectKey, changed, tx);
   await confirmUsers(records.people, current.model, objectKey, caller.companyId, changed);
   const updated = await tx.update(shape, scope, row, values);
+  if (rollups) await refreshRollups(rollups, scope, row.values, updated.values, tx);
   keep?.(updated.values);
   return { id: updated.id, values: readableValues(updated.values, access) };
 }
@@ -106,6 +124,7 @@ export async function updateRecord(records: EngineRecords, caller: Caller, objec
   if (!valid.ok) throw new EngineApiError(400, 'INVALID_RECORD', valid.errors);
   const sent = trimAccessValues(opened.rules, valid.values);
   let stored: Record<string, RecordValue> = {};
-  const record = await transact(records, tx => updateInTx(records, caller, opened, objectKey, id, sent, tx, v => { stored = v; }), opened.current.check);
+  const rollups = await prepareRollups(opened.current, objectKey);
+  const record = await transact(records, tx => updateInTx(records, caller, opened, objectKey, id, sent, tx, v => { stored = v; }, rollups), opened.current.check);
   return withDuplicates(record, await duplicatesOf(records, opened, objectKey, stored));
 }

@@ -1,5 +1,5 @@
 // Routes of the automatic API (F2-4). Every route needs a signed-in user; row access is decided per row by the engine.
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthenticatedRequest, AuthGuard } from '../../security/security';
 import { callerOf } from './actor';
 import { EngineApiService, toHttp } from './engine-api.service';
@@ -71,6 +71,12 @@ export class EngineApiController {
   @Patch(':object/records/:id')
   update(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Param('id') id: string, @Body() body: unknown) {
     return answer(() => this.api.records.update(callerOf(req.authUser), object, id, body));
+  }
+
+  /** F16-4: the record's child rows of one `lines` table, saved together. */
+  @Put(':object/records/:id/lines/:child')
+  lines(@Req() req: AuthenticatedRequest, @Param('object') object: string, @Param('id') id: string, @Param('child') child: string, @Body() body: unknown) {
+    return answer(() => this.api.records.lines(callerOf(req.authUser), object, id, child, body));
   }
 
   @Delete(':object/records/:id')

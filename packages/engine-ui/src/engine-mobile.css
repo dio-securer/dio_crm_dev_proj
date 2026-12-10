@@ -85,3 +85,12 @@
   .engine-ui .engine-m-basic dd { color: var(--text); font-weight: 600; margin: 0; overflow-wrap: anywhere; }
   .engine-ui .engine-m-recent .engine-cards { display: grid; gap: 8px; }
 }
+
+/* F16-4: the lines table becomes one card per row on a narrow screen. */
+@media (max-width: 599px) {
+  .engine-lines-table thead { display: none; }
+  .engine-lines-table, .engine-lines-table tbody, .engine-lines-table tr, .engine-lines-table td { display: block; width: 100%; }
+  .engine-lines-table tr { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 8px 12px; margin-bottom: 10px; }
+  .engine-lines-table td { display: grid; grid-template-columns: 7em 1fr; gap: 8px; align-items: center; padding: 4px 0; border: 0; }
+  .engine-lines-table td::before { content: attr(data-label); color: var(--text-muted); }
+}
