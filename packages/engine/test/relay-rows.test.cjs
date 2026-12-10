@@ -8,6 +8,8 @@ test('the nine receive tables with a stamp, each with the primary key seen on 15
     ['DMA100_CRM', 'DMG150_CRM', 'DMG900_CRM', 'LEM300_CRM', 'SDB150_CRM', 'SDC100_SUM_CRM', 'SDC450_CRM', 'SDD100_CRM', 'SDE100_CRM']);
   assert.deepEqual(RECEIVE_INTERFACES.find(i => i.table === 'SDB150_CRM').key, ['co_cd', 'so_no', 'so_sq']);
   for (const i of RECEIVE_INTERFACES) assert.equal(i.stamp, 'itrg_cdt');
+  assert.equal(RECEIVE_INTERFACES.find(i => i.table === 'DMA100_CRM').everyMin, 1440);
+  assert.equal(RECEIVE_INTERFACES.find(i => i.table === 'SDE100_CRM').everyMin, 60);
 });
 
 test('the row key joins the key values in key order, case of the column names ignored, and refuses a missing one', () => {

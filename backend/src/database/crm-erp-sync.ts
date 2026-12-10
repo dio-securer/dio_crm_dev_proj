@@ -25,12 +25,13 @@ export class ErpSyncStore {
   private async ensure(query: MetaQuery) { for (const s of CRM_ERP_SYNC_SCHEMA) await query(s); }
 
   /** Takes (or renews) the lease of one table; null while another worker holds it. */
-  async claim(query: MetaQuery, key: string, owner: string, leaseMs: number): Promise<SyncState | null> {
+  async claim(query: MetaQuery, key: string, owner: string, leaseMs: number, onlyIfDue = false): Promise<SyncState | null> {
     await this.ensure(query);
     await query(`INSERT INTO "crm_erp_sync_state" ("interface_key") VALUES (@key) ON CONFLICT ("interface_key") DO NOTHING`, { key });
     const [row] = (await query(`UPDATE "crm_erp_sync_state" SET "lease_owner" = @owner, "lease_until" = now() + (@ms * interval '1 millisecond'),
       "updated_at" = now() WHERE "interface_key" = @key AND ("lease_owner" IS NULL OR "lease_until" IS NULL OR "lease_until" <= now() OR "lease_owner" = @owner)
-      RETURNING *`, { key, owner, ms: leaseMs })).recordset;
+      AND (@due = 0 OR "next_due_at" IS NULL OR "next_due_at" <= now())
+      RETURNING *`, { key, owner, ms: leaseMs, due: onlyIfDue ? 1 : 0 })).recordset;
     return row ? stateOf(row) : null;
   }
   async release(query: MetaQuery, key: string, owner: string): Promise<void> {
@@ -42,6 +43,11 @@ export class ErpSyncStore {
     await this.ensure(query);
     const r = await query(`UPDATE "crm_erp_sync_state" SET "cursor_stamp" = @cursor, "updated_at" = now() WHERE ${HELD} RETURNING "interface_key"`, { key, owner, cursor });
     return r.recordset.length === 1;
+  }
+  /** The next time the table is due, `minutes` from now (database time). */
+  async scheduleNext(query: MetaQuery, key: string, owner: string, minutes: number): Promise<void> {
+    await this.ensure(query);
+    await query(`UPDATE "crm_erp_sync_state" SET "next_due_at" = now() + (@m * interval '1 minute') WHERE ${HELD}`, { key, owner, m: minutes });
   }
   async failed(query: MetaQuery, key: string, owner: string): Promise<void> {
     await this.ensure(query);

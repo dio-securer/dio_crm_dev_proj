@@ -2,9 +2,11 @@
 // seen on the relay DB (2026-12-10 structure check). Tables without a stamp column or a key (SDC100_DTL_CRM, LEB120_CRM)
 // are left for the full pass of a later step.
 
-export interface ReceiveInterface { table: string; key: string[]; stamp: string }
+/** everyMin: how often the table is read (the old relay schedule: items daily, the rest hourly). */
+export interface ReceiveInterface { table: string; key: string[]; stamp: string; everyMin: number }
 
-const R = (table: string, ...key: string[]): ReceiveInterface => ({ table, key, stamp: 'itrg_cdt' });
+const DAY = 24 * 60, HOUR = 60;
+const R = (table: string, ...key: string[]): ReceiveInterface => ({ table, key, stamp: 'itrg_cdt', everyMin: /^DM/.test(table) ? DAY : HOUR });
 export const RECEIVE_INTERFACES: readonly ReceiveInterface[] = [
   R('DMA100_CRM', 'itm_cd'), R('DMG150_CRM', 'co_cd', 'sub_cd'), R('DMG900_CRM', 'co_cd', 'parent_itm', 'child_itm'),
   R('SDE100_CRM', 'co_cd', 'cont_no', 'col_no'), R('SDD100_CRM', 'co_cd', 'cont_no', 'sal_no'), R('SDB150_CRM', 'co_cd', 'so_no', 'so_sq'),

@@ -6,6 +6,8 @@
 //   node dist/src/erp-worker-main.js --once [--tables T1,T2]
 //     one pass over the receive tables (F13b-3): copies the rows after each table's read position into the CRM database
 //     (CRM_DB_*, crm_erp_row) and prints the counts a table. Exit code 0 only when no table failed.
+//   node dist/src/erp-worker-main.js --loop
+//     keeps running: each minute it takes the tables that are due (items daily, the rest hourly) until Ctrl+C.
 import fs from 'node:fs';
 import path from 'node:path';
 import { RelayDb } from './integration/erp-relay/relay-db.tsql';
@@ -68,6 +70,43 @@ async function once(tables: string[] | undefined): Promise<number> {
   }
 }
 
+export interface LoopOptions { tickMs: number; stop: { stopped: boolean }; sleep: (ms: number) => Promise<void>; onError: (e: unknown) => void }
+
+/** Runs pass after pass with a pause between them; a failed pass is reported and the loop goes on. */
+export async function runLoop(pass: () => Promise<void>, o: LoopOptions): Promise<void> {
+  for (;;) {
+    try { await pass(); } catch (e) { o.onError(e); }
+    if (o.stop.stopped) return;
+    await o.sleep(o.tickMs);
+    if (o.stop.stopped) return;
+  }
+}
+
+async function loop(): Promise<number> {
+  const relay = await RelayDb.open(relaySettingsFrom(process.env));
+  const crm = new DatabaseService();
+  const stop = { stopped: false };
+  let wake: () => void = () => undefined;
+  const onSignal = () => { stop.stopped = true; wake(); };
+  process.on('SIGINT', onSignal); process.on('SIGTERM', onSignal);
+  try {
+    const owner = `erp-worker-${process.pid}`;
+    await runLoop(async () => {
+      const results = await runOnce(relay, crm, { owner, leaseMs: LEASE_MS, lagMs: LAG_MS, batch: BATCH, onSchedule: true });
+      for (const r of results) console.log(`[erp-worker] ${new Date().toISOString()} ${r.table}: read ${r.read}, written ${r.written}${r.error ? `, error ${r.error}` : ''}`);
+    }, {
+      tickMs: 60000, stop,
+      sleep: ms => new Promise(res => { const t = setTimeout(res, ms); wake = () => { clearTimeout(t); res(); }; }),
+      onError: e => console.error(`[erp-worker] ${failureLine(e)}`),
+    });
+    return 0;
+  } finally {
+    process.off('SIGINT', onSignal); process.off('SIGTERM', onSignal);
+    await relay.close();
+    await crm.onModuleDestroy();
+  }
+}
+
 /** One safe line for a failure: which side failed and its code, never the driver's message (it can hold an address or row text). */
 export function failureLine(e: unknown): string {
   const err = e as { name?: string; code?: string; message?: string };
@@ -79,12 +118,13 @@ export function failureLine(e: unknown): string {
 }
 
 async function main(argv: string[]): Promise<void> {
-  if (argv[0] !== '--check' && argv[0] !== '--once') {
-    console.error('usage: erp-worker-main --check [--out <file.json>] | --once [--tables T1,T2]'); process.exitCode = 2; return;
+  if (argv[0] !== '--check' && argv[0] !== '--once' && argv[0] !== '--loop') {
+    console.error('usage: erp-worker-main --check [--out <file.json>] | --once [--tables T1,T2] | --loop'); process.exitCode = 2; return;
   }
   const at = (name: string) => { const i = argv.indexOf(name); return i > 0 ? argv[i + 1] : undefined; };
   try {
-    process.exitCode = argv[0] === '--check' ? await check(at('--out')) : await once(at('--tables')?.split(',').filter(Boolean));
+    process.exitCode = argv[0] === '--check' ? await check(at('--out'))
+      : argv[0] === '--loop' ? await loop() : await once(at('--tables')?.split(',').filter(Boolean));
   } catch (e) {
     // The driver's message can name the server; print only its kind and code.
     console.error(`[erp-worker] ${failureLine(e)}`);
