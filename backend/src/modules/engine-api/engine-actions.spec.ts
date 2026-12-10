@@ -126,7 +126,7 @@ describe('engine API: what an action may read and point at (F3-6 review)', () =>
 
   it('refuses a run that would copy a lead field the actor cannot read', async () => {
     const meta = editJson(leadWorkflowOff(readMetadata({ security: true })), 'metadata/security/permission-sets.json', doc => {
-      for (const s of doc.items) s.fields.lead.keyman_surname = { read: false, edit: false };
+      for (const s of doc.items) if (s.fields.lead) s.fields.lead.keyman_surname = { read: false, edit: false };
     });
     const { api } = await engineFixture(meta);
     const sales = caller('u1', 1, { roles: ['SALES_REP'] });
