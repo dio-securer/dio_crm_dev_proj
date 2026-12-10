@@ -2,7 +2,7 @@
 // position, copy them to crm_erp_row, move the position (relay-cursor.ts), record the run, give the lease back. Only reads
 // the relay DB. A failure is recorded by its code (never the driver's message, which can hold row text) and the next table
 // still runs.
-import { nextCursor, RECEIVE_INTERFACES, rowKeyOf } from '@dio-crm/engine';
+import { minutesUntilNext, nextCursor, RECEIVE_INTERFACES, rowKeyOf } from '@dio-crm/engine';
 import type { RelayColumn } from '@dio-crm/engine';
 import type { MetaTransactional } from '../../database/crm-meta-version-store';
 import { ErpRowStore } from '../../database/crm-erp-rows';
@@ -55,7 +55,7 @@ export async function runOnce(relay: Relay, crm: MetaTransactional, o: PassOptio
       await crm.transaction(q => sync.failed(q, i.table, o.owner));
     }
     await crm.transaction(async q => {
-      if (o.onSchedule) await sync.scheduleNext(q, i.table, o.owner, error ? Math.min(i.everyMin, 15) : i.everyMin);
+      if (o.onSchedule) await sync.scheduleNext(q, i.table, o.owner, minutesUntilNext(i, new Date(), error !== null));
       await sync.recordRun(q, { interfaceKey: i.table, owner: o.owner, started, finished: new Date(), read, written, errorCode: error });
       await sync.release(q, i.table, o.owner);
     });
