@@ -30,17 +30,18 @@ function checkDataFields(ctx: Context, ob: ObjectBundle, base: string) {
     option('precision', f.type === 'decimal');
     option('scale', f.type === 'decimal');
     option('enumCodeGroup', f.type === 'enum');
+    option('commonCode', f.type === 'enum' && !f.enumCodeGroup && !f.dependsOn);
     option('referenceObject', f.type === 'reference');
     option('format', TEXT_TYPES.includes(f.type));
     option('min', RANGE_TYPES.includes(f.type));
     option('max', RANGE_TYPES.includes(f.type));
     if (f.min !== undefined && f.max !== undefined && f.min > f.max) ctx.add('R10_RANGE_ORDER', `${p}/min`, { field: f.key, min: f.min, max: f.max });
     if (f.type === 'decimal') {
-      // A missing precision or scale takes its default, so precision 3 alone is DECIMAL(3,4): no database can make that column.
+      // A missing precision or scale takes its default: precision 3 alone is DECIMAL(3,4), which no database makes.
       const precision = f.precision ?? DECIMAL_DEFAULT.precision, scale = f.scale ?? DECIMAL_DEFAULT.scale;
       if (scale > precision) ctx.add('R10_DECIMAL_SCALE', `${p}/${f.scale === undefined ? 'precision' : 'scale'}`, { field: f.key, precision, scale });
     }
-    if (f.type === 'enum') {
+    if (f.type === 'enum' && !f.commonCode) {
       if (!f.enumCodeGroup) ctx.add('R10_ENUM_NEEDS_GROUP', p, { field: f.key });
       else if (!(ctx.bundle.codes?.groups ?? []).some(g => g.key === f.enumCodeGroup)) ctx.add('R05_UNKNOWN_CODE_GROUP', `${p}/enumCodeGroup`, { group: f.enumCodeGroup });
     }
@@ -168,14 +169,14 @@ function stateNames(ob: ObjectBundle | undefined): string[] {
   return [WORKFLOW_STATE_FIELD, ...(f?.aliases ?? [])];
 }
 
-/** The state source of one value map (key or alias; the last one written wins, as the engine applies them in order). */
+/** The state source of one value map (key or alias; the last written wins, as the engine applies them). */
 function stateSource(names: string[], values: Record<string, ActionValueSource>): ActionValueSource | undefined {
   let src: ActionValueSource | undefined;
   for (const [name, v] of Object.entries(values)) if (names.includes(name)) src = v;
   return src;
 }
 
-/** The fixed value the action's last update-self step gives the state field, or undefined when it does not set one. */
+/** The fixed value the action's last update-self step gives the state field, or undefined if none. */
 function actionTargetState(ob: ObjectBundle, action: { steps?: EngineAction['steps'] }): { set: boolean; value?: unknown } {
   const names = stateNames(ob);
   let out: { set: boolean; value?: unknown } = { set: false };

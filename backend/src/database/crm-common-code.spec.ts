@@ -2,6 +2,7 @@
 import { pgliteDb } from '../../test/support/pglite-db';
 import type { TestDb } from '../../test/support/pglite-db';
 import { CommonCodeStore } from './crm-common-code';
+import { CompanyCommonCodes } from './crm-common-code-field';
 
 describe('common code store', () => {
   let db: TestDb;
@@ -23,5 +24,14 @@ describe('common code store', () => {
 
   it('refuses a bad code shape', async () => {
     await expect(db.transaction(q => store.save(q, { companyCode: '01', mainCd: 'bc 5', subCd: '1', nameKo: 'a', nameEn: 'a', useYn: true, sortNo: 0, origin: 'CRM' }))).rejects.toThrow('bad common code');
+  });
+
+  it('F13-304: gives a field the ERP code (main + sub) of one company, the off ones marked', async () => {
+    await db.transaction(q => store.save(q, { companyCode: '01', mainCd: 'BC527', subCd: '310', nameKo: 'a', nameEn: 'Cash', useYn: true, sortNo: 1, origin: 'ERP' }));
+    await db.transaction(q => store.save(q, { companyCode: '01', mainCd: 'BC527', subCd: '390', nameKo: 'b', nameEn: 'Old', useYn: false, sortNo: 2, origin: 'ERP' }));
+    await db.transaction(q => store.save(q, { companyCode: '49', mainCd: 'BC527', subCd: '999', nameKo: 'x', nameEn: 'x', useYn: true, sortNo: 1, origin: 'CRM' }));
+    const got = await new CompanyCommonCodes(db).codes('01', ['BC527', 'SD700']);
+    expect(got.get('BC527')).toEqual([{ code: 'BC527310', names: { 'ko-KR': 'a', 'en-US': 'Cash' }, active: true, order: 1 }, { code: 'BC527390', names: { 'ko-KR': 'b', 'en-US': 'Old' }, active: false, order: 2 }]);
+    expect(got.get('SD700')).toEqual([]);
   });
 });

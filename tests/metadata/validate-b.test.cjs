@@ -54,6 +54,13 @@ test('R10 type compatibility', () => {
   expectIssue(variant(b => { obj(b, 'opportunity').screens[0].fields.fields.pop(); }), 'R10_REQUIRED_HIDDEN', 'objects[opportunity]/screens[create]/fields/fields[account]');
 });
 
+test('F13-304 commonCode: an enum field may read common codes instead of a code group', () => {
+  const issues = m.validateBundle(variant(b => { const f = field(b, 'lead', 'status'); delete f.enumCodeGroup; f.commonCode = 'BC527'; }));
+  assert.deepEqual(issues.filter(i => i.path === `${L}/object/fields[status]`).map(i => i.code), []);
+  expectIssue(variant(b => { field(b, 'lead', 'status').commonCode = 'BC527'; }), 'R10_OPTION_NOT_ALLOWED', `${L}/object/fields[status]/commonCode`);
+  expectIssue(variant(b => { field(b, 'lead', 'score').commonCode = 'BC527'; }), 'R10_OPTION_NOT_ALLOWED', `${L}/object/fields[score]/commonCode`);
+});
+
 test('overlays: a defect that only exists after an overlay is reported under the overlay layer', () => {
   const hidden = variant(b => { b.overlays.push({ scope: 'COMPANY', scopeKey: '10000000-0000-4000-8000-000000000003', domain: 'FIELD', entity: 'lead', screenKey: 'create', overrides: [{ op: 'REMOVE_ITEM', path: [{ property: 'fields' }, { itemKey: 'status' }] }] }); });
   expectIssue(hidden, 'R10_REQUIRED_HIDDEN', 'overlays/COMPANY/10000000-0000-4000-8000-000000000003/objects[lead]/screens[create]/fields/fields[status]');

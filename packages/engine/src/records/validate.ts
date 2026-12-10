@@ -26,6 +26,7 @@ const isPlainObject = (v: unknown): v is Record<string, unknown> =>
 const isBlank = (v: unknown) => v === null || v === undefined || v === '';
 
 function activeCodes(model: RuntimeModel, field: FieldDef): string[] {
+  if (field.commonCode) return (model.commonCodes?.(field.commonCode) ?? []).filter(c => c.active).map(c => c.code);
   return field.enumCodeGroup ? model.codeValues(field.enumCodeGroup).filter(c => c.active).map(c => c.code) : [];
 }
 

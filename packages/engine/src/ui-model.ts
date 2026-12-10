@@ -66,10 +66,12 @@ export type UiRuleEffect = 'hidden' | 'required' | 'readOnly' | 'actionOff';
 export interface UiRule { id: string; trigger: 'DISPLAY' | 'SAVE' | 'ACTION'; condition: unknown; effects: { target: string; effect: UiRuleEffect }[]; message: string }
 
 export const UI_TEXT_PREFIX = 'engine.';
+/** F13-304: a common code without a name in the locale shows its name in this one. */
+const FALLBACK_LOCALE = 'en-US';
 export const isUiLocale = (locale: unknown): locale is string => typeof locale === 'string' && REQUIRED_LOCALES.includes(locale);
 const byOrder = <T extends { order: number }>(list: readonly T[]) => [...list].sort((a, b) => a.order - b.order);
 
-function uiField(model: RuntimeModel, f: FieldDef, text: (key: string) => string, readOnly: ReadonlySet<string>): UiField {
+function uiField(model: RuntimeModel, f: FieldDef, text: (key: string) => string, readOnly: ReadonlySet<string>, locale: string): UiField {
   const out: UiField = { key: f.key, type: f.type, label: text(f.labelKey), required: f.required, system: f.system, readOnly: f.system || readOnly.has(f.key), deprecated: f.deprecated !== undefined };
   if (f.maxLength !== undefined) out.maxLength = f.maxLength;
   if (f.precision !== undefined) out.precision = f.precision;
@@ -81,6 +83,7 @@ function uiField(model: RuntimeModel, f: FieldDef, text: (key: string) => string
   if (f.max !== undefined) out.max = f.max;
   if (f.dependsOn !== undefined) out.dependsOn = f.dependsOn;
   if (f.type === 'enum' && f.enumCodeGroup) out.options = model.codeValues(f.enumCodeGroup).filter(c => c.active).map(c => ({ code: c.code, label: text(c.labelKey), ...(c.parent !== undefined ? { parent: c.parent } : {}) }));
+  if (f.type === 'enum' && f.commonCode) out.options = (model.commonCodes?.(f.commonCode) ?? []).filter(c => c.active).map(c => ({ code: c.code, label: c.names[locale] ?? c.names[FALLBACK_LOCALE] ?? c.code }));
   return out;
 }
 
@@ -121,7 +124,7 @@ export function buildUiModel(model: RuntimeModel, objectKey: string, locale: str
   return {
     locale,
     object: { key: ob.object.key, label: text(ob.object.labelKey), pluralLabel: text(ob.object.pluralLabelKey) },
-    fields: ob.object.fields.map(f => uiField(model, f, text, readOnly)),
+    fields: ob.object.fields.map(f => uiField(model, f, text, readOnly, locale)),
     screens: uiScreens(model, ob, text),
     listViews: (ob.listViews?.views ?? []).map(v => ({ key: v.key, label: text(v.labelKey), columns: v.columns.map(real), sort: v.sort.map(s => ({ field: real(s.field), direction: s.direction })), pageSize: v.pageSize })),
     related: related(model, objectKey, text),

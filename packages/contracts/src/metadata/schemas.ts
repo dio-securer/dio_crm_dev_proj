@@ -68,6 +68,9 @@ export const fieldDefSchema = z.object({
   precision: z.number().int().min(1).max(38).optional(),
   scale: z.number().int().min(0).max(18).optional(),
   enumCodeGroup: key.optional(),
+  /** F13-304: an enum field whose choices are the company's common codes (crm_base_code) of this ERP main code; the stored
+   *  value is the ERP code (main + sub). Instead of enumCodeGroup. Whether the main code has rows is known only at run time. */
+  commonCode: z.string().regex(/^[A-Z][A-Z0-9_]{0,19}$/).optional(),
   /** F10-2: the enum field above this one; its choices are the children (`parent`) of that field's value. */
   dependsOn: key.optional(),
   referenceObject: lowerSnake.optional(),

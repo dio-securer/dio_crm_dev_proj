@@ -17,6 +17,18 @@ export interface RuntimeModel {
   codeValues(group: string): CodeValue[];
   /** Row access rules of access.json, field aliases resolved to field keys; [] (no access) when the object has none. */
   rowAccess(objectKey: string): RowAccessRule[];
+  /** F13-304: the company's common codes of an ERP main code (fields with commonCode); absent: none. */
+  commonCodes?(mainCd: string): CommonCodeValue[];
+}
+
+/** F13-304: one common code as a field offers it; `code` is the ERP code (main + sub), `names` by locale. */
+export interface CommonCodeValue { code: string; names: Readonly<Record<string, string>>; active: boolean; order: number }
+
+/** F13-304: the same model, whose commonCode fields read these codes (the caller reads them for the actor's company). */
+export function withCommonCodes(model: RuntimeModel, codes: (mainCd: string) => readonly CommonCodeValue[]): RuntimeModel {
+  return Object.assign(Object.create(model) as RuntimeModel, {
+    commonCodes: (mainCd: string) => [...codes(mainCd)].sort((a, b) => a.order - b.order),
+  });
 }
 
 /** A load problem: a metamodel issue (contracts) or one of the engine's own rule checks (F7, E01-E04). */
