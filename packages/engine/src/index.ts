@@ -15,3 +15,4 @@ export * from './approvals';
 export * from './migration';
 export * from './menu';
 export * from './files';
+export * from './integration';

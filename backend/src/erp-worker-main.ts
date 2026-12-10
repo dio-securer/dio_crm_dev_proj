@@ -1,0 +1,95 @@
+// F13b: the ERP worker, a process of its own next to the CRM server. It reads the ERP relay DB ("158", SQL Server) with
+// the settings CRM_ERP_RELAY_DB_* only, and never writes to it.
+//   node dist/src/erp-worker-main.js --check [--out <file.json>]
+//     reads the account's permissions, the server version and the real table structure, compares it with the documents
+//     and prints a summary (names and counts only). Exit code 0 only on PASS.
+//   node dist/src/erp-worker-main.js --once [--tables T1,T2]
+//     one pass over the receive tables (F13b-3): copies the rows after each table's read position into the CRM database
+//     (CRM_DB_*, crm_erp_row) and prints the counts a table. Exit code 0 only when no table failed.
+import fs from 'node:fs';
+import path from 'node:path';
+import { RelayDb } from './integration/erp-relay/relay-db.tsql';
+import { checkRelay } from './integration/erp-relay/relay-check';
+import type { RelayCheckReport } from './integration/erp-relay/relay-check';
+import { relaySettingsFrom } from './integration/erp-relay/relay-settings';
+import { runOnce } from './integration/erp-relay/relay-worker';
+import { DatabaseService } from './database/database.service';
+
+const LAG_MS = 30 * 60000, LEASE_MS = 30 * 60000, BATCH = 500;
+
+const list = (items: string[], max = 20) => (items.length > max ? [...items.slice(0, max), `... (${items.length - max} more)`] : items);
+
+export function summaryOf(r: RelayCheckReport): string[] {
+  const p = r.permissions;
+  return [
+    `[erp-worker] structure check: ${r.verdict}`,
+    `  server ${r.server.version} (${r.server.edition}), collation ${r.server.collation}, compatibility ${r.server.compatibility}`,
+    `  account: read ${p.select}, write ${p.insert || p.update || p.delete}, execute ${p.execute}, owner ${p.owner} -> read-only ${r.readOnly}`,
+    `  tables found ${r.schema.tables}, missing ${r.schema.missingTables.length}, missing columns ${r.schema.missingColumns.length}, ` +
+      `extra columns ${r.schema.extraColumns.length}, other types ${r.schema.typeDiffs.length}, other NULL rules ${r.schema.nullDiffs.length}` +
+      ` (already known and accepted: ${r.known})`,
+    ...list(r.schema.missingTables).map(t => `  missing table ${t}`),
+    ...list(r.schema.missingColumns).map(c => `  missing column ${c}`),
+    ...Object.entries(r.keys).map(([t, ks]) => `  key ${t}: ${ks.map(k => `${k.primary ? 'PK' : 'UQ'}(${k.columns.join(',')})`).join(' ')}`),
+    ...list(r.schema.extraColumns).map(c => `  extra column ${c}`),
+    ...list(r.withoutKey).map(t => `  no key ${t}`),
+    ...list(r.schema.typeDiffs.map(d => `${d.column}: ${d.expected} -> ${d.actual}`)).map(t => `  type ${t}`),
+    ...r.notes.map(n => `  note: ${n}`),
+  ];
+}
+
+async function check(out: string | undefined): Promise<number> {
+  const settings = relaySettingsFrom(process.env);
+  const db = await RelayDb.open(settings);
+  try {
+    const report = await checkRelay(db);
+    for (const line of summaryOf(report)) console.log(line);
+    const file = out ?? path.join(process.cwd(), '.guard', 'real-db', `f13b-relay-check-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, `${JSON.stringify({ kind: 'REAL', check: 'F13b relay structure', target: settings.target, finished: new Date().toISOString(), ...report }, null, 2)}\n`);
+    console.log(`[erp-worker] result: ${file}`);
+    return report.verdict === 'PASS' ? 0 : 1;
+  } finally {
+    await db.close();
+  }
+}
+
+async function once(tables: string[] | undefined): Promise<number> {
+  const relay = await RelayDb.open(relaySettingsFrom(process.env));
+  const crm = new DatabaseService();
+  try {
+    const owner = `erp-worker-${process.pid}`;
+    const results = await runOnce(relay, crm, { owner, leaseMs: LEASE_MS, lagMs: LAG_MS, batch: BATCH, tables });
+    for (const r of results) console.log(`[erp-worker] ${r.table}: read ${r.read}, written ${r.written}, position ${r.cursor ?? '-'}${r.error ? `, error ${r.error}` : ''}`);
+    return results.some(r => r.error && r.error !== 'LEASED') ? 1 : 0;
+  } finally {
+    await relay.close();
+    await crm.onModuleDestroy();
+  }
+}
+
+/** One safe line for a failure: which side failed and its code, never the driver's message (it can hold an address or row text). */
+export function failureLine(e: unknown): string {
+  const err = e as { name?: string; code?: string; message?: string };
+  const message = err.message ?? '';
+  if (/^(missing|invalid) ERP relay settings/.test(message)) return message;
+  if (/client password must be a string/.test(message)) return 'CRM database: CRM_DB_PASSWORD is not set';
+  const side = /^(ConnectionError|RequestError|TransactionError|PreparedStatementError)$/.test(err.name ?? '') ? 'relay DB (158)' : 'CRM database (PostgreSQL)';
+  return `failed at the ${side}: ${err.name ?? 'Error'} ${err.code ?? ''}`.trim();
+}
+
+async function main(argv: string[]): Promise<void> {
+  if (argv[0] !== '--check' && argv[0] !== '--once') {
+    console.error('usage: erp-worker-main --check [--out <file.json>] | --once [--tables T1,T2]'); process.exitCode = 2; return;
+  }
+  const at = (name: string) => { const i = argv.indexOf(name); return i > 0 ? argv[i + 1] : undefined; };
+  try {
+    process.exitCode = argv[0] === '--check' ? await check(at('--out')) : await once(at('--tables')?.split(',').filter(Boolean));
+  } catch (e) {
+    // The driver's message can name the server; print only its kind and code.
+    console.error(`[erp-worker] ${failureLine(e)}`);
+    process.exitCode = 1;
+  }
+}
+
+if (require.main === module) void main(process.argv.slice(2));

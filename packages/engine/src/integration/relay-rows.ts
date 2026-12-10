@@ -1,0 +1,23 @@
+// F13b-3: the receive interfaces (ERP -> CRM) the worker reads, and the key of a relay row. The keys are the primary keys
+// seen on the relay DB (2026-12-10 structure check). Tables without a stamp column or a key (SDC100_DTL_CRM, LEB120_CRM)
+// are left for the full pass of a later step.
+
+export interface ReceiveInterface { table: string; key: string[]; stamp: string }
+
+const R = (table: string, ...key: string[]): ReceiveInterface => ({ table, key, stamp: 'itrg_cdt' });
+export const RECEIVE_INTERFACES: readonly ReceiveInterface[] = [
+  R('DMA100_CRM', 'itm_cd'), R('DMG150_CRM', 'co_cd', 'sub_cd'), R('DMG900_CRM', 'co_cd', 'parent_itm', 'child_itm'),
+  R('SDE100_CRM', 'co_cd', 'cont_no', 'col_no'), R('SDD100_CRM', 'co_cd', 'cont_no', 'sal_no'), R('SDB150_CRM', 'co_cd', 'so_no', 'so_sq'),
+  R('LEM300_CRM', 'co_cd', 'mov_no', 'mov_sq'), R('SDC450_CRM', 'co_cd', 'h_cont_no', 'h_prime_no', 'd_equip_seq'),
+  R('SDC100_SUM_CRM', 'co_cd', 'cust_cd', 'cont_no', 'to_cont_no', 'fr_cont_no'),
+];
+
+/** A row's key as text: the key values in key order (a JSON array). */
+export function rowKeyOf(row: Record<string, string | null>, key: string[]): string {
+  const lower = new Map(Object.entries(row).map(([k, v]) => [k.toLowerCase(), v]));
+  return JSON.stringify(key.map(k => {
+    const v = lower.get(k.toLowerCase());
+    if (v === null || v === undefined) throw new Error(`relay row without key column ${k}`);
+    return v;
+  }));
+}
