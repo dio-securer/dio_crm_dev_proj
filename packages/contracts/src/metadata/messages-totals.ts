@@ -1,5 +1,6 @@
-// F16-3, F16-4: the texts of the total (rollup) and lines checks, kept apart so messages.ts stays under the size rule (G03).
+// F16-3, F16-4, F16-5: the texts of the total (rollup), lines and picker checks, kept apart so messages.ts stays under the size rule (G03).
 export const TOTAL_ISSUES = {
+  C14_REFERENCE_FILTER: '필드 "{field}" 은(는) 참조 필드가 아니어서 고르기 조건(referenceFilter)을 둘 수 없습니다.',
   C12_ROLLUP: '하위 합계 필드 "{name}" 이(가) 맞지 않습니다: {detail}.',
   C13_LINES: '여러 줄 편집 "{name}" 이(가) 맞지 않습니다: {detail}.',
 } as const;

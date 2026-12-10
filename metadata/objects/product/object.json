@@ -3,5 +3,9 @@
   "key": "product",
   "labelKey": "product.label",
   "pluralLabelKey": "product.plural",
-  "titleField": "name"
+  "titleField": "name",
+  "lookupFields": [
+    "item_code",
+    "model"
+  ]
 }

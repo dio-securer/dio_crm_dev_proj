@@ -100,6 +100,7 @@
   "engine.error.INVALID_RECORD": "Some values need to be corrected. See the marked fields.",
   "engine.error.LINES_NOT_FOUND": "This record has no such rows table.",
   "engine.error.NOTIFICATION_NOT_FOUND": "The notification was not found.",
+  "engine.error.NOT_ALLOWED": "This record cannot be chosen here (it does not meet the condition).",
   "engine.error.NOT_APPROVER": "You are not the approver of this request now.",
   "engine.error.NOT_FOUND": "The record was not found or you cannot see it.",
   "engine.error.NOT_IN_PARENT": "The picked record is not under the item picked above.",

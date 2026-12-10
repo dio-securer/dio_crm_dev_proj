@@ -58,6 +58,7 @@ export const ISSUE_CODES: Record<IssueCode, { severity: Severity; check: string 
   C11_FORMULA: { severity: 'error', check: 'validateBundle' },
   C12_ROLLUP: { severity: 'error', check: 'validateBundle' },
   C13_LINES: { severity: 'error', check: 'validateBundle' },
+  C14_REFERENCE_FILTER: { severity: 'error', check: 'validateBundle' },
   R10_ENUM_NEEDS_GROUP: { severity: 'error', check: 'validateBundle' },
   R10_REFERENCE_NEEDS_OBJECT: { severity: 'error', check: 'validateBundle' },
   R10_OPERATOR_TYPE: { severity: 'error', check: 'validateBundle' },

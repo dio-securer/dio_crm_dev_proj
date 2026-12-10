@@ -11,11 +11,13 @@ export interface RecordPickerProps {
   label?: string | null;
   /** The parent reference the records must lie under; `value: ''` means the parent is not picked yet. */
   parent?: { field: string; value: string };
+  /** F16-5: the reference field asking (`<object>.<field>`); the server then offers only what its condition allows. */
+  asking?: string;
   findRecords: (object: string, query: LookupQuery) => Promise<RecordHit[]>;
   onChange: (value: string) => void;
 }
 
-export function RecordPicker({ model, id, name, object, value, disabled, required, invalid, describedBy, label, parent, findRecords, onChange }: RecordPickerProps) {
+export function RecordPicker({ model, id, name, object, value, disabled, required, invalid, describedBy, label, parent, asking, findRecords, onChange }: RecordPickerProps) {
   const [text, setText] = useState('');
   const [hits, setHits] = useState<RecordHit[]>([]);
   const [picked, setPicked] = useState<RecordHit | undefined>();
@@ -24,10 +26,10 @@ export function RecordPicker({ model, id, name, object, value, disabled, require
   useEffect(() => {
     if (disabled || waiting || !text.trim()) { setHits([]); return; }
     let live = true;
-    const query: LookupQuery = { text: text.trim(), ...(parentField && parentValue ? { ref: { field: parentField, value: parentValue } } : {}) };
+    const query: LookupQuery = { text: text.trim(), ...(parentField && parentValue ? { ref: { field: parentField, value: parentValue } } : {}), ...(asking ? { for: asking } : {}) };
     findRecords(object, query).then(r => { if (live) setHits(r); }, () => { if (live) setHits([]); });
     return () => { live = false; };
-  }, [text, disabled, waiting, object, parentField, parentValue, findRecords]);
+  }, [text, disabled, waiting, object, parentField, parentValue, asking, findRecords]);
   const known = picked && picked.id === value ? picked.name : label;
   const shown = value === '' ? '' : known === null ? textOf(model, TEXT.refHidden) : known || `#${value}`;
   return (

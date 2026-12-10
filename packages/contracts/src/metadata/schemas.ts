@@ -2,12 +2,14 @@
 // SCREEN/FIELD/LIST_VIEW/ACTION/RULE/WORKFLOW payloads as they are, and the global MENU/CODE/TERM/FEATURE payloads too.
 // What is new here is only the DATA definition of an object (ObjectDef/FieldDef), deprecation records and overlays.
 import { z } from 'zod';
-import { payloadSchemas } from '../admin/schemas';
+import { conditionSchema, payloadSchemas } from '../admin/schemas';
 import { configDocumentBaseSchema, overrideOpSchema } from '../admin/versions';
 import { orgChartSchema, permissionSetSchema, profileSchema } from './security-schemas';
 import { objectApprovalSchema } from './approval-schemas';
 import { engineMenuSchema } from './menu-schemas';
 import { companyCodesSchema, engineFeaturesSchema } from './company-scope';
+import { linesSchema, rollupSchema } from './schemas-totals';
+export * from './schemas-totals';
 export * from './approval-schemas';
 export * from './menu-schemas';
 export * from './company-scope';
@@ -55,10 +57,6 @@ export const formulaSchema: z.ZodType<Formula> = z.lazy(() => z.union([
   z.object({ op: z.literal('round'), arg: formulaSchema, scale: z.number().int().min(0).max(18) }).strict(),
 ]));
 export const FORMULA_TYPES: readonly string[] = ['integer', 'decimal'];
-/** F16-3: a total over the child rows that point at this record through `via` (sum of a number field, or a count). */
-export const ROLLUP_OPS = ['sum', 'count'] as const;
-export const rollupSchema = z.object({ object: lowerSnake, via: lowerSnake, op: z.enum(ROLLUP_OPS), field: lowerSnake.optional() }).strict();
-export type Rollup = z.infer<typeof rollupSchema>;
 
 export const fieldDefSchema = z.object({
   key: lowerSnake.refine(v => !v.startsWith('x_'), 'X_PREFIX_RESERVED'),
@@ -78,6 +76,8 @@ export const fieldDefSchema = z.object({
   max: z.number().finite().optional(),
   formula: formulaSchema.optional(),
   rollup: rollupSchema.optional(),
+  /** F16-5: a reference field offers, and accepts, only the records of its object that meet this condition. */
+  referenceFilter: conditionSchema.optional(),
   deprecated: deprecationSchema.optional(),
   aliases: z.array(lowerSnake).default([]),
   /** F13-3: the companies (by code) that use the field; absent or empty: every company. Unused fields leave that company's screens. */
@@ -85,16 +85,6 @@ export const fieldDefSchema = z.object({
 }).strict();
 export type FieldDef = z.infer<typeof fieldDefSchema>;
 
-/**
- * F16-4: one table of child rows (`object`, pointing here through `via`). `columns`: the child fields shown and edited;
- * `numberField`: an integer field the engine numbers 1, 2, … in row order; `split`: the child number field that a
- * "divide" tool fills so the rows add up to this object's number field `of`.
- */
-export const linesSchema = z.object({
-  object: lowerSnake, via: lowerSnake, columns: z.array(lowerSnake).min(1).max(12), numberField: lowerSnake.optional(),
-  split: z.object({ amount: lowerSnake, of: lowerSnake }).strict().optional(),
-}).strict();
-export type LinesDef = z.infer<typeof linesSchema>;
 
 export const objectDefSchema = z.object({
   key: lowerSnake,
@@ -109,6 +99,8 @@ export const objectDefSchema = z.object({
   titleField: lowerSnake.optional(),
   /** F14-3: files attached to each record (upload, download, delete, event log). Absent: off. */
   files: z.object({ enabled: z.boolean() }).strict().optional(),
+  /** F16-5: text fields the record picker also searches, besides the title field (e.g. an item code, a model). */
+  lookupFields: z.array(lowerSnake).min(1).max(5).optional(),
   /** F16-4: child records edited as rows of one table on this record's detail screen, saved together. */
   lines: z.array(linesSchema).max(5).optional(),
 }).strict();

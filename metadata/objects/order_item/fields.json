@@ -25,7 +25,22 @@
       "referenceObject": "product",
       "required": true,
       "system": false,
-      "type": "reference"
+      "type": "reference",
+      "referenceFilter": {
+        "op": "all",
+        "args": [
+          {
+            "field": "orderable",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "field": "discontinued",
+            "op": "ne",
+            "value": true
+          }
+        ]
+      }
     },
     {
       "aliases": [],

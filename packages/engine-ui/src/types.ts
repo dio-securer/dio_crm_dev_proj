@@ -25,7 +25,8 @@ export interface UserHit { id: string; name: string; unit: string | null }
 /** F11-2: one record the picker offers: its id and name. */
 export interface RecordHit { id: string; name: string | null }
 /** F11-2: what the picker asks: name text and, for a record under another, the parent reference. */
-export interface LookupQuery { text: string; ref?: { field: string; value: string } }
+/** `for` (F16-5): the reference field asking, as `<object>.<field>`, so the server applies its referenceFilter. */
+export interface LookupQuery { text: string; ref?: { field: string; value: string }; for?: string }
 /** F14-6: one attached file of a record, and the record's file list with what the user may do. */
 export interface FileItem { id: string; name: string; size: number; contentType: string; uploadedAt: string; uploadedBy: string; canDelete: boolean }
 export interface FilePage { enabled: boolean; canUpload: boolean; items: FileItem[]; accept?: string[]; maxBytes?: number }

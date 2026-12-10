@@ -1,7 +1,7 @@
 // Create and update of engine records (F2-4, F3-6): the write checks of the engine, then one transaction in which every
 // reference value is confirmed to point at a record the actor can see (the target's read grant, row access and company,
 // as a get would) before the row is written. On update only the reference fields that change are confirmed again.
-import { flowCreateBody, flowUpdateValues, matchesPredicate, parentMismatches, readableValues, ruleErrors, rulesOf, ruleWriteRefusals, unusedFields, validateWrite, withOwnerDefault } from '@dio-crm/engine';
+import { conditionHolds, flowCreateBody, flowUpdateValues, matchesPredicate, parentMismatches, readableValues, ruleErrors, rulesOf, ruleWriteRefusals, unusedFields, validateWrite, withOwnerDefault } from '@dio-crm/engine';
 import type { RecordError, RecordValue, RuntimeModel } from '@dio-crm/engine';
 import { StaleVersionError } from '../../database/crm-meta-published';
 import type { RecordTx, StoredRecord } from '../../database/crm-obj-store';
@@ -39,6 +39,8 @@ export async function confirmReferences(records: EngineRecords, caller: Caller, 
     const target = await records.open(caller, field.referenceObject, 'read').catch(() => undefined);
     const found = target && ID.test(String(value)) ? await tx.getForUpdate(target.shape, target.scope, target.predicate, Number(value)) : undefined;
     if (!target || !found || !matchesPredicate(target.predicate, found.values)) errors.push({ code: 'NOT_FOUND', field: field.key });
+    // F16-5: the record must also meet the field's condition (e.g. an order only on an approved, open contract).
+    else if (field.referenceFilter && !conditionHolds(field.referenceFilter as any, found.values)) errors.push({ code: 'NOT_ALLOWED', field: field.key });
   }
   if (errors.length) throw new EngineApiError(400, 'INVALID_RECORD', errors);
 }

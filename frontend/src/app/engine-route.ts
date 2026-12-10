@@ -37,9 +37,10 @@ export function enginePath(object: string, route: EngineRoute): string {
 export const engineApi = {
   users: (text: string) => `/api/engine/users?${new URLSearchParams({ q: text })}`,
   /** F11-2: the record picker's lookup by name, optionally under a parent reference. */
-  lookup(object: string, query: { text: string; ref?: { field: string; value: string } }) {
+  lookup(object: string, query: { text: string; ref?: { field: string; value: string }; for?: string }) {
     const q = new URLSearchParams({ q: query.text });
     if (query.ref) q.set(`ref.${query.ref.field}`, query.ref.value);
+    if (query.for) q.set('for', query.for);
     return `/api/engine/objects/${encodeURIComponent(object)}/lookup?${q}`;
   },
   owner: (object: string) => `/api/engine/objects/${encodeURIComponent(object)}/records/owner`,

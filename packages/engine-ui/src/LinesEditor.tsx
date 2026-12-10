@@ -3,7 +3,7 @@
 // draws (no loading); LinesPanel loads the child model and rows and saves through the host's optional `saveLines`. The
 // server checks every row again and names the row it refuses. Below 600px each row is a card (engine-mobile.css).
 import { useCallback, useState } from 'react';
-import type { EngineClient, EngineUiModel, FieldValue, RecordData, UiField } from './types';
+import type { EngineClient, EngineUiModel, FieldValue, LookupQuery, RecordData, UiField } from './types';
 import type { UiLines } from '@dio-crm/engine';
 import type { InputValue } from './form-values';
 import { fromInput, toInput } from './form-values';
@@ -22,7 +22,7 @@ export interface LineDraft { id?: string; values: Record<string, InputValue> }
 export interface LinesTableProps {
   model: EngineUiModel; child: EngineUiModel; def: UiLines; rows: LineDraft[]; target?: number | null; editable: boolean; busy?: boolean;
   errors?: string[]; saved?: boolean; display?: DisplayOptions; labels?: Record<string, Record<string, string | null>>;
-  findRecords?: (object: string, query: { text: string }) => Promise<{ id: string; name: string | null }[]>;
+  findRecords?: (object: string, query: LookupQuery) => Promise<{ id: string; name: string | null }[]>;
   /** `dropped`: stored rows the change takes away (the divide tool with fewer rows). */
   onChange(rows: LineDraft[], dropped?: LineDraft[]): void; onRemove(index: number): void; onSave(): void;
 }
@@ -44,7 +44,7 @@ export function LinesTable({ model, child, def, rows, target, editable, busy, er
     if (!editable || f.readOnly) return <span>{displayValue(child, f, fromInput(f, value), { ...display, labels })}</span>;
     if (f.type === 'reference' && f.referenceObject && findRecords) {
       return <RecordPicker model={child} id={id} name={f.key} object={f.referenceObject} value={String(value)} disabled={false} required={f.required}
-        label={labels?.[f.key]?.[String(value)]} findRecords={findRecords} onChange={v => set(i, f.key, v)} />;
+        label={labels?.[f.key]?.[String(value)]} asking={`${child.object.key}.${f.key}`} findRecords={findRecords} onChange={v => set(i, f.key, v)} />;
     }
     return <FieldInput field={f} id={id} value={value} disabled={false} invalid={false} required={f.required} onChange={v => set(i, f.key, v)} />;
   };
@@ -93,7 +93,7 @@ export function LinesPanel({ client, model, record, def, editable, display, onSa
     const child = await client.model(def.object, model.locale);
     return { child, page: await client.list(def.object, { ref: { field: def.via, value: record.id }, limit: LIMIT }) };
   });
-  const findRecords = useCallback((object: string, query: { text: string }) => client.lookup!(object, query).then(r => r.items), [client]);
+  const findRecords = useCallback((object: string, query: LookupQuery) => client.lookup!(object, query).then(r => r.items), [client]);
   return (
     <Pending loaded={loaded} model={model}>
       {() => loaded.state === 'ready' && <LinesDraft key={stamp} client={client} model={model} record={record} def={def} child={loaded.data.child} display={display}

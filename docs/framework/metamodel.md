@@ -157,6 +157,7 @@ F10-5: 한 파일에 들어가지 않는 화면은 `objects/<개체>/screens/<�
 | `C11_FORMULA` | error | `validateBundle` | 계산 필드 "{name}" 의 식이 맞지 않습니다: {detail}. |
 | `C12_ROLLUP` | error | `validateBundle` | 하위 합계 필드 "{name}" 이(가) 맞지 않습니다: {detail}. |
 | `C13_LINES` | error | `validateBundle` | 여러 줄 편집 "{name}" 이(가) 맞지 않습니다: {detail}. |
+| `C14_REFERENCE_FILTER` | error | `validateBundle` | 필드 "{field}" 은(는) 참조 필드가 아니어서 고르기 조건(referenceFilter)을 둘 수 없습니다. |
 | `D01_REMOVED_WITHOUT_DEPRECATION` | error | `diffBundles` | {kind} "{key}" 이(가) 폐기 예정 표시 없이 사라졌습니다. |
 | `D02_RENAMED_WITHOUT_ALIAS` | error | `diffBundles` | {kind} "{key}" 의 이름이 "{to}" 로 바뀐 것 같지만 옛 이름(alias)이 없습니다. |
 | `D03_TYPE_CHANGED` | error | `diffBundles` | 필드 "{key}" 의 형식이 {from} 에서 {to} 로 바뀌었습니다. 허용된 넓힘이 아닙니다. |

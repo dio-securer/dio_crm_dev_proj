@@ -38,11 +38,16 @@ describe('engine API: rollups (F16-3)', () => {
     expect(e?.errors).toEqual([{ code: 'READ_ONLY_FIELD', field: 'plan_total' }]);
   });
 
-  it('counts and sums the lines of an order placed by an action', async () => {
+  it('counts and sums the lines of an order', async () => {
     const { api } = await engineFixture(readMetadata());
     const c = await contractOf(api, 1000);
+    // An order takes only an approved contract (F16-5).
+    const erp = caller('u1', 1, { permissions: ['contract.request', 'contract.erp_result'] });
+    await plan(api, c.id, 1000);
+    await api.action(erp, 'contract', c.id, 'request_erp', {});
+    await api.action(erp, 'contract', c.id, 'erp_approve', { erp_contract_no: 'E1' });
     const order = await api.create(u1, 'order', { name: 'O', contract: c.id, account: c.values.account, order_date: today, delivery_type: 'V01' });
-    const product = await api.create(u1, 'product', { name: 'P', item_code: 'P1' });
+    const product = await api.create(u1, 'product', { name: 'P', item_code: 'P1', orderable: true });
     await api.create(u1, 'order_item', { order: order.id, product: product.id, quantity: 2, unit_price: 100 });
     await api.create(u1, 'order_item', { order: order.id, product: product.id, quantity: 1, unit_price: 50 });
     expect((await api.get(u1, 'order', order.id)).values).toMatchObject({ item_total: 250, item_count: 2 });
