@@ -2,6 +2,8 @@
 // Field checks and row access come from the engine; the store runs parameterised SQL inside the company and access condition.
 // Closed by default: no rules means no rows and no create; a row outside the actor's access is "not found".
 import type { PeopleSource } from '../../database/crm-people';
+import type { CommonCodeSource } from '../../database/crm-common-code-field';
+import { withCompanyCodes } from './engine-common-codes';
 import type { OrgChart } from '@dio-crm/engine';
 import type { RecordChange } from '../../database/crm-record-changes';
 import { availableEngineActions, runEngineAction } from './engine-actions';
@@ -47,9 +49,6 @@ export class EngineApiError extends Error {
 
 
 const ID = /^[1-9][0-9]{0,14}$/;
-const COUNT = /^[0-9]{1,7}$/;
-export const PAGE_MAX = 200;
-export const PAGE_DEFAULT = 50;
 
 function idOf(raw: string): number {
   if (!ID.test(raw)) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
@@ -60,17 +59,8 @@ function idOf(raw: string): number {
 /** `ownerChange` (F10-5): may change the owner of many records (`<object>.owner.change`). */
 export interface UiAnswer extends UiModel { versionId: number; access: { read: boolean; create: boolean; edit: boolean; delete: boolean; ownerChange: boolean } }
 export const REF_PREFIX = 'ref.';
-
-export function pageOf(query: { limit?: unknown; offset?: unknown }, defaultLimit = PAGE_DEFAULT): Page {
-  const num = (v: unknown, fallback: number) => {
-    if (v === undefined) return fallback;
-    if (typeof v !== 'string' || !COUNT.test(v)) throw new EngineApiError(400, 'BAD_PAGE');
-    return Number(v);
-  };
-  const limit = num(query.limit, defaultLimit), offset = num(query.offset, 0);
-  if (limit < 1 || limit > PAGE_MAX) throw new EngineApiError(400, 'BAD_PAGE');
-  return { limit, offset };
-}
+import { pageOf } from './engine-page';
+export { PAGE_DEFAULT, PAGE_MAX, pageOf } from './engine-page';
 
 /** Object permission (F2-7): closed by default once the actor carries grants; without grants only row access narrows. */
 function needObject(actor: Actor, objectKey: string, action: ObjectAction): void {
@@ -88,12 +78,19 @@ const secured = (caller: Caller, model: RuntimeModel, chart?: OrgChart): Caller 
 export interface OrgChartSource { approved(companyId: number): Promise<OrgChart | undefined> }
 
 export class EngineRecords {
-  constructor(private readonly published: PublishedSource, readonly store: RecordStore, readonly now: () => Date = () => new Date(), readonly charts?: OrgChartSource, readonly people?: PeopleSource) {}
+  constructor(private readonly published: PublishedSource, readonly store: RecordStore, readonly now: () => Date = () => new Date(), readonly charts?: OrgChartSource, readonly people?: PeopleSource, readonly codes?: CommonCodeSource) {}
+
+  /** F13-304: the published version whose commonCode fields read the company's common codes (none without a company). */
+  private async current() {
+    const current = await this.published.current();
+    if (!current) throw new EngineApiError(503, 'NO_PUBLISHED_METADATA');
+    return current;
+  }
+
 
   /** Internal (engine-actions.ts, engine-history.ts): model, secured caller, shape and access of one object. */
   async open(given: Caller, objectKey: string, action: ObjectAction = 'read') {
-    const current = await this.published.current();
-    if (!current) throw new EngineApiError(503, 'NO_PUBLISHED_METADATA');
+    const current = await withCompanyCodes(await this.current(), this.codes, given.companyCode);
     const caller = secured(given, current.model, await this.charts?.approved(given.companyId));
     const object = current.model.object(objectKey);
     if (!object) throw new EngineApiError(404, 'OBJECT_NOT_FOUND');
@@ -162,8 +159,7 @@ export class EngineRecords {
 
   /** The object's settings in one language, for the generic screens. Only the published version; no table is touched. */
   async ui(given: Caller, objectKey: string, locale: unknown): Promise<UiAnswer> {
-    const current = await this.published.current();
-    if (!current) throw new EngineApiError(503, 'NO_PUBLISHED_METADATA');
+    const current = await withCompanyCodes(await this.current(), this.codes, given.companyCode);
     const caller = secured(given, current.model, await this.charts?.approved(given.companyId));
     if (!isUiLocale(locale)) throw new EngineApiError(400, 'BAD_LOCALE');
     const built = buildUiModel(current.model, objectKey, locale);

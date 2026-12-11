@@ -3,7 +3,8 @@
 // The data layer runs the steps in one transaction (backend); nothing here does IO.
 import type { ActionValueSource, EngineAction, FieldDef } from '@dio-crm/contracts/metadata';
 import { featureOnFor } from '@dio-crm/contracts/metadata';
-import type { RuntimeModel } from '../model';
+import { activeCodes } from '../model';
+import type { CodeRef, RuntimeModel } from '../model';
 import type { FieldAccessOf } from '../security/permissions';
 import { checkValue } from './values';
 import { RecordError, RecordValue } from './types';
@@ -63,8 +64,8 @@ function isoTime(text: string): string | undefined {
 const isPlain = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
 
 /** The user's inputs: known keys only, reference inputs as record ids, text within its length. Every error is reported. */
-/** `codes` (F10-6): the active codes of a code group, for `enum` inputs; without it an enum input is refused. */
-export function checkActionInputs(action: EngineAction, body: unknown, codes?: (group: string) => readonly string[]): { ok: true; inputs: ActionInputs } | { ok: false; errors: ActionError[] } {
+/** `codes` (F10-6, F13-304): the active codes of a code group or of common codes, for `enum` inputs; without it an enum input is refused. */
+export function checkActionInputs(action: EngineAction, body: unknown, codes?: (ref: CodeRef) => readonly string[]): { ok: true; inputs: ActionInputs } | { ok: false; errors: ActionError[] } {
   if (body !== undefined && body !== null && !isPlain(body)) return { ok: false, errors: [{ code: 'NOT_OBJECT' }] };
   const given = (body ?? {}) as Record<string, unknown>, errors: ActionError[] = [], inputs: ActionInputs = {};
   const defs = action.inputs ?? [];
@@ -85,7 +86,7 @@ export function checkActionInputs(action: EngineAction, body: unknown, codes?: (
     if (d.type === 'datetime') { const at = isoTime(text); if (at) inputs[d.key] = at; else errors.push({ code: 'TYPE', input: d.key }); continue; }
     if (d.type === 'reference' && !ID.test(text)) { errors.push({ code: 'TYPE', input: d.key }); continue; }
     if (d.type === 'text' && text.length > (d.maxLength ?? 4000)) { errors.push({ code: 'TOO_LONG', input: d.key }); continue; }
-    if (d.type === 'enum' && !(codes && d.codeGroup && codes(d.codeGroup).includes(text))) { errors.push({ code: 'BAD_ENUM', input: d.key }); continue; }
+    if (d.type === 'enum' && !(codes && (d.codeGroup || d.commonCode) && codes(d).includes(text))) { errors.push({ code: 'BAD_ENUM', input: d.key }); continue; }
     inputs[d.key] = text;
   }
   return errors.length ? { ok: false, errors } : { ok: true, inputs };
@@ -146,8 +147,7 @@ export function stepValues(model: RuntimeModel, objectKey: string, sources: Reco
     if (allowed && !allowed.edit) { errors.push({ code: 'NOT_PERMITTED', field: field.key }); continue; }
     const raw = sourceValue(src, ctx);
     if (raw === null || raw === '') continue;
-    const codes = field.enumCodeGroup ? model.codeValues(field.enumCodeGroup).filter(c => c.active).map(c => c.code) : [];
-    const checked = checkValue(field, raw, codes);
+    const checked = checkValue(field, raw, activeCodes(model, field));
     if ('error' in checked) errors.push({ code: checked.error, field: field.key }); else values[field.key] = checked.value;
   }
   if (mode === 'create') for (const f of object.object.fields) if (f.required && !f.system && values[f.key] === undefined) errors.push({ code: 'REQUIRED', field: f.key });

@@ -8,9 +8,9 @@ const u1 = caller('u1');
 const today = '2026-12-10';
 const contractOf = async (api: any, amount: number) => {
   const acc = await api.create(u1, 'account', { name: 'A' });
-  return api.create(u1, 'contract', { name: 'C', account: acc.id, contract_date: today, package_division: 'V01', package_type: 'V01', package_detail: 'V01', product_amount: amount, goods_amount: 0 });
+  return api.create(u1, 'contract', { name: 'C', account: acc.id, contract_date: today, package_division: 'SD707100', package_type: 'SD700100', package_detail: 'SD702100', product_amount: amount, goods_amount: 0 });
 };
-const plan = (api: any, contract: string, amount: number) => api.create(u1, 'payment_schedule', { contract, method: 'V01', first_date: today, first_amount: amount });
+const plan = (api: any, contract: string, amount: number) => api.create(u1, 'payment_schedule', { contract, method: 'BC527310', first_date: today, first_amount: amount });
 const errorOf = (p: Promise<unknown>) => p.then(() => undefined, (e: unknown) => e as EngineApiError);
 
 describe('engine API: rollups (F16-3)', () => {
@@ -46,7 +46,7 @@ describe('engine API: rollups (F16-3)', () => {
     await plan(api, c.id, 1000);
     await api.action(erp, 'contract', c.id, 'request_erp', {});
     await api.action(erp, 'contract', c.id, 'erp_approve', { erp_contract_no: 'E1' });
-    const order = await api.create(u1, 'order', { name: 'O', contract: c.id, account: c.values.account, order_date: today, delivery_type: 'V01' });
+    const order = await api.create(u1, 'order', { name: 'O', contract: c.id, account: c.values.account, order_date: today, delivery_type: 'BC9121' });
     const product = await api.create(u1, 'product', { name: 'P', item_code: 'P1', orderable: true });
     await api.create(u1, 'order_item', { order: order.id, product: product.id, quantity: 2, unit_price: 100 });
     await api.create(u1, 'order_item', { order: order.id, product: product.id, quantity: 1, unit_price: 50 });

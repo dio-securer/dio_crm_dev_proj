@@ -6,12 +6,12 @@ import { EngineApiError } from './engine-records';
 const u1 = caller('u1');
 const today = '2026-12-10';
 const errorOf = (p: Promise<unknown>) => p.then(() => undefined, (e: unknown) => e as EngineApiError);
-const row = (amount: number, more: Record<string, unknown> = {}) => ({ values: { method: 'V01', first_date: today, first_amount: amount, ...more } });
+const row = (amount: number, more: Record<string, unknown> = {}) => ({ values: { method: 'BC527310', first_date: today, first_amount: amount, ...more } });
 
 async function setup() {
   const { api } = await engineFixture(readMetadata());
   const acc = await api.create(u1, 'account', { name: 'A' });
-  const contract = (amount: number) => api.create(u1, 'contract', { name: 'C', account: acc.id, contract_date: today, package_division: 'V01', package_type: 'V01', package_detail: 'V01', product_amount: amount, goods_amount: 0 });
+  const contract = (amount: number) => api.create(u1, 'contract', { name: 'C', account: acc.id, contract_date: today, package_division: 'SD707100', package_type: 'SD700100', package_detail: 'SD702100', product_amount: amount, goods_amount: 0 });
   const plans = async (id: string) => (await api.list(u1, 'payment_schedule', { 'ref.contract': id })).items
     .sort((a, b) => Number(a.values.line_no) - Number(b.values.line_no)).map(r => [r.values.line_no, r.values.first_amount]);
   return { api, contract, plans };
@@ -35,7 +35,7 @@ describe('engine API: lines (F16-4)', () => {
   it('a refused row names its place and keeps nothing', async () => {
     const { api, contract, plans } = await setup();
     const c = await contract(1000);
-    const e = await errorOf(api.lines(u1, 'contract', c.id, 'payment_schedule', { rows: [row(500), { values: { method: 'V01', first_amount: 500 } }], removed: [] }));
+    const e = await errorOf(api.lines(u1, 'contract', c.id, 'payment_schedule', { rows: [row(500), { values: { method: 'BC527310', first_amount: 500 } }], removed: [] }));
     expect(e?.code).toBe('INVALID_RECORD');
     expect(e?.errors).toEqual([{ code: 'REQUIRED', field: 'first_date', row: 1 }]);
     expect(await plans(c.id)).toEqual([]);

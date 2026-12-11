@@ -114,6 +114,7 @@ F11-1: 입력 형에 `date`(YYYY-MM-DD)·`datetime`(ISO 시각)·`boolean` 이 �
 
 `text`, `decimal`, `date`, `boolean`, `enum` 은 admin 확장 필드와 같다. `integer`, `datetime`, `reference` 셋을 더했다.
 `maxLength` 는 `text` 에만, `precision`·`scale` 은 `decimal` 에만, `enumCodeGroup` 은 `enum` 에만(꼭 있어야 함), `referenceObject` 는 `reference` 에만(꼭 있어야 함) 쓴다.
+F13-304: `enum` 필드는 `enumCodeGroup` 대신 `commonCode`(ERP 대분류, 예 `BC527`)를 적을 수 있다. 그러면 선택값은 로그인한 사람 법인의 공통코드 표 `crm_base_code` 에서 사용 중인 코드(ERP 코드 = 대분류+코드)다. 둘을 함께 적거나 `dependsOn` 과 함께 쓰면 R10_OPTION_NOT_ALLOWED. 대분류에 코드가 있는지는 실행 때 정해진다(설정 검사는 보지 않는다).
 `decimal` 의 `scale` 은 `precision` 보다 클 수 없다. 적지 않으면 `precision` 18, `scale` 4 로 본다(`DECIMAL_DEFAULT`). 그래서 `precision: 3` 만 적으면 오류(R10_DECIMAL_SCALE)다.
 
 F10-1: 글자 필드에는 입력 형식 `format`(email, phone, url, bizno, zip, user)을, 정수·소수 필드에는 범위 `min`·`max` 를 둘 수 있다. 다른 형에 두면 R10_OPTION_NOT_ALLOWED, `min` 이 `max` 보다 크면 R10_RANGE_ORDER 다. 엔진은 저장할 때 이 형식과 범위를 검사한다(BAD_FORMAT, OUT_OF_RANGE).

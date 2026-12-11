@@ -90,7 +90,7 @@ export async function connectAndPublish(step, secrets, ctx, { actor, note, recov
  * Connects and prepares a check; fills `ctx` as it goes (cfg, pool, db) so the caller's finally can clean up and close.
  * Returns the engine API with the approved chart and the people names source, the chart and the backend modules.
  */
-export async function openCheck(step, secrets, ctx, { actor, note, recover }) {
+export async function openCheck(step, secrets, ctx, { actor, note, recover, codes }) {
   const { engine, db } = await connectAndPublish(step, secrets, ctx, { actor, note, recover });
   const { SqlObjectRecords } = dist('database/crm-obj-store.js');
   const { EngineRecords } = dist('modules/engine-api/engine-records.js');
@@ -107,7 +107,7 @@ export async function openCheck(step, secrets, ctx, { actor, note, recover }) {
   const people = await step('pick a branch head, a salesperson of the branch, one outside it and the head above the branch', async () => {
     const p = pickApprovalPeople(chart); must(p, 'the chart has no branch with a head, a member, a head above and someone outside'); return p;
   });
-  const api = new EngineRecords(new PublishedModels(sqlPublishedPorts(db)), new SqlObjectRecords(db), undefined, charts, new CrmPeople(db));
+  const api = new EngineRecords(new PublishedModels(sqlPublishedPorts(db)), new SqlObjectRecords(db), undefined, charts, new CrmPeople(db), codes);
   const who = (userId, role) => ({ companyId: COMPANY, actor: { userId, roles: [role], permissions: [], memberIds: [], unitIds: [] } });
   return { api, chart, people, who, engine };
 }

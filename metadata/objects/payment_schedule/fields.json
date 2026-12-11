@@ -39,7 +39,7 @@
     },
     {
       "aliases": [],
-      "enumCodeGroup": "payment_schedule_method",
+      "commonCode": "BC527",
       "key": "method",
       "labelKey": "payment_schedule.field.method",
       "required": true,

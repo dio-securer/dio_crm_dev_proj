@@ -27,6 +27,7 @@ import { WorkflowEditorScreen } from './admin/workflow/WorkflowEditorScreen';
 import { RuleEditorScreen, RuleIndexScreen } from './admin/rules/RuleEditorScreen';
 import { FieldEditorScreen, FieldIndexScreen } from './admin/fields/FieldEditorScreen';
 import { CodeEditorScreen, CodeIndexScreen } from './admin/codes/CodeEditorScreen';
+import { BaseCodeScreen } from './admin/base-codes/BaseCodeScreen';
 import { VersionScreen } from './admin/versions/VersionScreen';
 import { MenuEditorScreen } from './admin/menu/MenuEditorScreen';
 import { TermEditorScreen } from './admin/terms/TermEditorScreen';
@@ -112,6 +113,8 @@ export default function App() {
         <Route path="/engine-admin/fields" element={<FieldIndexScreen />} />
         <Route path="/engine-admin/fields/:object" element={<FieldEditorScreen />} />
         <Route path="/engine-admin/codes" element={<CodeIndexScreen />} />
+        <Route path="/engine-admin/base-codes" element={<BaseCodeScreen />} />
+        <Route path="/engine-admin/base-codes/:main" element={<BaseCodeScreen />} />
         <Route path="/engine-admin/codes/:group" element={<CodeEditorScreen />} />
         <Route path="/engine-admin/versions" element={<VersionScreen />} />
         <Route path="/engine-admin/menu" element={<MenuEditorScreen />} />

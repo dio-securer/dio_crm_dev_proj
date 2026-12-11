@@ -22,7 +22,10 @@ import { deleteCreated, dist, expectCode, finish, must, openCheck, same, stepper
 
 const ACTOR = 'f16-real-db-check';
 const HQ = '01', ABROAD = 'F16CHECK';
-const PACKAGE = { package_division: 'V01', package_type: 'V01', package_detail: 'V01' };
+const PACKAGE = { package_division: 'SD707100', package_type: 'SD700100', package_detail: 'SD702100' };
+// F13-304: the ERP code fields read common codes; this check gives the engine fixed ones (crm_base_code is not touched).
+const FIXED_CODES = { SD707: ['SD707100'], SD700: ['SD700100'], SD702: ['SD702100'], BC527: ['BC527310'], BC912: ['BC9121'], SD250: ['SD250100'], BC400: ['BC400KRW'] };
+const codes = { codes: async (_company, mains) => new Map(mains.map(m => [m, (FIXED_CODES[m] ?? []).map((code, i) => ({ code, names: { 'ko-KR': code, 'en-US': code }, active: true, order: i }))])) };
 
 async function main() {
   const started = new Date().toISOString();
@@ -31,13 +34,13 @@ async function main() {
   const ctx = { steps }, created = [];
   const add = (object, id) => { created.push([object, id]); return id; };
   try {
-    const { api, people, who } = await openCheck(step, secrets, ctx, { actor: ACTOR, note: 'F16 check: repository metadata' });
+    const { api, people, who } = await openCheck(step, secrets, ctx, { actor: ACTOR, note: 'F16 check: repository metadata', codes });
     const { decideApproval } = dist('modules/engine-api/engine-approval-decide.js');
     const { lookupRecords } = dist('modules/engine-api/engine-lookup.js');
     const { applyItems } = dist('database/crm-product-fill.js');
     const { PublishedModels, sqlPublishedPorts } = dist('modules/engine-api/published-model.js');
     const childIds = async (actor, object, via, id) => (await api.list(actor, object, { [`ref.${via}`]: id })).items.map(r => r.id);
-    const plan = (amount, date) => ({ values: { method: 'V01', first_date: date, first_amount: amount } });
+    const plan = (amount, date) => ({ values: { method: 'BC527310', first_date: date, first_amount: amount } });
     const as = (user, role, code) => ({ ...who(user, role), companyCode: code });
     const rep = as(people.rep, 'SALES_REP', HQ), repAbroad = as(people.rep, 'SALES_REP', ABROAD);
     const head = as(people.head, 'BRANCH_MANAGER', HQ), headAbroad = as(people.head, 'BRANCH_MANAGER', ABROAD);
@@ -92,7 +95,7 @@ async function main() {
       same([r.values.status, r.values.erp_contract_no], ['APPROVED', 'F16-CHECK-1'], 'contract');
     });
     const order = await step('place_order: an order of the contract and its account, origin V17', async () => {
-      const r = await api.action(rep, 'contract', contract, 'place_order', { order_date: today, delivery_type: 'V01' });
+      const r = await api.action(rep, 'contract', contract, 'place_order', { order_date: today, delivery_type: 'BC9121' });
       const id = add('order', r.created.order);
       const o = (await api.get(rep, 'order', id)).values;
       same([o.contract, o.account, o.origin], [contract, opp.acc, 'V17'], 'order');

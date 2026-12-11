@@ -19,7 +19,7 @@ test('inputs: known keys only, record ids for references, text within its length
 
 test('enum inputs (F10-6): only an active code of the group; without the codes every value is refused', () => {
   const pick = { inputs: [{ key: 'reason', type: 'enum', codeGroup: 'why', required: true }] };
-  const codes = g => (g === 'why' ? ['A', 'B'] : []);
+  const codes = r => (r.codeGroup === 'why' ? ['A', 'B'] : []);
   assert.deepEqual(checkActionInputs(pick, { reason: ' B ' }, codes), { ok: true, inputs: { reason: 'B' } });
   assert.deepEqual(checkActionInputs(pick, { reason: 'C' }, codes).errors, [{ code: 'BAD_ENUM', input: 'reason' }]);
   assert.deepEqual(checkActionInputs(pick, { reason: 'A' }).errors, [{ code: 'BAD_ENUM', input: 'reason' }]);
