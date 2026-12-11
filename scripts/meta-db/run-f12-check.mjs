@@ -40,8 +40,8 @@ async function main() {
     const rep = who(people.rep, 'SALES_REP');
     const away = { ...rep, companyId: OTHER };
     const lookup = async () => {
-      const [m] = (await ctx.db.query('SELECT version_id, company_ids FROM dbo.crm_meta_menu WHERE menu_id = @id', { id: NODE })).recordset;
-      const t = (await ctx.db.query('SELECT locale, term_text, version_id FROM dbo.crm_meta_term WHERE term_key = @key ORDER BY locale', { key: NAME_KEY })).recordset;
+      const [m] = (await ctx.db.transaction(q => q('SELECT version_id, company_ids FROM crm_meta_menu WHERE menu_id = @id', { id: NODE }))).recordset;
+      const t = (await ctx.db.transaction(q => q('SELECT locale, term_text, version_id FROM crm_meta_term WHERE term_key = @key ORDER BY locale', { key: NAME_KEY }))).recordset;
       return { menu: m, terms: Object.fromEntries(t.map(r => [r.locale, r.term_text])), termVersions: [...new Set(t.map(r => r.version_id))] };
     };
 
@@ -49,8 +49,8 @@ async function main() {
       const v = await versions.published();
       const l = await lookup();
       must(l.menu, `no ${NODE} row in crm_meta_menu`);
-      same([l.menu.version_id, l.menu.company_ids], [v.id, null], 'menu row');
-      same(l.termVersions, [v.id], 'term rows');
+      same([Number(l.menu.version_id), l.menu.company_ids], [v.id, null], 'menu row');
+      same(l.termVersions.map(Number), [v.id], 'term rows');
       return { id: v.id, names: l.terms };
     });
     undo.versions = versions; undo.base = base.id;
@@ -63,7 +63,7 @@ async function main() {
       undo.staged = staged;
       same((await versions.publish(staged, ACTOR)).id, staged, 'published');
       const l = await lookup();
-      same([l.menu.version_id, l.menu.company_ids, l.terms['en-US'], l.termVersions], [staged, String(COMPANY), english, [staged]], 'lookup rows');
+      same([Number(l.menu.version_id), l.menu.company_ids, l.terms['en-US'], l.termVersions.map(Number)], [staged, String(COMPANY), english, [staged]], 'lookup rows');
       return { version: staged };
     });
     await step('company -1: contacts in the menu under the new English name; the Korean name is unchanged', async () => {
@@ -91,7 +91,7 @@ async function main() {
       same((await versions.rollback(ACTOR)).id, base.id, 'rolled back');
       delete undo.staged;
       const l = await lookup();
-      same([l.menu.version_id, l.menu.company_ids, l.terms, l.termVersions], [base.id, null, base.names, [base.id]], 'lookup rows');
+      same([Number(l.menu.version_id), l.menu.company_ids, l.terms, l.termVersions.map(Number)], [base.id, null, base.names, [base.id]], 'lookup rows');
       must(item((await myMenu(api, away, 'en-US')).menu, NODE), 'contacts are back in the menu of company -2');
       await api.list(away, NODE, {});
     });
