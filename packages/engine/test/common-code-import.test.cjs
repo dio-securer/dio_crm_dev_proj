@@ -26,3 +26,12 @@ test('an unchanged list changes nothing; bad or duplicate source rows are skippe
   const p = planCodeImport([have('100')], [{ subCd: '100', name: '100', useYn: true }, { subCd: '', name: 'x', useYn: true }, { subCd: '5', name: ' ', useYn: true }]);
   assert.deepEqual([p.add, p.change, p.turnOff], [[], [], []]);
 });
+
+test('F13-307 pasted ERP list: rows by main code, NULL is empty, use_yn 0 is off, a bad main is skipped', () => {
+  const { parsePastedCodes } = require('../dist/integration');
+  const text = 'base_cd\tmain_cd\tsub_cd\ttitle\tord_sq\tuse_yn\nBC527310\tBC527\t310\tCash\t2\t1\r\nBC527100\tBC527\t100\tOld\tNULL\t0\nX\tbad\t1\tx\t1\t1\nBC9121\tBC912\t1\tBranch\t1\t1\n';
+  const got = parsePastedCodes(text);
+  assert.deepEqual([...got.keys()], ['BC527', 'BC912']);
+  assert.deepEqual(got.get('BC527'), [{ subCd: '310', name: 'Cash', useYn: true }, { subCd: '100', name: 'Old', useYn: false }]);
+  assert.equal(parsePastedCodes('a\tb\n1\t2').size, 0);
+});

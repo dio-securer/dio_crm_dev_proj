@@ -31,6 +31,10 @@ export class BaseCodeController {
   @Get()
   groups(@Req() req: AuthenticatedRequest) { return run(() => this.svc.groups(actorOf(req))); }
 
+  /** F13-307: a pasted ERP list (body text); ?apply=1 writes it, otherwise a preview. */
+  @Post('pasted')
+  pasted(@Req() req: AuthenticatedRequest, @Body() b: Body, @Query('apply') apply?: string) { return run(() => this.svc.pasted(actorOf(req), b?.text, apply === '1')); }
+
   /** ?all=1 for the admin list (config.edit); otherwise the codes a choice field offers. */
   @Get(':main')
   list(@Req() req: AuthenticatedRequest, @Param('main') main: string, @Query('all') all?: string) { return run(() => this.svc.list(actorOf(req), main, all !== '1')); }

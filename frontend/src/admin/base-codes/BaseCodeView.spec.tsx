@@ -8,6 +8,7 @@ import { initReactI18next } from 'react-i18next';
 import ko from '../../i18n/locales/ko-KR/common.json';
 import en from '../../i18n/locales/en-US/common.json';
 import { BaseCodeView } from './BaseCodeView';
+import { PasteImport } from './PasteImport';
 import { changedRows, newRow, rowProblems, type BaseCode } from './base-code-model';
 
 const row = (subCd: string, nameKo: string, origin: 'ERP' | 'CRM' = 'ERP'): BaseCode =>
@@ -40,5 +41,14 @@ describe('base code model', () => {
   });
   it('puts a new row after the last', () => {
     expect(newRow('BC527', [{ ...row('A', 'x'), sortNo: 7 }]).sortNo).toBe(8);
+  });
+});
+
+describe('PasteImport (F13-307)', () => {
+  it('draws the paste box with its preview button off until something is pasted', () => {
+    const html = renderToStaticMarkup(<PasteImport run={async () => []} onApplied={() => undefined} />);
+    expect(html).toContain('data-base-code-paste');
+    expect(html).toContain('<textarea');
+    expect(html).toMatch(/<button[^>]*disabled/);
   });
 });
