@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '../../api';
 import { BaseCodeView } from './BaseCodeView';
-import { applyImport, previewImport, readCodes, readGroups, saveCode } from './base-code-api';
+import { applyImport, pastedImport, previewImport, readCodes, readGroups, saveCode } from './base-code-api';
+import { PasteImport } from './PasteImport';
 
 export function BaseCodeScreen() {
   const { t } = useTranslation();
@@ -24,6 +25,7 @@ export function BaseCodeScreen() {
         onSave={async rows => { for (const r of rows) await saveCode(r); reload(); }}
         onPreview={() => previewImport(main)}
         onApply={async () => { const r = await applyImport(main); reload(); return r; }} />
+      <PasteImport run={pastedImport} onApplied={() => { void client.invalidateQueries({ queryKey: ['base-code-groups'] }); reload(); }} />
     </main>
   );
 }

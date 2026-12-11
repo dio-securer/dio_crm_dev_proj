@@ -49,4 +49,17 @@ describe('common codes', () => {
     await expect(codes.save(ADMIN, { mainCd: 'bad cd', subCd: '1', nameKo: 'a', nameEn: 'a', useYn: true, sortNo: 0 })).rejects.toThrow('BAD_CODE');
     await expect(codes.groups({ ...USER, companyId: undefined })).rejects.toThrow('NO_COMPANY');
   });
+
+  it('F13-307: previews then applies a pasted list of several main codes, into the actor\'s company only', async () => {
+    const text = 'base_cd\tmain_cd\tsub_cd\ttitle\tuse_yn\nBC9121\tBC912\t1\tBranch\t1\nSD707100\tSD707\t100\tGeneral\t1\nSD707300\tSD707\t300\tECO\t0\n';
+    const p = await codes.pasted(ADMIN, text, false);
+    expect(p.map(x => [x.mainCd, x.plan.add.length])).toEqual([['BC912', 1], ['SD707', 2]]);
+    expect(await codes.list(ADMIN, 'SD707', false)).toEqual([]);
+    await codes.pasted(ADMIN, text, true);
+    expect((await codes.list(USER, 'SD707', true)).map(c => c.subCd)).toEqual(['100']);
+    expect((await codes.groups(ADMIN)).map(g => g.mainCd)).toEqual(['BC912', 'SD707']);
+    expect(await codes.list({ ...ADMIN, companyId: 2 }, 'SD707', false)).toEqual([]);
+    await expect(codes.pasted(USER, text, true)).rejects.toThrow('FORBIDDEN');
+    await expect(codes.pasted(ADMIN, 'no header', false)).rejects.toThrow('BAD_CODE');
+  });
 });

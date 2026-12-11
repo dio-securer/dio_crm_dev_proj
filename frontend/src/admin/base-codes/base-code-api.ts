@@ -10,3 +10,6 @@ export const saveGroup = (main: string, nameKo: string, nameEn: string) => apiPu
 export const saveCode = (c: BaseCode) => apiPut<void>(`${g(c.mainCd)}/${encodeURIComponent(c.subCd)}`, { nameKo: c.nameKo, nameEn: c.nameEn, useYn: c.useYn, sortNo: c.sortNo });
 export const previewImport = (main: string) => apiGet<{ source: string; plan: ImportPlan }>(`${g(main)}/import/preview`);
 export const applyImport = (main: string) => apiPost<{ source: string; added: number; changed: number; turnedOff: number }>(`${g(main)}/import`, {});
+/** F13-307: an ERP list pasted by a person (tab separated, with its header line), several main codes at once. */
+export interface PastedPlan { mainCd: string; plan: ImportPlan }
+export const pastedImport = (text: string, apply: boolean) => apiPost<PastedPlan[]>(`${BASE_CODES}/pasted${apply ? '?apply=1' : ''}`, { text });

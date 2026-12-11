@@ -38,3 +38,23 @@ const SPECIAL: Readonly<Record<string, CodeSource>> = {
   SD702: { table: 'SDC991_CRM', code: 'cont_method_bc', name: 'cont_method_bc_nm', prefix: 'SD702' },
 };
 export const codeSourceOf = (mainCd: string): CodeSource => SPECIAL[mainCd] ?? BCA200;
+
+/** A code list pasted from the ERP (tab separated, first line the column names main_cd, sub_cd, title, use_yn; other columns
+ * ignored, the text NULL is empty), by main code. Lines without a valid main code are skipped. */
+export function parsePastedCodes(text: string): Map<string, ErpCodeRow[]> {
+  const out = new Map<string, ErpCodeRow[]>();
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  const head = (lines.shift() ?? '').split('\t').map(h => h.trim().toLowerCase());
+  const at = (name: string) => head.indexOf(name);
+  const [m, s, t, u] = [at('main_cd'), at('sub_cd'), at('title'), at('use_yn')];
+  if (m < 0 || s < 0 || t < 0) return out;
+  const cell = (cells: string[], i: number) => { const v = i < 0 ? '' : (cells[i] ?? '').trim(); return v === 'NULL' ? '' : v; };
+  for (const line of lines) {
+    const cells = line.split('\t'), main = cell(cells, m);
+    if (!/^[A-Z][A-Z0-9_]{0,19}$/.test(main)) continue;
+    const list = out.get(main) ?? [];
+    list.push({ subCd: cell(cells, s) || null, name: cell(cells, t) || null, useYn: u < 0 || cell(cells, u) !== '0' });
+    out.set(main, list);
+  }
+  return out;
+}
