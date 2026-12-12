@@ -1,15 +1,15 @@
 // F13b-5: the send plan (CRM -> ERP). Requests wait in crm_interface_log; the worker would write them to the relay request
 // tables. Three switches guard it: the worker setting (enabled), the list of interfaces allowed, and the command's own
 // "for real" flag. Until all three are on the plan is a preview. Even then an interface needs its column map (CRM field ->
-// relay column), and none is approved yet, so no plan sends anything today.
+// relay column): account, contract (with its payment plan) and order have one (relay-send-map.ts); direct work has none yet.
 
 /** table: the relay request table on 158 (SDC710_CRM: the task list name; the documents said SDC710_IF). */
 export interface SendInterface { code: string; table: string | null; columnMap: boolean }
 export const SEND_INTERFACES: readonly SendInterface[] = [
-  { code: 'IF-ERP-002', table: 'BCV100_CRM', columnMap: false },
-  { code: 'IF-ERP-004', table: 'SSF100_CRM', columnMap: false },
-  { code: 'IF-ERP-007', table: 'SDB100_CRM', columnMap: false },
-  { code: 'IF-ERP-011', table: 'SDC130_CRM', columnMap: false },
+  { code: 'IF-ERP-002', table: 'BCV100_CRM', columnMap: true },
+  { code: 'IF-ERP-004', table: 'SSF100_CRM', columnMap: true },
+  { code: 'IF-ERP-007', table: 'SDB100_CRM', columnMap: true },
+  { code: 'IF-ERP-011', table: 'SDC130_CRM', columnMap: true },
   { code: 'IF-ERP-012', table: 'SDC710_CRM', columnMap: false },
 ];
 

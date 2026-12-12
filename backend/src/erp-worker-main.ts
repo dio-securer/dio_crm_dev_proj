@@ -1,5 +1,5 @@
 // F13b: the ERP worker, a process of its own next to the CRM server. It reads the ERP relay DB ("158", SQL Server) with
-// the settings CRM_ERP_RELAY_DB_* only, and never writes to it.
+// the settings CRM_ERP_RELAY_DB_* only. It writes to it only in the send with all three switches on (--send-preview below).
 //   node dist/src/erp-worker-main.js --check [--out <file.json>]
 //     reads the account's permissions, the server version and the real table structure, compares it with the documents
 //     and prints a summary (names and counts only). Exit code 0 only on PASS.
@@ -10,8 +10,11 @@
 //     the full pass (F13b-4): reads every key, marks the CRM copies gone from the relay DB (gone_at) and counts the keys
 //     the copy lacks. Run it daily, or after a pause of the worker.
 //   node dist/src/erp-worker-main.js --send-preview [--for-real]
-//     the send plan (F13b-5): counts the requests waiting for the ERP and says what would be written. Writes nothing:
-//     sending needs CRM_ERP_SEND_ENABLED=true, CRM_ERP_SEND_INTERFACES, --for-real and an approved column map (none yet).
+//     the send (F13b-5): accounts, contracts (with their payment plan) and orders waiting for the ERP, per company. With
+//     the switches off it only counts what would be written and what would be refused (a required value empty), and
+//     changes nothing. Writing to 158 needs all three: CRM_ERP_SEND_ENABLED=true, the interface in CRM_ERP_SEND_INTERFACES
+//     (IF-ERP-002 account, IF-ERP-004 contract, IF-ERP-007 order) and --for-real; then the ERP's answers are read back too.
+//     CRM_ERP_ORDER_ENTRY_CODE sets the order entry code (default SD202960).
 //   node dist/src/erp-worker-main.js --fill-products
 //     F16-6: fills the product records of the companies that take the ERP item master (features.json erp_integration)
 //     from the copy of DMA100_CRM: only the items changed since the last fill; new records only for items that can be
@@ -26,8 +29,9 @@ import type { RelayCheckReport } from './integration/erp-relay/relay-check';
 import { relaySettingsFrom } from './integration/erp-relay/relay-settings';
 import { runOnce } from './integration/erp-relay/relay-worker';
 import { reconcile } from './integration/erp-relay/relay-reconcile';
-import { planSend } from '@dio-crm/engine';
-import { waitingRequests } from './database/crm-erp-send';
+import { DEFAULT_SEND_SETTINGS } from '@dio-crm/engine';
+import { RelayWriter } from './integration/erp-relay/relay-write.tsql';
+import { runSend } from './integration/erp-relay/relay-send-run';
 import { DatabaseService } from './database/database.service';
 import { fillProducts } from './database/crm-product-fill';
 import { PublishedModels, sqlPublishedPorts } from './modules/engine-api/published-model';
@@ -100,14 +104,25 @@ async function full(tables: string[] | undefined): Promise<number> {
 
 async function sendPreview(forReal: boolean): Promise<number> {
   const crm = new DatabaseService();
+  const switches = { enabled: process.env.CRM_ERP_SEND_ENABLED === 'true', forReal,
+    interfaces: (process.env.CRM_ERP_SEND_INTERFACES ?? '').split(',').map(x => x.trim()).filter(Boolean) };
+  const armed = switches.enabled && switches.forReal && switches.interfaces.length > 0;
+  const entry = (process.env.CRM_ERP_ORDER_ENTRY_CODE ?? '').trim();
+  const settings = { ...DEFAULT_SEND_SETTINGS, ...(/^[A-Z0-9]{1,10}$/.test(entry) ? { entryCode: entry } : {}) };
+  const writer = armed ? await RelayWriter.open(relaySettingsFrom(process.env)) : undefined;
   try {
-    const switches = { enabled: process.env.CRM_ERP_SEND_ENABLED === 'true', forReal,
-      interfaces: (process.env.CRM_ERP_SEND_INTERFACES ?? '').split(',').map(x => x.trim()).filter(Boolean) };
-    const plan = planSend(await crm.transaction(q => waitingRequests(q)), switches);
-    console.log(`[erp-worker] send ${plan.mode}: switches enabled ${switches.enabled}, interfaces ${switches.interfaces.length}, for real ${forReal}`);
-    for (const i of plan.items) console.log(`[erp-worker]   ${i.code} -> ${i.table ?? '-'}: waiting ${i.waiting}, ${i.action}`);
-    return 0;
+    const current = await new PublishedModels(sqlPublishedPorts(crm)).current();
+    if (!current) throw new Error('SEND_NOTHING_PUBLISHED');
+    console.log(`[erp-worker] send ${armed ? 'ON' : 'PREVIEW'}: switches enabled ${switches.enabled}, interfaces ${switches.interfaces.join(',') || '-'}, for real ${forReal}, order entry code ${settings.entryCode}`);
+    const counts = await runSend(writer, crm, current, switches, settings);
+    for (const c of counts) {
+      console.log(c.companyId === null
+        ? `[erp-worker]   ${c.code} ${c.object}: answers written ${c.answered}`
+        : `[erp-worker]   ${c.code} ${c.object} company ${c.companyId}: ${c.action}, ready ${c.ready}, refused ${c.refused}, written ${c.written}, already on 158 ${c.already}, failed ${c.failed}${c.failures.length ? ` (${c.failures.join(',')})` : ''}`);
+    }
+    return counts.some(c => c.failed > 0) ? 1 : 0;
   } finally {
+    await writer?.close();
     await crm.onModuleDestroy();
   }
 }

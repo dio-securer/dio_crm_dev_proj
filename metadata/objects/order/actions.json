@@ -1,0 +1,49 @@
+{
+  "actions": [
+    {
+      "condition": {
+        "args": [
+          {
+            "op": "gt",
+            "field": "item_count",
+            "value": 0
+          },
+          {
+            "op": "any",
+            "args": [
+              {
+                "op": "isEmpty",
+                "field": "integration_status"
+              },
+              {
+                "field": "integration_status",
+                "op": "eq",
+                "value": "V03"
+              }
+            ]
+          }
+        ],
+        "op": "all"
+      },
+      "confirmKey": "order.action.request_erp_confirm",
+      "enabled": true,
+      "featureKey": "erp_integration",
+      "key": "request_erp",
+      "labelKey": "order.action.request_erp",
+      "permission": "order.request",
+      "steps": [
+        {
+          "key": "done",
+          "kind": "update-self",
+          "values": {
+            "integration_status": {
+              "from": "value",
+              "value": "V01"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "entity": "order"
+}
