@@ -103,8 +103,17 @@ export const engineApi = {
   inboxTexts: (locale: string) => `/api/engine/inbox/ui?${new URLSearchParams({ locale })}`,
   /** F12-2: my menu in one locale. */
   menu: (locale: string) => `/api/engine/menu?${new URLSearchParams({ locale })}`,
+  /** F17: the home screen's targets and results, the visit statistics, the idle accounts and an account's monthly visits. */
+  targets: (query: Record<string, string>) => `/api/engine/targets/summary?${new URLSearchParams(query)}`,
+  visitStats: (query: Record<string, string>) => `/api/engine/visits/stats?${new URLSearchParams(query)}`,
+  idleAccounts: (query: Record<string, string>) => `/api/engine/visits/idle?${new URLSearchParams(query)}`,
+  accountVisits: (id: string) => `/api/engine/visits/accounts/${encodeURIComponent(id)}/monthly`,
 };
 
 /** F5-5: the approval box and notification screens (a fixed path each, ahead of /engine/:object). */
 export const ENGINE_APPROVALS_PATH = `${ENGINE_BASE}/approvals`;
 export const ENGINE_NOTIFICATIONS_PATH = `${ENGINE_BASE}/notifications`;
+/** F17-5: the home screen (the first screen when the menu has it), the visit statistics and the idle accounts. */
+export const ENGINE_HOME_PATH = `${ENGINE_BASE}/home`;
+export const ENGINE_VISITS_PATH = `${ENGINE_BASE}/visits`;
+export const ENGINE_IDLE_PATH = `${ENGINE_BASE}/visits/idle`;

@@ -99,5 +99,7 @@
   "account.text.erp.quantity": "수량",
   "account.text.erp.slip": "전표",
   "account.text.erp.title": "ERP 반품",
+  "account.text.visitBars.empty": "최근 12개월 동안 방문이 없습니다.",
+  "account.text.visitBars.title": "최근 12개월 방문",
   "account.view.all": "전체 거래처"
 }

@@ -59,7 +59,7 @@ test('stage: rename, reorder, turn off, companies, bottom bar swap and a new gro
   assert.equal(m.term('menu.contact', 'en-US'), 'Customer contacts');
   assert.equal(m.term('menu.field_activity', 'en-US'), 'Field activities');
   const built = buildMenu(m, { companyCode: 'TEST1' }, 'en-US');
-  assert.deepEqual(built.tree.map(i => i.id), ['sales', 'field_work', 'deals', 'insight', 'inbox']);
+  assert.deepEqual(built.tree.map(i => i.id), ['home', 'sales', 'field_work', 'deals', 'insight', 'inbox']);
   assert.equal(built.mobile.at(-1).id, 'contact');
   const files = await admin.changedFiles(staged, EDITOR);
   assert.deepEqual(files.map(f => f.path), ['metadata/menu.json', 'metadata/terms/en-US/menu.json', 'metadata/terms/ko-KR/menu.json']);
