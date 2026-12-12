@@ -18,6 +18,7 @@
 //     ordered. Prints the counts a company. --loop runs it after each pass that wrote item rows.
 //   node dist/src/erp-worker-main.js --loop
 //     keeps running: each minute it takes the tables that are due (the relay task list: items daily in the morning, the rest every 60-65 minutes) until Ctrl+C.
+import './config/load-server-env';
 import fs from 'node:fs';
 import path from 'node:path';
 import { RelayDb } from './integration/erp-relay/relay-db.tsql';

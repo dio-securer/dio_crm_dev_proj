@@ -8,6 +8,7 @@
 //     rows with co_cd, sggu_cd, emp_no, main_yn, fr_dt, to_dt) are copied into crm_erp_row as the ERP worker would; the
 //     ERP worker's full pass marks them gone once the real table exists without them. For trials only.
 //     The report goes to .guard/hira/<company>-<time>.json. Exit code 0 on success, 1 when the run failed, 2 usage.
+import './config/load-server-env';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseService } from './database/database.service';
