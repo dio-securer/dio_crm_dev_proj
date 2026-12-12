@@ -28,7 +28,8 @@
       "name": "CRM 관리자",
       "permissionSets": [
         "lead_manager",
-        "material_manager"
+        "material_manager",
+        "target_manager"
       ],
       "restrictions": [],
       "roles": [

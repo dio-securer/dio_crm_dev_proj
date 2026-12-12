@@ -7,6 +7,7 @@ import type { FieldDef, Formula, ObjectBundle } from './schemas';
 import { FORMULA_TYPES } from './schemas';
 import { checkRollups } from './check-rollup';
 import { checkLines } from './check-lines';
+import { checkUniqueKeys } from './check-f17';
 import { checkLookups } from './check-lookup';
 
 type Groups = NonNullable<Context['bundle']['codes']>['groups'];
@@ -84,6 +85,7 @@ export function checkObjectLinks(ctx: Context, ob: ObjectBundle, base: string) {
   checkRollups(ctx, ob, base);
   checkLines(ctx, ob, base);
   checkLookups(ctx, ob, base);
+  checkUniqueKeys(ctx, ob, base);
 }
 
 /** The fields a formula reads, in order of appearance. */

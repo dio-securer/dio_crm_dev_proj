@@ -1,0 +1,17 @@
+{
+  "key": "target_period_type",
+  "values": [
+    {
+      "active": true,
+      "code": "MONTH",
+      "labelKey": "sales_target.code.period_type.MONTH",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "QUARTER",
+      "labelKey": "sales_target.code.period_type.QUARTER",
+      "order": 1
+    }
+  ]
+}

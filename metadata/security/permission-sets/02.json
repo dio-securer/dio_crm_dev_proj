@@ -91,6 +91,12 @@
             "edit": false,
             "read": true
           }
+        },
+        "sales_target": {
+          "*": {
+            "edit": false,
+            "read": true
+          }
         }
       },
       "key": "lead_manager",
@@ -173,6 +179,12 @@
           "delete": false,
           "edit": false,
           "read": true
+        },
+        "sales_target": {
+          "create": false,
+          "delete": false,
+          "edit": false,
+          "read": true
         }
       }
     },
@@ -192,6 +204,29 @@
       "name": "자료실 관리",
       "objects": {
         "sales_material": {
+          "create": true,
+          "delete": true,
+          "edit": true,
+          "read": true
+        }
+      }
+    },
+    {
+      "actions": {
+        "sales_target.manage": true
+      },
+      "fields": {
+        "sales_target": {
+          "*": {
+            "edit": true,
+            "read": true
+          }
+        }
+      },
+      "key": "target_manager",
+      "name": "영업 목표 관리",
+      "objects": {
+        "sales_target": {
           "create": true,
           "delete": true,
           "edit": true,

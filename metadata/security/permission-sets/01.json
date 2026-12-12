@@ -89,6 +89,12 @@
             "edit": false,
             "read": true
           }
+        },
+        "sales_target": {
+          "*": {
+            "edit": false,
+            "read": true
+          }
         }
       },
       "key": "lead_sales",
@@ -167,6 +173,12 @@
           "read": true
         },
         "sales_material": {
+          "create": false,
+          "delete": false,
+          "edit": false,
+          "read": true
+        },
+        "sales_target": {
           "create": false,
           "delete": false,
           "edit": false,

@@ -1,0 +1,37 @@
+{
+  "entity": "sales_target",
+  "rules": [
+    {
+      "condition": {
+        "field": "level",
+        "op": "eq",
+        "value": "UNIT"
+      },
+      "effects": [
+        {
+          "required": true,
+          "target": "unit_id"
+        }
+      ],
+      "errorKey": "sales_target.rule.unit_needed",
+      "id": "unit_needed",
+      "trigger": "DISPLAY"
+    },
+    {
+      "condition": {
+        "field": "level",
+        "op": "eq",
+        "value": "USER"
+      },
+      "effects": [
+        {
+          "required": true,
+          "target": "user_id"
+        }
+      ],
+      "errorKey": "sales_target.rule.user_needed",
+      "id": "user_needed",
+      "trigger": "DISPLAY"
+    }
+  ]
+}

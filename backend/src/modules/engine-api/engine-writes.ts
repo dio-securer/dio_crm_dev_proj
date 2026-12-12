@@ -52,6 +52,15 @@ export function transact<T>(records: EngineRecords, work: (tx: RecordTx) => Prom
 
 type Opened = Awaited<ReturnType<EngineRecords['open']>>;
 
+/** F17-2: 409 DUPLICATE_RECORD when another row of the company holds the same values as `saved` in a `uniqueKeys` group. */
+async function refuseSame(opened: Opened, objectKey: string, saved: StoredRecord, tx: RecordTx): Promise<void> {
+  for (const group of opened.current.model.object(objectKey)?.object.uniqueKeys ?? []) {
+    if (!tx.same) return;
+    const values = Object.fromEntries(group.map(k => [k, saved.values[k] ?? null]));
+    if (await tx.same(opened.shape, opened.scope, values, Number(saved.id)) > 0) throw new EngineApiError(409, 'DUPLICATE_RECORD', group.map(field => ({ code: 'DUPLICATE', field }) as RecordError));
+  }
+}
+
 /** The checks of a create that need no lock (F16-4 splits them from the write): the values to insert. */
 export async function checkCreate(records: EngineRecords, caller: Caller, opened: Opened, objectKey: string, body: unknown): Promise<Record<string, RecordValue>> {
   const { current, rules, predicate, access, caller: secure } = opened;
@@ -74,6 +83,7 @@ export async function checkCreate(records: EngineRecords, caller: Caller, opened
 export async function insertInTx(records: EngineRecords, caller: Caller, opened: Opened, objectKey: string, values: Record<string, RecordValue>, tx: RecordTx, rollups: PreparedRollups): Promise<StoredRecord> {
   await confirmReferences(records, caller, opened.current.model, objectKey, values, tx);
   const made = await tx.insert(opened.shape, opened.scope, values);
+  await refuseSame(opened, objectKey, made, tx);
   await refreshRollups(rollups, opened.scope, undefined, made.values, tx);
   return made;
 }
@@ -113,6 +123,7 @@ export async function updateInTx(records: EngineRecords, caller: Caller, opened:
   await confirmReferences(records, caller, current.model, objectKey, changed, tx);
   await confirmUsers(records.people, current.model, objectKey, caller.companyId, changed);
   const updated = await tx.update(shape, scope, row, values);
+  await refuseSame(opened, objectKey, updated, tx);
   if (rollups) await refreshRollups(rollups, scope, row.values, updated.values, tx);
   keep?.(updated.values);
   return { id: updated.id, values: readableValues(updated.values, access) };

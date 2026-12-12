@@ -8,6 +8,7 @@ import { orgChartSchema, permissionSetSchema, profileSchema } from './security-s
 import { objectApprovalSchema } from './approval-schemas';
 import { engineMenuSchema } from './menu-schemas';
 import { companyCodesSchema, engineFeaturesSchema } from './company-scope';
+import { engineSettingsSchema } from './company-settings';
 import { linesSchema, rollupSchema } from './schemas-totals';
 import { commentsSchema, filesSchema, objectAccessSchema } from './schemas-access';
 export * from './schemas-access';
@@ -15,6 +16,7 @@ export * from './schemas-totals';
 export * from './approval-schemas';
 export * from './menu-schemas';
 export * from './company-scope';
+export * from './company-settings';
 
 const P = payloadSchemas;
 /** Extension field types of the admin FIELD domain (text, decimal, date, boolean, enum), read from the admin schema. */
@@ -110,6 +112,8 @@ export const objectDefSchema = z.object({
   lookupFields: z.array(lowerSnake).min(1).max(5).optional(),
   /** F16-4: child records edited as rows of one table on this record's detail screen, saved together. */
   lines: z.array(linesSchema).max(5).optional(),
+  /** F17-2: field groups no two records of a company may share (empty counts as a value); the save is refused. */
+  uniqueKeys: z.array(z.array(lowerSnake).min(1).max(5)).max(3).optional(),
 }).strict();
 export type ObjectDef = z.infer<typeof objectDefSchema>;
 
@@ -218,6 +222,8 @@ export const metadataBundleSchema = z.object({
   codes: P.CODE.optional(),
   terms: P.TERM.optional(),
   features: engineFeaturesSchema.optional(),
+  /** F17-1: values per company (settings.json). */
+  settings: engineSettingsSchema.optional(),
   notifications: P.NOTIFICATION.optional(),
   deprecations: z.array(deprecationRecordSchema).default([]),
   overlays: z.array(overlaySchema).default([]),

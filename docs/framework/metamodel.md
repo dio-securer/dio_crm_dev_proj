@@ -25,6 +25,7 @@
 | `CODE` | `metadata/codes/<그룹>.json` | R04, R08 |
 | `TERM` | `metadata/terms/<언어>/<앞부분>.json`, `metadata/terms/semantic.json` | R04, R08 |
 | `FEATURE` | `metadata/features.json` | R07, R08 |
+| (새것) 법인 설정 값 (F17-1) | `metadata/settings.json` | C15, R08 |
 | `NOTIFICATION` (F5) | `metadata/notifications.json` | R04, R08, N01–N03 |
 | (새것) 폐기 예정 기록 | `metadata/deprecations.json` | R09 |
 | 덮어쓰기(SET, REMOVE_ITEM) | `metadata/overlays/<범위>/<범위 키>/<도메인>[.<개체>[.<화면>]].json` | M02, M03, 그리고 적용 뒤의 R 코드 |
@@ -60,6 +61,11 @@ F15-6: 화면 문구는 `engine.` 으로 시작하는 용어에 더해 개체 �
 ## 법인별 기능 스위치 (F13-1, F16-2)
 
 `features.json` 의 기능마다 `companyCodes`(이 법인들만 켬)나 `exceptCompanyCodes`(이 법인들만 빼고 켬)를 둘 수 있다. 메뉴의 `featureKey` 와 엔진 동작의 `featureKey` 가 이 값을 법인 코드로 읽는다(`featureOnFor`). 예: 계약의 "ERP 등록 요청"은 `contract_erp_request`(01 만), "승인 요청"은 `contract_internal_approval`(01 만 빼고). 법인을 모르는 요청(F13 전 토큰)은 켜진 기능을 그대로 쓴다.
+
+## 법인 설정 값 (F17-1)
+
+`settings.json` 은 `{ items }` 이고, 항목마다 `key`, 모든 법인에 쓰는 `value`, 몇몇 법인에만 다른 값을 주는 `companies: [{ companyCodes, value }]` 를 둔다. 법인은 법인 코드로 가리킨다(F13-1). 코드는 `settingFor(settings, key, 법인 코드)` 로 값만 읽고 법인으로 갈라지지 않는다(G06).
+아는 키와 값의 종류는 계약(`company-settings.ts` 의 `SETTING_KINDS`)에 닫혀 있다: `target_actual_basis`(`erp_sales`·`order_amount`·`contract_amount`, 영업 목표의 실적 기준), `visit_idle_days`(1~3650, 미방문 거래처 기준 일수), `visit_activity_types`(코드 묶음 `activity_type` 의 코드 목록, 방문으로 세는 활동 유형), `visit_requires_out`(참 거짓, OUT 시각이 있어야 방문). 모르는 키, 종류가 맞지 않는 값, 묶음에 없는 코드, 한 항목에서 두 번 적은 법인은 C15_SETTING, 같은 키 두 번은 R08 이다.
 
 ## 엔진 동작 (F3-6)
 
@@ -123,6 +129,12 @@ F15-2: 개체 정의(`object.json`)의 `comments: { enabled: true }` 는 상세 
 
 F16-4: 개체 정의(`object.json`)의 `lines` 는 상세 화면에서 하위 기록을 한 표로 고치고 한 번에 저장하게 한다. `{ "object": "<하위 개체>", "via": "<이 개체를 가리키는 하위 참조 필드>", "columns": [하위 필드…], "numberField": "<정수 필드, 줄 순서대로 1, 2, … 를 엔진이 넣음>", "split": { "amount": "<칸에 있는 하위 숫자 필드>", "of": "<이 개체의 숫자 필드>" } }`. 저장은 `PUT /api/engine/objects/<개체>/records/<id>/lines/<하위 개체>` 에 `{ rows: [{ id?, values }], removed: [id] }` 다. 한 트랜잭션에서 상위 행을 잠그고(결재 중이면 409), 지울 줄·고칠 줄·새 줄을 하나씩 보통 지우기·고치기·만들기와 같은 검사로 쓴다. via 는 상위로, 번호 필드는 줄 자리로 엔진이 정한다. 하나라도 거절되면 모두 되돌리고 오류에 줄 자리(`row`, 0부터; 지울 줄은 `removed`)를 붙인다. 다른 기록의 줄은 404 다. 하위 개체가 없거나, via 가 맞지 않거나, 같은 하위 개체를 두 번 두거나, 칸이 하위의 살아 있는 필드가 아니거나(via·번호 필드 포함), 번호 필드가 정수가 아니거나, split 이 맞지 않으면 C13_LINES 다.
 
+F17-2: 개체 정의의 `uniqueKeys` 는 한 법인 안에서 두 기록이 같은 값을 가질 수 없는 필드 묶음이다(최대 3묶음, 묶음마다 1~5필드). 빈 값도 하나의 값으로 본다. 만들기·고치기(여러 줄 저장 포함) 트랜잭션 안에서 쓴 뒤 같은 값의 다른 행을 세어(행 권한과 상관없이) 있으면 409 DUPLICATE_RECORD 로 되돌리고, 묶음의 필드마다 `DUPLICATE` 오류를 붙인다. 묶음 안이나 묶음끼리 겹치거나, 감춘 필드면 C16_UNIQUE_KEY, 없는 필드는 R02 다. 영업 목표는 (기간 구분, 기간 시작일, 대상 구분, 조직, 사원) 하나에 한 건이다. 동시에 같은 값을 쓰는 두 트랜잭션은 막지 못한다(표에 유일 색인이 없다).
+
+F17-2: 여러 줄 편집(`lines`)의 `copy` 는 상위 기록의 필드를 저장하는 모든 줄에 그대로 넣는다(영업 목표의 기간 구분·기간 시작일). 상위와 하위에 같은 종류로 있는 살아 있는 필드여야 하고, 칸·via·번호 필드와 겹치면 C13_LINES 다.
+
+F17-2: 화면 오류 문구는 `<개체>.text.error.<코드>` 가 있으면 그것을, 없으면 `engine.error.<코드>` 를 쓴다(엔진 화면 `errorText`).
+
 F10-4: 업무 흐름(workflow.json)의 `stateDetails` 는 상태마다 상세 화면 단계 막대 아래 보일 핵심 항목 `keyFields`(필드, 최대 8개)와 안내 문구 `guideKey`(용어 키, 선택)를 둔다. 상태가 `states` 에 없거나 두 번 나오거나, 필드가 개체에 없거나 두 번 나오면 W10_STATE_DETAIL 이다. 핵심 항목은 쓰이는 필드로 세어 숨길 수 없다.
 
 F10-5: 한 파일에 들어가지 않는 화면은 `objects/<개체>/screens/<화면>/01.json, 02.json …` 으로 나눈다. 각 파일은 같은 화면의 화면 설정 전체 꼴이고, 읽을 때 번호 순서로 탭·구역·필드 배치를 이어 붙인다. 쓰는 쪽(화면 편집기, 필드 편집기, `filesFromBundle`)은 첫 파일에 탭과 구역을, 그 뒤에 필드 배치를 넣고, 한 파일에 들어가면 나누지 않는다. 한 파일과 조각 폴더를 함께 두거나 번호가 비면 F02 다.
@@ -168,6 +180,8 @@ F10-5: 한 파일에 들어가지 않는 화면은 `objects/<개체>/screens/<�
 | `C12_ROLLUP` | error | `validateBundle` | 하위 합계 필드 "{name}" 이(가) 맞지 않습니다: {detail}. |
 | `C13_LINES` | error | `validateBundle` | 여러 줄 편집 "{name}" 이(가) 맞지 않습니다: {detail}. |
 | `C14_REFERENCE_FILTER` | error | `validateBundle` | 필드 "{field}" 은(는) 참조 필드가 아니어서 고르기 조건(referenceFilter)을 둘 수 없습니다. |
+| `C15_SETTING` | error | `validateBundle` | 법인 설정 "{key}" 의 값 {value} 이(가) 맞지 않습니다. 아는 설정 키(SETTING_KINDS)여야 하고, 값은 그 설정의 종류에 맞아야 하며, 한 법인을 두 번 적을 수 없습니다. |
+| `C16_UNIQUE_KEY` | error | `validateBundle` | 겹치면 안 되는 필드 묶음(uniqueKeys) "{name}" 이(가) 맞지 않습니다. 개체의 살아 있는 필드여야 하고, 묶음 안과 묶음끼리 겹치면 안 됩니다. |
 | `D01_REMOVED_WITHOUT_DEPRECATION` | error | `diffBundles` | {kind} "{key}" 이(가) 폐기 예정 표시 없이 사라졌습니다. |
 | `D02_RENAMED_WITHOUT_ALIAS` | error | `diffBundles` | {kind} "{key}" 의 이름이 "{to}" 로 바뀐 것 같지만 옛 이름(alias)이 없습니다. |
 | `D03_TYPE_CHANGED` | error | `diffBundles` | 필드 "{key}" 의 형식이 {from} 에서 {to} 로 바뀌었습니다. 허용된 넓힘이 아닙니다. |
