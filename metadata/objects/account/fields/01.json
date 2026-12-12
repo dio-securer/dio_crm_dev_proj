@@ -109,7 +109,7 @@
     },
     {
       "aliases": [],
-      "enumCodeGroup": "account_dental_clinic_type",
+      "commonCode": "BC505",
       "key": "dental_clinic_type",
       "labelKey": "account.field.dental_clinic_type",
       "required": false,
