@@ -112,4 +112,20 @@ describe('scripts/meta-db', () => {
     expect(result.md).toContain('| A1 | Alpha / Clinic | REFUSED | UNKNOWN_CODE status |');
     expect(result.md).toContain('- provider_no: IDENTIFYING');
   });
+
+  it('moves dental_clinic_type V01..V05 to BC505 by the confirmed pairs, counts other values and refuses unsafe names', () => {
+    const result = run(`import { parseArgs, physicalNames, plan, updateSql } from './move-dental-clinic-type.mjs';
+      const names = physicalNames([{ scope: '', name_key: 'account', physical: 'crm_obj_account', retired: null },
+        { scope: 'crm_obj_account', name_key: 'dental_clinic_type', physical: 'f_dental_clinic_type_r2', retired: null }]);
+      let bad = 'accepted'; try { physicalNames([{ scope: '', name_key: 'account', physical: 'x"; DROP', retired: null }]); } catch { bad = 'refused'; }
+      const p = plan([{ value: 'V01', n: '3' }, { value: 'V05', n: 1 }, { value: 'BC505800', n: 2 }, { value: null, n: 4 }, { value: 'X9', n: 1 }]);
+      console.log(JSON.stringify({ names, bad, p, sql: updateSql('crm_obj_account', 'f_dental_clinic_type'),
+        args: [parseArgs([]), parseArgs(['--apply']), parseArgs(['--force'])] }));`);
+    expect(result.names).toEqual({ table: 'crm_obj_account', column: 'f_dental_clinic_type_r2' });
+    expect(result.bad).toBe('refused');
+    expect(result.p).toEqual({ change: { V01: 3, V05: 1 }, already: 2, empty: 4, unknown: { X9: 1 } });
+    expect(result.sql).toContain(`WHEN 'V01' THEN 'BC505800' WHEN 'V02' THEN 'BC505600' WHEN 'V03' THEN 'BC505700' WHEN 'V04' THEN 'BC505850' WHEN 'V05' THEN NULL`);
+    expect(result.sql).toContain(`WHERE "f_dental_clinic_type" IN ('V01', 'V02', 'V03', 'V04', 'V05')`);
+    expect(result.args).toEqual([{ apply: false }, { apply: true }, { error: 'unknown argument: --force' }]);
+  });
 });
