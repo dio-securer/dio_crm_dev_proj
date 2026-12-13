@@ -97,6 +97,54 @@
       },
       "reason": "dio 가 2026-12-13 카드에서 승인(\"둘 다 더함\"): 거래처 'ERP 등록 요청', 주문 'ERP 주문 요청' 동작을 영업 역할에 연다",
       "changeId": "F13-220"
+    },
+    {
+      "rule": "P6",
+      "file": "metadata/security/profiles.json",
+      "from": null,
+      "to": {
+        "kind": "grant-widened",
+        "role": "BRANCH_MANAGER",
+        "gained": "account.request:run, order.request:run"
+      },
+      "reason": "dio 가 2026-12-13 카드에서 승인(\"둘 다 더함\"): 거래처 'ERP 등록 요청', 주문 'ERP 주문 요청' 동작을 영업 역할에 연다",
+      "changeId": "F13-220"
+    },
+    {
+      "rule": "P6",
+      "file": "metadata/security/profiles.json",
+      "from": null,
+      "to": {
+        "kind": "grant-widened",
+        "role": "CRM_ADMIN",
+        "gained": "account.request:run, order.request:run"
+      },
+      "reason": "dio 가 2026-12-13 카드에서 승인(\"둘 다 더함\"): 거래처 'ERP 등록 요청', 주문 'ERP 주문 요청' 동작을 영업 역할에 연다",
+      "changeId": "F13-220"
+    },
+    {
+      "rule": "P6",
+      "file": "metadata/security/profiles.json",
+      "from": null,
+      "to": {
+        "kind": "grant-widened",
+        "role": "HQ_MANAGER",
+        "gained": "account.request:run, order.request:run"
+      },
+      "reason": "dio 가 2026-12-13 카드에서 승인(\"둘 다 더함\"): 거래처 'ERP 등록 요청', 주문 'ERP 주문 요청' 동작을 영업 역할에 연다",
+      "changeId": "F13-220"
+    },
+    {
+      "rule": "P6",
+      "file": "metadata/security/profiles.json",
+      "from": null,
+      "to": {
+        "kind": "grant-widened",
+        "role": "SALES_REP",
+        "gained": "account.request:run, order.request:run"
+      },
+      "reason": "dio 가 2026-12-13 카드에서 승인(\"둘 다 더함\"): 거래처 'ERP 등록 요청', 주문 'ERP 주문 요청' 동작을 영업 역할에 연다",
+      "changeId": "F13-220"
     }
   ]
 }
