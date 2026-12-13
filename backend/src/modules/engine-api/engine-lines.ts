@@ -54,7 +54,11 @@ export async function saveLines(records: EngineRecords, caller: Caller, parentKe
   const forEdit = updating ? await records.open(caller, childKey, 'edit') : undefined;
   const forDelete = body.removed.length ? await prepareDelete(records, caller, childKey) : undefined;
   const rollups = await prepareRollups(parent.current, childKey);
-  const fixed = (i: number): Record<string, unknown> => ({ [def.via]: String(parentId), ...(def.numberField ? { [def.numberField]: i + 1 } : {}) });
+  // F17-2: the parent's `copy` fields go onto every row (read here for the checks; the parent is locked again below).
+  const seen = def.copy?.length ? await records.store.get(parent.shape, parent.scope, parent.predicate, parentId) : undefined;
+  if (def.copy?.length && (!seen || !matchesPredicate(parent.predicate, seen.values))) throw new EngineApiError(404, 'RECORD_NOT_FOUND');
+  const copied = Object.fromEntries((def.copy ?? []).map(k => [k, seen!.values[k] ?? null]));
+  const fixed = (i: number): Record<string, unknown> => ({ ...copied, [def.via]: String(parentId), ...(def.numberField ? { [def.numberField]: i + 1 } : {}) });
   // The checks that need no lock, row by row: a create's values, an update's valid fields.
   const planned: ({ kind: 'create'; values: Record<string, RecordValue> } | { kind: 'update'; id: number; values: Record<string, RecordValue> })[] = [];
   for (const [i, r] of body.rows.entries()) {

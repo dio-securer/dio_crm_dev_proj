@@ -23,5 +23,6 @@
   "menu.product": "품목",
   "menu.return_request": "교환·반품",
   "menu.sales": "영업",
-  "menu.sales_material": "영업 자료실"
+  "menu.sales_material": "영업 자료실",
+  "menu.sales_target": "영업 목표"
 }

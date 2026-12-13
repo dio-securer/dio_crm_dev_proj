@@ -23,5 +23,6 @@
   "menu.product": "Products",
   "menu.return_request": "Exchanges/Returns",
   "menu.sales": "Sales",
-  "menu.sales_material": "Sales materials"
+  "menu.sales_material": "Sales materials",
+  "menu.sales_target": "Sales targets"
 }

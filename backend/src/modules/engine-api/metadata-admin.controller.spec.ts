@@ -31,7 +31,7 @@ beforeAll(async () => {
     .overrideProvider(MetadataAdminService).useValue({ admin }).compile();
   app = moduleRef.createNestApplication();
   // As main.ts: the staging route takes the whole metadata folder in one body.
-  configureMetadataBody(app, 600 * 1024);
+  configureMetadataBody(app, 1024 * 1024);
   await app.listen(0);
   base = await app.getUrl();
   jwt = moduleRef.get(JwtService);
@@ -46,7 +46,7 @@ describe('metadata versions are admin work', () => {
   it('takes the whole repository metadata in one body, and refuses a body over the staging limit with 413', async () => {
     expect(Buffer.byteLength(JSON.stringify({ files: readMetadata({ security: true }) }))).toBeGreaterThan(100 * 1024);
     expect((await call('POST', V, token('admin', ADMIN), { files: readMetadata({ security: true }) })).status).toBe(201);
-    const huge = [{ path: 'metadata/terms/en-US/x.json', content: 'x'.repeat(610 * 1024) }];
+    const huge = [{ path: 'metadata/terms/en-US/x.json', content: 'x'.repeat(1100 * 1024) }];
     expect(await call('POST', V, token('admin', ADMIN), { files: huge })).toMatchObject({ status: 413, body: { error: 'PAYLOAD_TOO_LARGE' } });
   });
 

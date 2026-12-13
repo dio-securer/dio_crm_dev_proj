@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import './config/load-server-env';
 import { NestFactory } from '@nestjs/core';
 import { Catch, type ArgumentsHost, type ExceptionFilter } from '@nestjs/common';
 import { ZodError } from 'zod';

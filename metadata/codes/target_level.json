@@ -1,0 +1,23 @@
+{
+  "key": "target_level",
+  "values": [
+    {
+      "active": true,
+      "code": "COMPANY",
+      "labelKey": "sales_target.code.level.COMPANY",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "UNIT",
+      "labelKey": "sales_target.code.level.UNIT",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "USER",
+      "labelKey": "sales_target.code.level.USER",
+      "order": 2
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "entity": "sales_target",
+  "views": [
+    {
+      "columns": [
+        "name",
+        "period_type",
+        "period_start",
+        "level",
+        "unit_id",
+        "user_id",
+        "amount",
+        "allocated",
+        "unallocated"
+      ],
+      "filter": {
+        "arg": {
+          "field": "name",
+          "op": "isEmpty"
+        },
+        "op": "not"
+      },
+      "key": "all",
+      "labelKey": "sales_target.view.all",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "DESC",
+          "field": "period_start"
+        },
+        {
+          "direction": "ASC",
+          "field": "level"
+        },
+        {
+          "direction": "ASC",
+          "field": "line_no"
+        }
+      ]
+    },
+    {
+      "columns": [
+        "name",
+        "period_type",
+        "period_start",
+        "level",
+        "unit_id",
+        "user_id",
+        "amount",
+        "allocated",
+        "unallocated"
+      ],
+      "filter": {
+        "field": "level",
+        "op": "eq",
+        "value": "COMPANY"
+      },
+      "key": "company",
+      "labelKey": "sales_target.view.company",
+      "pageSize": 25,
+      "shared": true,
+      "sort": [
+        {
+          "direction": "DESC",
+          "field": "period_start"
+        }
+      ]
+    }
+  ]
+}

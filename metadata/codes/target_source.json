@@ -1,0 +1,23 @@
+{
+  "key": "target_source",
+  "values": [
+    {
+      "active": true,
+      "code": "CRM",
+      "labelKey": "sales_target.code.source.CRM",
+      "order": 0
+    },
+    {
+      "active": true,
+      "code": "ERP",
+      "labelKey": "sales_target.code.source.ERP",
+      "order": 1
+    },
+    {
+      "active": true,
+      "code": "FILE",
+      "labelKey": "sales_target.code.source.FILE",
+      "order": 2
+    }
+  ]
+}

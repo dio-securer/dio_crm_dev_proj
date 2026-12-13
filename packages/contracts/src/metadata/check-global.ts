@@ -3,6 +3,7 @@ import { Context, at, checkLabel, checkUnique } from './context';
 import { KIND_LABELS } from './messages';
 import { checkCodeParents } from './check-links';
 import { checkMenu } from './check-menu';
+import { checkSettings } from './check-f17';
 
 function checkObjects(ctx: Context) {
   const names: { name: string; path: string }[] = [];
@@ -59,5 +60,6 @@ export function checkGlobal(ctx: Context): void {
   checkObjects(ctx);
   checkMenu(ctx);
   checkCodesFeaturesTerms(ctx);
+  checkSettings(ctx);
   checkDeprecations(ctx);
 }

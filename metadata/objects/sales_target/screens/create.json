@@ -1,0 +1,150 @@
+{
+  "fields": {
+    "entity": "sales_target",
+    "extensionDefinitions": [],
+    "fields": [
+      {
+        "key": "name",
+        "labelKey": "sales_target.field.name",
+        "order": 0,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "period_type",
+        "labelKey": "sales_target.field.period_type",
+        "order": 1,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "period_start",
+        "labelKey": "sales_target.field.period_start",
+        "order": 2,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "level",
+        "labelKey": "sales_target.field.level",
+        "order": 3,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "unit_id",
+        "labelKey": "sales_target.field.unit_id",
+        "order": 4,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "user_id",
+        "labelKey": "sales_target.field.user_id",
+        "order": 5,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "parent",
+        "labelKey": "sales_target.field.parent",
+        "order": 6,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "info",
+        "visible": true
+      },
+      {
+        "key": "amount",
+        "labelKey": "sales_target.field.amount",
+        "order": 7,
+        "readOnly": false,
+        "required": true,
+        "sectionId": "amounts",
+        "visible": true
+      },
+      {
+        "key": "source",
+        "labelKey": "sales_target.field.source",
+        "order": 8,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "more",
+        "visible": true
+      },
+      {
+        "key": "external_ref",
+        "labelKey": "sales_target.field.external_ref",
+        "order": 9,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "more",
+        "visible": true
+      },
+      {
+        "key": "description",
+        "labelKey": "sales_target.field.description",
+        "order": 10,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "more",
+        "visible": true
+      },
+      {
+        "key": "line_no",
+        "labelKey": "sales_target.field.line_no",
+        "order": 11,
+        "readOnly": false,
+        "required": false,
+        "sectionId": "more",
+        "visible": true
+      }
+    ]
+  },
+  "screen": {
+    "entity": "sales_target",
+    "screenKey": "create",
+    "sections": [
+      {
+        "columns": 2,
+        "id": "info",
+        "order": 0,
+        "tabId": "basic",
+        "titleKey": "sales_target.section.info"
+      },
+      {
+        "columns": 2,
+        "id": "amounts",
+        "order": 1,
+        "tabId": "basic",
+        "titleKey": "sales_target.section.amounts"
+      },
+      {
+        "columns": 2,
+        "id": "more",
+        "order": 2,
+        "tabId": "basic",
+        "titleKey": "sales_target.section.more"
+      }
+    ],
+    "tabs": [
+      {
+        "id": "basic",
+        "labelKey": "sales_target.tab.basic",
+        "order": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "entity": "sales_target",
+  "rules": [
+    {
+      "kind": "all",
+      "readOnly": true
+    },
+    {
+      "kind": "all",
+      "permission": "sales_target.manage"
+    }
+  ]
+}

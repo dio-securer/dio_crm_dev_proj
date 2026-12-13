@@ -1,0 +1,30 @@
+{
+  "items": [
+    {
+      "companies": [
+        {
+          "companyCodes": [
+            "01"
+          ],
+          "value": "erp_sales"
+        }
+      ],
+      "key": "target_actual_basis",
+      "value": "order_amount"
+    },
+    {
+      "key": "visit_activity_types",
+      "value": [
+        "VISIT"
+      ]
+    },
+    {
+      "key": "visit_idle_days",
+      "value": 30
+    },
+    {
+      "key": "visit_requires_out",
+      "value": true
+    }
+  ]
+}
