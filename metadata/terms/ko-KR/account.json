@@ -1,4 +1,6 @@
 {
+  "account.action.request_erp": "ERP 등록 요청",
+  "account.action.request_erp_confirm": "거래처를 ERP 에 등록 요청합니다. ERP 가 처리하면 거래처코드가 채워집니다. 진행하시겠습니까?",
   "account.field.acc_rating": "거래처 등급",
   "account.field.address": "주소",
   "account.field.address1": "(E)주소1",

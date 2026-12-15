@@ -96,7 +96,7 @@ export const NOW = new Date('2026-11-28T01:02:03.000Z');
 /** F13-304: the common codes of every company in the fixture: a few ERP codes of each main code the settings read. */
 export const TEST_COMMON_CODES: Record<string, string[]> = {
   SD707: ['SD707100', 'SD707200'], SD700: ['SD700100', 'SD700200'], SD702: ['SD702100', 'SD702753'], BC400: ['BC400KRW', 'BC400USD'],
-  BC527: ['BC527310', 'BC527320'], SD250: ['SD250100'], BC912: ['BC9121', 'BC9123'],
+  BC527: ['BC527310', 'BC527320'], SD250: ['SD250100'], BC912: ['BC9121', 'BC9123'], BC505: ['BC505800'],
 };
 export const testCommonCodes: CommonCodeSource = {
   codes: async (_company, mains) => new Map(mains.map(m => [m, (TEST_COMMON_CODES[m] ?? []).map((code, i) => ({ code, names: { 'ko-KR': code, 'en-US': code }, active: true, order: i }))])),

@@ -9,10 +9,10 @@
       "to": {
         "kind": "grant-widened",
         "role": "BRANCH_MANAGER",
-        "gained": "sales_target.allocated:read, sales_target.amount:read, sales_target.description:read, sales_target.external_ref:read, sales_target.level:read, sales_target.line_no:read, sales_target.name:read, sales_target.owner_name:read, sales_target.parent:read, sales_target.period_start:read, sales_target.period_type:read, sales_target.source:read, sales_target.unallocated:read, sales_target.unit_id:read, sales_target.user_id:read, sales_target:read"
+        "gained": "account.request:run, order.request:run"
       },
-      "reason": "F17 정의 승인(dio, 2026-12-10 21:48 KST 카드 \"추천대로 시작\", 정할 것 2): 새 개체 영업 목표를 법인 모든 사람(영업 사원·관리자)은 보기만, CRM 관리자(새 권한 묶음 \"영업 목표 관리\")는 넣고 고치고 지운다.",
-      "changeId": "F17-101"
+      "reason": "dio 가 2026-12-13 카드에서 승인(\"둘 다 더함\"): 거래처 'ERP 등록 요청', 주문 'ERP 주문 요청' 동작을 영업 역할에 연다",
+      "changeId": "F13-220"
     },
     {
       "rule": "P6",
@@ -21,10 +21,10 @@
       "to": {
         "kind": "grant-widened",
         "role": "CRM_ADMIN",
-        "gained": "sales_target.allocated:edit, sales_target.allocated:read, sales_target.amount:edit, sales_target.amount:read, sales_target.description:edit, sales_target.description:read, sales_target.external_ref:edit, sales_target.external_ref:read, sales_target.level:edit, sales_target.level:read, sales_target.line_no:edit, sales_target.line_no:read, sales_target.manage:run, sales_target.name:edit, sales_target.name:read, sales_target.owner_name:edit, sales_target.owner_name:read, sales_target.parent:edit, sales_target.parent:read, sales_target.period_start:edit, sales_target.period_start:read, sales_target.period_type:edit, sales_target.period_type:read, sales_target.source:edit, sales_target.source:read, sales_target.unallocated:edit, sales_target.unallocated:read, sales_target.unit_id:edit, sales_target.unit_id:read, sales_target.user_id:edit, sales_target.user_id:read, sales_target:create, sales_target:delete, sales_target:edit, sales_target:read"
+        "gained": "account.request:run, order.request:run"
       },
-      "reason": "F17 정의 승인(dio, 2026-12-10 21:48 KST 카드 \"추천대로 시작\", 정할 것 2): 새 개체 영업 목표를 법인 모든 사람(영업 사원·관리자)은 보기만, CRM 관리자(새 권한 묶음 \"영업 목표 관리\")는 넣고 고치고 지운다.",
-      "changeId": "F17-101"
+      "reason": "dio 가 2026-12-13 카드에서 승인(\"둘 다 더함\"): 거래처 'ERP 등록 요청', 주문 'ERP 주문 요청' 동작을 영업 역할에 연다",
+      "changeId": "F13-220"
     },
     {
       "rule": "P6",
@@ -33,10 +33,10 @@
       "to": {
         "kind": "grant-widened",
         "role": "HQ_MANAGER",
-        "gained": "sales_target.allocated:read, sales_target.amount:read, sales_target.description:read, sales_target.external_ref:read, sales_target.level:read, sales_target.line_no:read, sales_target.name:read, sales_target.owner_name:read, sales_target.parent:read, sales_target.period_start:read, sales_target.period_type:read, sales_target.source:read, sales_target.unallocated:read, sales_target.unit_id:read, sales_target.user_id:read, sales_target:read"
+        "gained": "account.request:run, order.request:run"
       },
-      "reason": "F17 정의 승인(dio, 2026-12-10 21:48 KST 카드 \"추천대로 시작\", 정할 것 2): 새 개체 영업 목표를 법인 모든 사람(영업 사원·관리자)은 보기만, CRM 관리자(새 권한 묶음 \"영업 목표 관리\")는 넣고 고치고 지운다.",
-      "changeId": "F17-101"
+      "reason": "dio 가 2026-12-13 카드에서 승인(\"둘 다 더함\"): 거래처 'ERP 등록 요청', 주문 'ERP 주문 요청' 동작을 영업 역할에 연다",
+      "changeId": "F13-220"
     },
     {
       "rule": "P6",
@@ -45,10 +45,10 @@
       "to": {
         "kind": "grant-widened",
         "role": "SALES_REP",
-        "gained": "sales_target.allocated:read, sales_target.amount:read, sales_target.description:read, sales_target.external_ref:read, sales_target.level:read, sales_target.line_no:read, sales_target.name:read, sales_target.owner_name:read, sales_target.parent:read, sales_target.period_start:read, sales_target.period_type:read, sales_target.source:read, sales_target.unallocated:read, sales_target.unit_id:read, sales_target.user_id:read, sales_target:read"
+        "gained": "account.request:run, order.request:run"
       },
-      "reason": "F17 정의 승인(dio, 2026-12-10 21:48 KST 카드 \"추천대로 시작\", 정할 것 2): 새 개체 영업 목표를 법인 모든 사람(영업 사원·관리자)은 보기만, CRM 관리자(새 권한 묶음 \"영업 목표 관리\")는 넣고 고치고 지운다.",
-      "changeId": "F17-101"
+      "reason": "dio 가 2026-12-13 카드에서 승인(\"둘 다 더함\"): 거래처 'ERP 등록 요청', 주문 'ERP 주문 요청' 동작을 영업 역할에 연다",
+      "changeId": "F13-220"
     }
   ]
 }

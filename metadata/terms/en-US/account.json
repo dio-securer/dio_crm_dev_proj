@@ -1,4 +1,6 @@
 {
+  "account.action.request_erp": "Request ERP registration",
+  "account.action.request_erp_confirm": "This asks ERP to register the account; the ERP customer code is filled when ERP handles it. Continue?",
   "account.field.acc_rating": "Acc rating",
   "account.field.address": "Address",
   "account.field.address1": "Address1",

@@ -2,12 +2,14 @@
   "items": [
     {
       "actions": {
+        "account.request": true,
         "contract.create": true,
         "contract.request": true,
         "lead.convert": true,
         "lead.status.change": true,
         "lead.status.revert": true,
         "order.create": true,
+        "order.request": true,
         "return_request.status.change": true,
         "sales_material.price_list.read": true
       },

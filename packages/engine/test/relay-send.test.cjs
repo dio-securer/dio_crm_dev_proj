@@ -1,5 +1,5 @@
 // F13b-5: the send plan. Nothing is written to the relay DB unless all three switches are on, and even then only for an
-// interface with a relay table and a column map (none yet), so today every plan is a preview.
+// interface with a relay table and a column map (account, contract, payment plan, order; direct work has none yet).
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { SEND_INTERFACES, planSend } = require('../dist');
@@ -19,10 +19,13 @@ test('with the switches off every waiting request is only previewed', () => {
     { code: 'IF-ERP-012', table: 'SDC710_CRM', waiting: 1, action: 'WOULD_SEND' }, { code: 'IF-X', table: null, waiting: 2, action: 'NOT_A_SEND_INTERFACE' }]);
 });
 
-test('all three switches on still sends nothing without a column map', () => {
+test('all three switches on send only the interfaces switched on that have a column map', () => {
   const p = planSend([{ code: 'IF-ERP-002', waiting: 1 }, { code: 'IF-ERP-004', waiting: 1 }], on);
-  assert.equal(p.mode, 'PREVIEW');
-  assert.deepEqual(p.items.map(i => i.action), ['NO_COLUMN_MAP', 'NOT_SWITCHED_ON']);
+  assert.equal(p.mode, 'SEND');
+  assert.deepEqual(p.items.map(i => i.action), ['SEND', 'NOT_SWITCHED_ON']);
+  const direct = planSend([{ code: 'IF-ERP-012', waiting: 1 }], { ...on, interfaces: ['IF-ERP-012'] });
+  assert.equal(direct.mode, 'PREVIEW');
+  assert.deepEqual(direct.items.map(i => i.action), ['NO_COLUMN_MAP']);
 });
 
 test('one switch off keeps the preview', () => {

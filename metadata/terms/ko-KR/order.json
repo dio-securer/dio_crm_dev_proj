@@ -1,4 +1,6 @@
 {
+  "order.action.request_erp": "ERP 주문 요청",
+  "order.action.request_erp_confirm": "담은 품목으로 ERP 에 주문을 요청합니다. 진행하시겠습니까?",
   "order.code.delivery_type.V01": "해당지점",
   "order.code.delivery_type.V02": "출장소",
   "order.code.delivery_type.V03": "치과직송",

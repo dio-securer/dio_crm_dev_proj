@@ -1,0 +1,48 @@
+{
+  "actions": [
+    {
+      "condition": {
+        "args": [
+          {
+            "op": "isEmpty",
+            "field": "erp_code"
+          },
+          {
+            "op": "any",
+            "args": [
+              {
+                "op": "isEmpty",
+                "field": "integration_status"
+              },
+              {
+                "field": "integration_status",
+                "op": "eq",
+                "value": "V03"
+              }
+            ]
+          }
+        ],
+        "op": "all"
+      },
+      "confirmKey": "account.action.request_erp_confirm",
+      "enabled": true,
+      "featureKey": "erp_integration",
+      "key": "request_erp",
+      "labelKey": "account.action.request_erp",
+      "permission": "account.request",
+      "steps": [
+        {
+          "key": "done",
+          "kind": "update-self",
+          "values": {
+            "integration_status": {
+              "from": "value",
+              "value": "V01"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "entity": "account"
+}

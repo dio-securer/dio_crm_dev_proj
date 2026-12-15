@@ -1,4 +1,6 @@
 {
+  "order.action.request_erp": "Request ERP order",
+  "order.action.request_erp_confirm": "This sends the order with its items to ERP. Continue?",
   "order.code.delivery_type.V01": "Branch",
   "order.code.delivery_type.V02": "Sub-office",
   "order.code.delivery_type.V03": "Direct to clinic",
