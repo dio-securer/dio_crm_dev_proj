@@ -77,6 +77,13 @@ function whereOf(object: ObjectShape, predicate: AccessPredicate, query: ListQue
   return where;
 }
 
+/** F17-4: the company, access and filter conditions of an object alone, for an aggregate statement built elsewhere. */
+export function scopedWhere(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, query: ListQuery = {}): Statement {
+  const params = new Params({ company: scope.companyId });
+  const where = whereOf(object, predicate, { ...query, sort: undefined }, params);
+  return { text: `"company_id" = @company AND ${where.join(' AND ')}`, params: params.values };
+}
+
 /** Rows per value of one field (F3-4 status counts), under the same company, access, view and search conditions as a list. */
 export function countStatement(object: ObjectShape, scope: RecordScope, predicate: AccessPredicate, field: string, query: ListQuery = {}): Statement {
   const params = new Params({ company: scope.companyId });

@@ -33,6 +33,7 @@ import { EngineFilesController, EngineFilesService } from './modules/engine-api/
 import { EngineCommentsController, EngineCommentsService } from './modules/engine-api/engine-comments.controller';
 import { EngineErpReturnsController, EngineErpReturnsService } from './modules/engine-api/engine-erp-returns.controller';
 import { EngineTargetsController, EngineTargetsService } from './modules/engine-api/engine-targets.controller';
+import { EngineVisitsController, EngineVisitsService } from './modules/engine-api/engine-visits.controller';
 import { EngineUsersController } from './modules/engine-api/engine-users';
 import { EngineApiService } from './modules/engine-api/engine-api.service';
 import { EngineApprovalsController } from './modules/engine-api/engine-approvals.controller';
@@ -76,6 +77,7 @@ import { OrgChartAdminController, OrgChartAdminService } from './modules/engine-
     EngineCommentsController,
     EngineErpReturnsController,
     EngineTargetsController,
+    EngineVisitsController,
     EngineUsersController,
     EngineApprovalsController,
     EngineNotificationsController,
@@ -97,6 +99,7 @@ import { OrgChartAdminController, OrgChartAdminService } from './modules/engine-
     EngineCommentsService,
     EngineErpReturnsService,
     EngineTargetsService,
+    EngineVisitsService,
     AuthService,
     PlatformService,
     CustomerService,

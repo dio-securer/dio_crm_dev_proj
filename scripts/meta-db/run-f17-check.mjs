@@ -9,6 +9,8 @@
 // are counted for the rep who owns that account now, summed up the units, and for the company; as another company code
 // (setting default order_amount) order totals by order date and owner are counted. Deletes, at the end, the records and
 // the ERP rows it made. No row content is printed.
+// F17 PR 2: visit statistics per owner as the rep, the branch head and a rep outside the branch read them (VISIT with an
+// OUT time only), idle accounts (a new account without a visit, then visited today), and an account's monthly visits.
 // Connection settings come from environment variables only; the password is never printed. Needs
 // seed-virtual-erp-org.mjs and an APPROVED org chart snapshot (approve-org-chart.mjs), like F3-F16.
 //
@@ -34,12 +36,13 @@ async function main() {
   try {
     const { api, people, who } = await openCheck(step, secrets, ctx, { actor: ACTOR, note: 'F17 check: repository metadata' });
     const { EngineTargets } = dist('modules/engine-api/engine-targets.js');
+    const { EngineVisits } = dist('modules/engine-api/engine-visits.js');
     const { ErpRowStore } = dist('database/crm-erp-rows.js');
     const { recordTx } = dist('database/crm-obj-store.js');
-    const targets = new EngineTargets(api, ctx.db);
+    const targets = new EngineTargets(api, ctx.db), visits = new EngineVisits(api, ctx.db);
     const as = (user, role, code) => ({ ...who(user, role), companyCode: code });
     const admin = as(people.upper, 'CRM_ADMIN', HQ), rep = as(people.rep, 'SALES_REP', HQ), repAbroad = as(people.rep, 'SALES_REP', ABROAD);
-    const head = as(people.head, 'BRANCH_MANAGER', HQ);
+    const head = as(people.head, 'BRANCH_MANAGER', HQ), outsider = as(people.outsider, 'SALES_REP', HQ);
     const seed = async (object, values) => {
       const { shape } = await api.shapeOf(object), scope = { companyId: COMPANY, actor: ACTOR };
       return ctx.db.transaction(async q => add(object, String((await recordTx(q, new Date()).insert(shape, scope, values)).id)));
@@ -67,7 +70,7 @@ async function main() {
       await expectCode(() => api.update(rep, 'sales_target', top, { amount: 1 }), 403);
     });
     await step('01: ERP sales of the account the rep owns count for the rep, the units above and the company', async () => {
-      await seed('account', { name: `F17 account ${started}`, erp_code: cust, owner_name: people.rep });
+      ctx.account = await seed('account', { name: `F17 account ${started}`, erp_code: cust, owner_name: people.rep });
       const sale = (no, c, day, amt) => ({ key: JSON.stringify([HQ, `${cust}${no}`]), stamp: null, flag: null,
         data: { co_cd: HQ, cust_cd: c, sal_no: `${cust}${no}`, sal_dt: `${day} 00:00:00`, sal_amt: amt, tot_amt: '999999' } });
       erpWritten = true;
@@ -91,6 +94,30 @@ async function main() {
       same([view.basis, view.asOf, view.me.actual, view.company.actual], ['order_amount', null, 120, 120], 'orders');
       await expectCode(() => targets.summary(repAbroad, { type: 'YEAR' }), 400, 'BAD_PERIOD');
     });
+    await step('visits: VISIT activities with an OUT time count per owner, as the rep and the branch head read them', async () => {
+      const act = (day, type, out, stay) => seed('activity', { subject: `F17 ${type} ${day} ${started}`, activity_type: type, activity_date: day, owner_name: people.rep,
+        account: ctx.account, ...(out ? { out_at: `${day}T05:00:00.000Z` } : {}), ...(stay !== undefined ? { stay_minutes: stay } : {}) });
+      await act('2099-12-03', 'VISIT', true, 30); await act('2099-12-20', 'VISIT', true, 50); await act('2099-12-10', 'VISIT', false); await act('2099-12-11', 'CALL', true);
+      const period = { from: '2099-12-01', to: '2099-12-31' };
+      const mine = await visits.stats(rep, period);
+      same([mine.rule.types, mine.rule.requiresOut, mine.rows.map(r => [r.owner, r.visits, r.accounts, r.avgStay, r.lastVisit])],
+        [['VISIT'], true, [[people.rep, 2, 1, 40, '2099-12-20']]], 'rep');
+      must((await visits.stats(head, period)).rows.some(r => r.owner === people.rep && r.visits === 2), 'the branch head sees the rep');
+      must(!(await visits.stats(outsider, period)).rows.some(r => r.owner === people.rep), 'a rep outside the branch does not');
+    });
+    await step('idle accounts: a new account of the rep without a visit is idle until it is visited today', async () => {
+      const count = async () => (await visits.idle(rep, { mine: 'true', limit: '0' })).total;
+      const before = await count();
+      const id = await seed('account', { name: `F17 idle ${started}`, owner_name: people.rep });
+      same(await count(), before + 1, 'after the account');
+      const today = new Date().toISOString().slice(0, 10);
+      await seed('activity', { subject: `F17 today ${started}`, activity_type: 'VISIT', activity_date: today, owner_name: people.rep, account: id, out_at: new Date().toISOString() });
+      same(await count(), before, 'after the visit');
+      const m = await visits.monthly(rep, id);
+      same([m.months.length, m.months[11].month, m.months[11].visits], [12, today.slice(0, 7), 1], 'monthly');
+      await expectCode(() => visits.monthly(outsider, id), 404);
+      return { idleBefore: before };
+    });
   } catch {
     // The failed step is recorded by the stepper; the cleanup below still runs.
   } finally {
@@ -103,6 +130,6 @@ async function main() {
     if (ctx.db && created.length) await deleteCreated(step, ctx.db, created.reverse());
     if (ctx.pool) await ctx.pool.close().catch(() => undefined);
   }
-  finish('f17-check', 'F17 sales targets and the home screen results on company -1', { steps, started, cfg: ctx.cfg, reached: 'another company code: order totals' });
+  finish('f17-check', 'F17 sales targets and the home screen results on company -1', { steps, started, cfg: ctx.cfg, reached: 'idle accounts: a new account' });
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

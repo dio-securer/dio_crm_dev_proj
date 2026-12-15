@@ -10,6 +10,7 @@
   "menu.deals": "거래",
   "menu.direct_work": "직출·직퇴",
   "menu.fulfillment": "납품·매출·반품",
+  "menu.home": "홈",
   "menu.inbox": "결재·알림",
   "menu.insight": "분석",
   "menu.lead": "리드",
@@ -24,5 +25,7 @@
   "menu.return_request": "교환·반품",
   "menu.sales": "영업",
   "menu.sales_material": "영업 자료실",
-  "menu.sales_target": "영업 목표"
+  "menu.sales_target": "영업 목표",
+  "menu.visit_idle": "미방문 거래처",
+  "menu.visits": "방문 통계"
 }

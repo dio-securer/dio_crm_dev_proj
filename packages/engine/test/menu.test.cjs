@@ -14,11 +14,12 @@ const flat = items => items.flatMap(i => [i.id, ...flat(i.children)]);
 
 test('every published item for someone the profiles do not narrow; groups hold their items; labels per locale', () => {
   const m = buildMenu(model, { companyCode: 'TEST1' }, 'ko-KR');
-  assert.deepEqual(ids(m.tree), ['sales', 'deals', 'insight', 'inbox']);
-  assert.deepEqual(ids(m.tree[0].children).slice(0, 5), ['lead', 'account', 'contact', 'activity', 'opportunity']);
-  assert.equal(m.tree[0].children[0].label, model.term('menu.lead', 'ko-KR'));
-  assert.equal(m.tree[0].children[0].to, '/engine/lead');
-  assert.equal(buildMenu(model, { companyCode: 'TEST1' }, 'en-US').tree[0].children[0].label, 'Leads');
+  assert.deepEqual(ids(m.tree), ['home', 'sales', 'deals', 'insight', 'inbox']);
+  assert.equal(m.tree[0].to, '/engine/home');
+  assert.deepEqual(ids(m.tree[1].children).slice(0, 5), ['lead', 'account', 'contact', 'activity', 'opportunity']);
+  assert.equal(m.tree[1].children[0].label, model.term('menu.lead', 'ko-KR'));
+  assert.equal(m.tree[1].children[0].to, '/engine/lead');
+  assert.equal(buildMenu(model, { companyCode: 'TEST1' }, 'en-US').tree[1].children[0].label, 'Leads');
   assert.deepEqual(ids(m.mobile), ['lead', 'account', 'activity', 'opportunity', 'order']);
   assert.ok(!ids(m.more).includes('lead') && ids(m.more).includes('contact'));
 });

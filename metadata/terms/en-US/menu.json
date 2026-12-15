@@ -10,6 +10,7 @@
   "menu.deals": "Deals",
   "menu.direct_work": "Direct work",
   "menu.fulfillment": "Fulfillment",
+  "menu.home": "Home",
   "menu.inbox": "Approvals and alerts",
   "menu.insight": "Insights",
   "menu.lead": "Leads",
@@ -24,5 +25,7 @@
   "menu.return_request": "Exchanges/Returns",
   "menu.sales": "Sales",
   "menu.sales_material": "Sales materials",
-  "menu.sales_target": "Sales targets"
+  "menu.sales_target": "Sales targets",
+  "menu.visit_idle": "Accounts not visited",
+  "menu.visits": "Visit statistics"
 }

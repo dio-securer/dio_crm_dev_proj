@@ -1,5 +1,6 @@
 /* Styles of the generic engine screens (F2-5). Colours come from the design tokens only (frontend/src/styles/tokens.css). */
 @import './engine-mobile.css';
+@import './engine-insight.css';
 .engine-ui { color: var(--text); display: block; }
 .engine-page { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); margin: 0; padding: 20px 24px 24px; }
 .engine-header { align-items: flex-start; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; margin-bottom: 16px; }

@@ -83,6 +83,8 @@ export interface EngineClient {
   linkErpReturn?(object: string, id: string, movNo: string): Promise<{ id: string; created: boolean; object: string }>;
   /** Optional (F16-4): saves a record's child rows of one `lines` table together; a host without it shows the table read-only. */
   saveLines?(object: string, id: string, child: string, body: LinesBody): Promise<unknown>;
+  /** Optional (F17-5): an account's visits per month of the last twelve months; a host without it shows no bars. */
+  accountVisits?(id: string): Promise<{ months: { month: string; visits: number }[] }>;
 }
 /** F16-4: rows with an id are updated, rows without one created, `removed` deleted. */
 export interface LinesBody { rows: { id?: string; values: Record<string, FieldValue> }[]; removed: string[] }

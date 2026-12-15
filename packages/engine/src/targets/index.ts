@@ -2,3 +2,4 @@
 export * from './period';
 export * from './actuals';
 export * from './summary';
+export * from './visits';
